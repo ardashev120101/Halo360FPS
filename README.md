@@ -38,10 +38,6 @@ Halo: Combat Evolved running at 60 FPS on Xbox 360.
 - [xsdk](https://github.com/xenosworks/xsdk): the game calls the Xbox's own system through it.
 - What else is in it, with its licence: [files/CHANGES.md](files/CHANGES.md).
 
-
-## Gameplay
-
-
 ## Like the game?
 
 [<img src="files/README/subscribe.png" height="42" alt="Subscribe">](https://www.youtube.com/@RuslanVideoFilms?sub_confirmation=1) &nbsp; [<img src="files/README/contribute.png" height="42" alt="Contribute">](https://venmo.com/u/RuslanVideoFilms)
@@ -62,6 +58,7 @@ Time-permitting, nice-to-haves:
 * Review other parts of codes for gafs
 * Remove halo-specific references everywhere, make re-usable
 * Reusable prompts to do this to other games ( there may be subsequent versions coming soon ;) of other games )
+* Documentation
 
 
 
