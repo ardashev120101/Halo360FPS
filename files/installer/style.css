@@ -1,0 +1,199 @@
+/* The site's look: a game's title screen. One thing at a time stands in the middle, over a picture of the game, and the green is that of the 60 on the
+   game's cover. Progress is the console's ring of light, and a failure its three red quarters. */
+
+@font-face {
+  font-family: "Overpass";
+  font-weight: 750;
+  src: url("fonts/Overpass-750.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Overpass";
+  font-weight: 900;
+  src: url("fonts/Overpass-900.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #0a0c22;
+  --text: #ffffff;
+  --gray: #bdc5d6;
+  --go: #97e12a;
+  --go-near: #b4ed58;
+  --go-ink: #14210a;
+  --care: #ffe1a6;
+  --care-line: #d9a548;
+  --back: #cb2d1d;
+  --back-near: #e04531;
+  --film: #e6001a;
+  --film-near: #ff1c35;
+  --red: #ff6a50;
+  --unlit: rgb(255 255 255 / .2);
+  --label: "Overpass", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--night);
+  color: var(--text);
+  font: 1.0625rem/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* The picture, laid out as a film's poster: whatever the window's shape, his helmet stands a little right of its middle and a quarter down, clear of the
+   title, and the shade grows towards the words below. (In the picture, 1600 by 1200, the helmet is at 48.5% and 45.5%; the sum for its height is with the
+   picture's width, 0.455 times three quarters.) */
+body::before {
+  --wide: max(200vh, 115.5vw);
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(rgb(10 12 34 / 0) 22%, rgb(10 12 34 / .55) 50%, rgb(10 12 34 / .8) 85%),
+    url("picture.webp") calc(56vw - .485 * var(--wide)) calc(26vh - .34125 * var(--wide)) / var(--wide) auto no-repeat var(--night);
+}
+/* (on the screens between the first and the last the words stand over him, so all of it is darker) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(10 12 34 / .7) 22%, rgb(10 12 34 / .5) 50%, rgb(10 12 34 / .2) 85%);
+  transition: opacity .5s;
+}
+body:has(.poster:not([hidden]))::after { opacity: 0; }
+
+h1, h2, .under, .button, strong, #percent { font-family: var(--label); }
+h1, h2, #percent { font-weight: 900; }
+.under, .button, strong { font-weight: 750; }
+h1, h2, p, ol, ul { margin: 0; }
+h1, h2 { outline: none; }
+a { color: inherit; text-underline-offset: .2em; }
+
+/* ---------- a screen, in the middle */
+
+main { display: grid; }
+main:has(.poster:not([hidden])) { padding-top: 34vh; }
+/* (the last one has more on it: higher up in a low window, so that its button to close is still there) */
+main:has(#enjoy:not([hidden])) { padding-top: max(24vh, min(31vh, 100dvh - 34.5rem)); }
+.screen {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  width: min(100%, 40rem);
+  margin: auto;
+  padding: 2.5rem 1.5rem 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+}
+h1 span { color: var(--go); }
+h2 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; }
+/* (the first screen and the last: a title over the clear picture, on one line) */
+.poster { width: min(100%, 48rem); }
+.poster > :is(h1, h2) { font-size: clamp(3rem, 11vw, 6.25rem); line-height: 1; letter-spacing: -.015em; white-space: nowrap; }
+.under { margin-top: -.5rem; font-size: 1.25rem; line-height: 1.4; }
+/* (where it does not fit on one line, it breaks behind the stroke) */
+.under span { display: inline-block; }
+.quiet { max-width: 31rem; color: var(--gray); font-size: 1rem; font-style: italic; }
+ol, ul { display: grid; gap: .75rem; max-width: 33rem; padding-left: 1.5rem; text-align: left; text-wrap: pretty; }
+li::marker { color: var(--go); font-weight: 600; }
+/* (what to press in Aurora: two pictures beside one another, one on a phone) */
+#done { width: min(100%, 50rem); }
+#done ol { max-width: none; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 1.25rem; margin-top: .75rem; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: .5rem; }
+figcaption { margin-top: .375rem; line-height: 1.35; }
+code { display: block; font: .9375em/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+
+.button {
+  position: relative;
+  display: inline-block;
+  margin-block: .75rem;
+  padding: 1.05rem 2.25rem .85rem;
+  border: 0;
+  border-radius: .5rem;
+  background: var(--go);
+  color: var(--go-ink);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.button:hover { background: var(--go-near); }
+.button:disabled { background: #59618a; color: #c9cfe0; cursor: not-allowed; }
+/* (green goes on and red goes back, as A and B on the controller) */
+.back { background: var(--back); color: #fff; }
+.back:hover { background: var(--back-near); }
+.no { background: #dfe4f1; color: #15182e; }
+.no:hover { background: #fff; }
+/* (a film on YouTube, in its red) */
+.film { background: var(--film); color: #fff; }
+.film:hover { background: var(--film-near); }
+a.button { display: inline-flex; align-items: center; gap: .75rem; text-decoration: none; }
+.button svg { flex: none; margin-top: -.2rem; }
+.youtube { width: 1.9rem; }
+.power { width: 1.35rem; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; }
+.button input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.link { padding: .375rem .5rem; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.link:hover { color: var(--go); }
+.gray { color: var(--gray); }
+:focus-visible, .button:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
+h1:focus-visible, h2:focus-visible { outline: none; }
+
+.said { font-weight: 600; overflow-wrap: anywhere; }
+.good { color: var(--go); }
+.bad { color: #ffc2b6; font-size: 1.25rem; }
+/* (what the page cannot see, so it has to be seen here) */
+.care { padding: 1rem 1.5rem .9rem; border: 1px solid var(--care-line); border-radius: .5rem; background: rgb(10 12 34 / .6); color: var(--care); }
+.care strong { display: block; font-size: 1.375rem; line-height: 1.35; }
+
+/* ---------- the ring of light */
+
+#ring { position: relative; width: min(15rem, 60vw); }
+#ring svg, #failed svg { display: block; fill: none; stroke-width: 13; }
+.unlit { stroke: var(--unlit); }
+.lit { stroke: var(--go); stroke-dasharray: 0 1; visibility: hidden; }
+#percent { position: absolute; inset: 0; display: grid; place-items: center; padding-top: .375rem; font-size: 2.75rem; font-variant-numeric: tabular-nums; }
+#work-file { font-variant-numeric: tabular-nums; }
+/* (always a line high, so that nothing moves when the time comes) */
+#work-left { min-height: 1.5em; margin-top: -1rem; }
+
+#failed { display: grid; justify-items: center; gap: .75rem; }
+#failed svg { width: 5rem; stroke: var(--red); stroke-width: 15; }
+#failed .off { stroke: var(--unlit); }
+#failed p { color: #ffc2b6; font-weight: 600; }
+
+/* ---------- at the foot */
+
+footer { padding: .75rem 1.5rem 1.25rem; color: var(--gray); font-size: .875rem; text-align: center; }
+dialog .link { padding: 0; }
+dialog { width: min(38rem, 100% - 2rem); padding: 2rem; border: 1px solid var(--unlit); border-radius: .75rem; background: #1a1d36; color: var(--text); }
+dialog::backdrop { background: rgb(10 11 38 / .7); }
+dialog h2 { font-size: 1.5rem; }
+dialog p { margin-top: 1rem; font-size: .9375rem; }
+dialog .button { margin: 1.5rem 0 0; font-size: 1rem; }
+dialog h3 { margin: 1.5rem 0 0; font-size: 1rem; }
+pre { margin: .5rem 0 0; font: .75rem/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.no-script { position: fixed; inset: auto 0 0; padding: 1rem 1.5rem; background: #8d2212; font-weight: 600; }
+
+@media (max-width: 30rem) {
+  .screen { padding-inline: 1.125rem; }
+  .under { font-size: 1.125rem; }
+  .button { padding-inline: 1.375rem; font-size: 1.125rem; }
+  .choices { column-gap: .75rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen { animation: come .4s both; }
+  @keyframes come { from { opacity: 0; transform: translateY(.75rem); } }
+}

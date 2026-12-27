@@ -1,0 +1,36 @@
+# The surroundings mirrored in a bumped surface of the level (rasterizer_xbox_environment.c, reflections): most of what the
+# pass "structure specular" takes.
+#   N = the bump (slot 0) turned into the world by T1, T2, T3        E = to the eye: their fourth numbers
+#   mirrored: R = 2 N (N.E) / (N.N) - E, looked up in a cube (slot 3); only its direction counts, so all of it times N.N
+#   v = (N looked up as a direction of length one, slot 2, by c0's)^2, from 0 on
+#   strength = c11 to c3 by v (the alpha as well)     colour = (what is mirrored, to its eighth power where the strength is low)
+.of f_00ba605d 111
+.unit 0 2
+.literal K 1.5 -0.5 4 0
+.literal B 2.007874011993408 -1.0078740119934082 0 0
+tfetch2D n, T0.xy, tf0
+mad n.xyz, n, B.x, B.y
+dp3 T1.x, T1, n
+dp3 T1.y, T2, n | maxs T2.x, T1.w           # (N in T1, E gathered in T2)
+dp3 T1.z, T3, n | maxs T2.y, T2.w
+dp3 T3.y, T1, T1 | maxs T2.z, T3.w
+dp3 T3.x, T1, T2
+mul T2.xyz, T2, T3.y | adds T3.x, T3.xx
+mad T2.xyz, T1, T3.x, -T2
+cube T2, T2.zzxy, T2.yxzz
+cube T1, T1.zzxy, T1.yxzz | rcp T2.z, |T2.z|
+add T3.xyz, c0, K.y | rcp T1.z, |T1.z|
+mad T2.xy, T2, T2.z, K.x
+mad T1.xy, T1, T1.z, K.x
+tfetchCube r, T2.yxw, tf3
+tfetchCube h, T1.yxw, tf2
+add h.xyz, h, K.y
+dp3 h.x, h, T3
+mul s.xyz, r, r | mulsc_sat h.x, K.z, h.x   # (sign free: a square)
+mul s.xyz, s, s | muls h.x, h.xx            # (sign free: a square)
+mul s.xyz, s, s
+add g, c3, -c11
+mad_sat g, g, h.x, c11
+add r.xyz, r, -s
+mad s.xyz, g, r, s
+mul_sat oC0.xyz, s, g.w | subs oC0.w, h.xx

@@ -1,0 +1,279 @@
+{
+ "assets": [
+  {
+   "name": "profile_controller",
+   "tag": "ui\\shell\\main_menu\\settings_select\\player_setup\\player_profile_edit\\profile_options",
+   "bitmap": 1,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 3118605397,
+   "exact": true
+  },
+  {
+   "name": "profile_advanced",
+   "tag": "ui\\shell\\main_menu\\settings_select\\player_setup\\player_profile_edit\\profile_options",
+   "bitmap": 2,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 1599910482,
+   "exact": true
+  },
+  {
+   "name": "multiplayer_coop",
+   "tag": "ui\\shell\\main_menu\\multiplayer_type_select\\mp_options",
+   "bitmap": 0,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 190382133,
+   "exact": true
+  },
+  {
+   "name": "multiplayer_split",
+   "tag": "ui\\shell\\main_menu\\multiplayer_type_select\\mp_options",
+   "bitmap": 1,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 2833646890,
+   "exact": true
+  },
+  {
+   "name": "multiplayer_link",
+   "tag": "ui\\shell\\main_menu\\multiplayer_type_select\\mp_options",
+   "bitmap": 2,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 2927255953,
+   "exact": true
+  },
+  {
+   "name": "gametype_players",
+   "tag": "ui\\shell\\main_menu\\settings_select\\multiplayer_setup\\playlist_edit\\gametype_options",
+   "bitmap": 1,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 635469058,
+   "exact": true
+  },
+  {
+   "name": "gametype_save",
+   "tag": "ui\\shell\\main_menu\\settings_select\\multiplayer_setup\\playlist_edit\\gametype_options",
+   "bitmap": 5,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 2350017538,
+   "exact": true
+  },
+  {
+   "name": "profile_save",
+   "tag": "ui\\shell\\main_menu\\settings_select\\player_setup\\player_profile_edit\\profile_options",
+   "bitmap": 4,
+   "width": 512,
+   "height": 256,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 2350017538,
+   "exact": true
+  },
+  {
+   "name": "console_missing",
+   "tag": "ui\\shell\\bitmaps\\console_grafix",
+   "bitmap": 0,
+   "width": 128,
+   "height": 64,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 1506300880,
+   "exact": true
+  },
+  {
+   "name": "console",
+   "tag": "ui\\shell\\bitmaps\\console_grafix",
+   "bitmap": 1,
+   "width": 128,
+   "height": 64,
+   "format": "dxt3",
+   "scale": 2,
+   "crc": 2044780393,
+   "exact": true
+  },
+  {
+   "name": "player_missing_0",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 0,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 3270368456,
+   "exact": true
+  },
+  {
+   "name": "player_missing_2",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 2,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 3270368456,
+   "exact": true
+  },
+  {
+   "name": "player_controller",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 1,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 4209201614,
+   "exact": true
+  },
+  {
+   "name": "player_1_white",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 3,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 2723995917,
+   "exact": true
+  },
+  {
+   "name": "player_1_blue",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 4,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 3848588091,
+   "exact": true
+  },
+  {
+   "name": "player_1_red",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 5,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 3181504574,
+   "exact": true
+  },
+  {
+   "name": "player_2_white",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 6,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 2261411744,
+   "exact": true
+  },
+  {
+   "name": "player_2_blue",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 7,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 1366249016,
+   "exact": true
+  },
+  {
+   "name": "player_2_red",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 8,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 1410294586,
+   "exact": true
+  },
+  {
+   "name": "player_3_white",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 9,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 1159664235,
+   "exact": true
+  },
+  {
+   "name": "player_3_blue",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 10,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 2145623570,
+   "exact": true
+  },
+  {
+   "name": "player_3_red",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 11,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 1955763244,
+   "exact": true
+  },
+  {
+   "name": "player_4_white",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 12,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 656085046,
+   "exact": true
+  },
+  {
+   "name": "player_4_blue",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 13,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 1901995059,
+   "exact": true
+  },
+  {
+   "name": "player_4_red",
+   "tag": "ui\\shell\\bitmaps\\controller_graphix",
+   "bitmap": 14,
+   "width": 64,
+   "height": 64,
+   "format": "a8r8g8b8",
+   "scale": 2,
+   "crc": 559211751,
+   "exact": true
+  }
+ ]
+}

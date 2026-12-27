@@ -1,0 +1,194 @@
+{
+ "assets": [
+  {
+   "name": "box",
+   "tag": "options\\box",
+   "bitmap": 0,
+   "width": 96,
+   "height": 336,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "options",
+   "tag": "options\\options",
+   "bitmap": 0,
+   "width": 320,
+   "height": 332,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "controls",
+   "tag": "options\\controls",
+   "bitmap": 0,
+   "width": 192,
+   "height": 592,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "tv_film",
+   "tag": "options\\tv_film",
+   "bitmap": 0,
+   "width": 224,
+   "height": 272,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "pad",
+   "tag": "options\\pad",
+   "bitmap": 0,
+   "width": 468,
+   "height": 344,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "pad_small",
+   "tag": "options\\pad_small",
+   "bitmap": 0,
+   "width": 268,
+   "height": 200,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "pad_panel",
+   "tag": "options\\pad_panel",
+   "bitmap": 0,
+   "width": 380,
+   "height": 280,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "pad_edge",
+   "tag": "options\\pad_edge",
+   "bitmap": 0,
+   "width": 508,
+   "height": 256,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "fight_bots",
+   "tag": "options\\fight_bots",
+   "bitmap": 0,
+   "width": 552,
+   "height": 284,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "speaker",
+   "tag": "options\\speaker",
+   "bitmap": 0,
+   "width": 240,
+   "height": 304,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "tv",
+   "tag": "options\\tv",
+   "bitmap": 0,
+   "width": 364,
+   "height": 364,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_controller_setup",
+   "tag": "options\\title_controller_setup",
+   "bitmap": 0,
+   "width": 676,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_advanced_controls",
+   "tag": "options\\title_advanced_controls",
+   "bitmap": 0,
+   "width": 740,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_sound_setup",
+   "tag": "options\\title_sound_setup",
+   "bitmap": 0,
+   "width": 492,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_video_setup",
+   "tag": "options\\title_video_setup",
+   "bitmap": 0,
+   "width": 460,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_edit_button_layout",
+   "tag": "options\\title_edit_button_layout",
+   "bitmap": 0,
+   "width": 716,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_credits",
+   "tag": "options\\title_credits",
+   "bitmap": 0,
+   "width": 296,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_internet_games",
+   "tag": "options\\title_internet_games",
+   "bitmap": 0,
+   "width": 588,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
+   "name": "title_select_bots",
+   "tag": "options\\title_select_bots",
+   "bitmap": 0,
+   "width": 460,
+   "height": 56,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  }
+ ]
+}

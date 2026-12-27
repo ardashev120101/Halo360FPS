@@ -1,0 +1,31 @@
+# The level's own shine (rasterizer_xbox_environment.c, specular lightmaps), in every picture over most of it: as shine.txt,
+# with the lightmap's brightness (slot 1) in place of a light's distance, and the shader's strength (c16.w) at the end.
+.of f_5453cc12 133
+.adds
+.unit 0 2 3
+.literal K 1.5 -0.5 4 16
+.literal M 32 -4 0 0
+cube T3, T3.zzxy, T3.yxzz
+cube T2, T2.zzxy, T2.yxzz | rcp T3.z, |T3.z|
+add d.yzw, c3.xxyz, -c11.xxyz | rcp T2.z, |T2.z|
+mad T3.xy, T3, T3.z, K.x
+mad T2.xy, T2, T2.z, K.x
+add d.x, c2.w, -c10.w
+tfetchCube e, T3.yxw, tf3
+tfetchCube l, T2.yxw, tf2
+tfetch2D n, T0.xy, tf0
+tfetch2D m, T1.xy, tf1
+add e.xyz, e, K.y
+add l.xyz, l, K.y | mulsc_sat q.y, K.w, e.z
+add n.xyz, n, K.y | mulsc_sat q.z, K.w, l.z
+dp3 q.x, n, l | muls m.w, q.yz
+dp3 q.y, n, e | mulsc_sat n.w, K.z, q.x
+dp3 q.z, l, e | muls q.w, q.xy
+dp2add_sat q.x, q.wzzz, M, M.z
+dp3_sat m.x, m, c0.w | muls q.x, q.xx
+mul g, d, n.w | muls q.x, q.xx
+add g.yzw, g, c11.xxyz | mulsc q.y, c16.w, q.x
+mul g.yzw, g, m.x | addsc m.y, c10.w, g.x
+add_sat g.yzw, g, g | muls m.z, q.xy
+mul g.yzw, g, m.y | muls m.x, m.zw
+mul oC0.xyz, g.yzww, m.x | maxs oC0.w, m.x

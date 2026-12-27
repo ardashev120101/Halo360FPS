@@ -1,0 +1,8 @@
+# laid over the picture by its alpha: colour = t D1.rgb, alpha = t.a D1.a
+.of f_01394899 133
+tfetch2D H, T0.zw, tf1
+tfetch2D T0, T0.xy, tf0
+mad H.x, T2.y, H.y, T2.x                 # the distance of this place of the sprite
+mul T0, T0, D1 | rcp H.x, H.x
+max oC0, T0
+mad_sat oDepth.x, H.x, T2.w, T2.z

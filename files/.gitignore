@@ -1,0 +1,17 @@
+# What a build makes
+/build/
+__pycache__/
+*.pyc
+# Your own copy of Halo: Combat Evolved never goes into git, nor what is made of it
+*.iso
+*.xiso
+*.xbe
+*.map
+*.sav
+/halo/
+# Programs belong to a release, not to the sources
+*.xex
+*.elf
+*.elf32
+.DS_Store
+._*

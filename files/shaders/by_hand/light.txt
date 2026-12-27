@@ -1,0 +1,23 @@
+# A moving light's light on the level (rasterizer_xbox_environment.c, diffuse lights): the light's own picture (slot 1, a
+# cube) times how far it is (slot 2, a volume) times its colour, by the angle to the bump (slot 0) and only on the side that
+# faces it (slot 3: the direction to the light, of length one).
+.of f_e14c6c06 111
+.adds
+.unit 0 3
+.literal K 1.5 -0.5 4 16
+cube T1, T1.zzxy, T1.yxzz | rcp T2.w, T2.w
+cube T3, T3.zzxy, T3.yxzz | rcp T1.z, |T1.z|
+mul T2.xyz, T2, T2.w | rcp T3.z, |T3.z|
+mad T1.xy, T1, T1.z, K.x
+mad T3.xy, T3, T3.z, K.x
+mul k.xyz, c0, c16
+tfetchCube g, T1.yxw, tf1
+tfetch3D v, T2.xyz, tf2
+tfetchCube l, T3.yxw, tf3
+tfetch2D n, T0.xy, tf0
+add l.xyz, l, K.y
+add n.xyz, n, K.y | mulsc_sat l.w, K.w, l.z      # on the light's side: 8 x its direction's height
+dp3 l.x, n, l
+mul g.xyz, g, v | mulsc_sat l.x, K.z, l.x        # the angle: both were half as long
+mul g.xyz, g, k | muls l.x, l.xw
+mul oC0.xyz, g, l.x | maxs oC0.w, l.x

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- nothing is loaded, and nothing can be sent anywhere: only what stands in this file may run -->
+<meta http-equiv="Content-Security-Policy" content="{{what may run}}">
+<title>Halo 360 FPS</title>
+<meta name="robots" content="noai, noimageai">
+<meta name="description" content="Puts Halo 360 FPS on a USB drive for your Xbox 360's dashboard to read. It is all done in your browser.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="screen poster" id="start">
+    <h1 tabindex="-1" aria-label="Halo 360 FPS">Halo <span>3</span>60 FPS</h1>
+    <p class="under">Easy installer&nbsp;- <span>plug in a USB drive or SSD to begin</span></p>
+    <button type="button" class="button" data-go="unlocked">BEGIN</button>
+    <p class="no-drives care" hidden>This browser is unsupported. Please use Chrome or Edge.</p>
+  </section>
+
+  <section class="screen" id="unlocked" hidden>
+    <h2 tabindex="-1">Is your Xbox unlocked (ABadAvatar, RGH or JTAG)?</h2>
+    <div class="choices">
+      <button type="button" class="button back" data-go="start">Back</button>
+      <button type="button" class="button no" data-go="unlock">No</button>
+      <button type="button" class="button" data-go="dashboard">Yes</button>
+    </div>
+  </section>
+
+  <section class="screen" id="unlock" hidden>
+    <h2 tabindex="-1">Unlock your Xbox first</h2>
+    <p>Make a USB drive with <a href="https://github.com/Pdawg-bytes/BadBuilder" target="_blank" rel="noopener">BadBuilder</a> (Windows). Choose ABadAvatar in it.</p>
+    <a class="button film" href="https://www.youtube.com/watch?v=xLSnMr483OQ" target="_blank" rel="noopener"><svg class="youtube" viewBox="0 0 28.57 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M27.973 3.123A3.578 3.578 0 0 0 25.447.597C23.22 0 14.285 0 14.285 0S5.35 0 3.123.597A3.578 3.578 0 0 0 .597 3.123C0 5.35 0 10 0 10s0 4.65.597 6.877a3.578 3.578 0 0 0 2.526 2.526C5.35 20 14.285 20 14.285 20s8.935 0 11.162-.597a3.578 3.578 0 0 0 2.526-2.526C28.57 14.65 28.57 10 28.57 10s0-4.65-.597-6.877zM11.425 14.285 18.848 10l-7.423-4.285z"/></svg>Show me how</a>
+    <div class="choices">
+      <button type="button" class="button back" data-go="unlocked">Back</button>
+      <button type="button" class="button" data-go="dashboard">OK, my Xbox is jailbroken</button>
+    </div>
+  </section>
+
+  <section class="screen" id="dashboard" hidden>
+    <h2 tabindex="-1">Does your Xbox have Aurora or a similar dashboard installed?</h2>
+    <div class="choices">
+      <button type="button" class="button back" data-go="unlocked">Back</button>
+      <button type="button" class="button no" data-go="aurora">No</button>
+      <button type="button" class="button" data-go="disc">Yes</button>
+    </div>
+    <p class="quiet">If you used BadBuilder, say yes</p>
+  </section>
+
+  <section class="screen" id="aurora" hidden>
+    <h2 tabindex="-1">Install Aurora</h2>
+    <ol>
+      <li><a href="https://phoenix.xboxunity.net/downloads/Aurora%200.7b.2%20-%20Release%20Package.rar">Download Aurora</a> and unpack it.</li>
+      <li>Put its files in the folder Apps/Aurora on the USB drive that unlocks your Xbox.</li>
+      <li>In launch.ini on that drive, set this line: <code>Default = Usb:\Apps\Aurora\Aurora.xex</code></li>
+    </ol>
+    <button type="button" class="button" data-go="dashboard">OK, Aurora is installed</button>
+    <p class="quiet">Or make a new drive with <a href="https://github.com/Pdawg-bytes/BadBuilder" target="_blank" rel="noopener">BadBuilder</a>, which puts Aurora on it</p>
+  </section>
+
+  <section class="screen" id="disc" hidden>
+    <h2 tabindex="-1">Choose your Halo disc image</h2>
+    <p>The .iso or .xiso file of your own copy of Halo: Combat Evolved</p>
+    <div class="choices">
+      <button type="button" class="button back" data-go="dashboard">Back</button>
+      <label class="button">Choose file<input type="file" id="disc-file"></label>
+    </div>
+    <p id="disc-looking" class="said" role="status" hidden>Looking into <span id="disc-name"></span>…</p>
+    <p id="disc-good" class="said" hidden><span id="disc-found"></span> <button type="button" class="link" data-go="drive">Next</button></p>
+    <p id="disc-problem" class="said bad" role="alert" hidden></p>
+    <a class="gray" href="https://lmgtfy.com/?q=how+to+obtain+xiso+from+halo+disk" target="_blank" rel="noopener">Where to find it</a>
+  </section>
+
+  <section class="screen" id="drive" hidden>
+    <h2 tabindex="-1">Open your USB drive</h2>
+    <p class="care"><strong>Requirements: FAT32, 6GB free space</strong> This page can't check them for you.</p>
+    <div id="failed" role="alert" hidden>
+      <svg viewBox="0 0 120 120" aria-hidden="true"><path class="off" d="M64.2 12.2A48 48 0 0 1 107.8 55.8"/><path d="M107.8 64.2A48 48 0 0 1 64.2 107.8"/><path d="M55.8 107.8A48 48 0 0 1 12.2 64.2"/><path d="M12.2 55.8A48 48 0 0 1 55.8 12.2"/></svg>
+      <p id="drive-problem"></p>
+    </div>
+    <p id="stopped" class="said" role="status" hidden>Stopped. Open the USB drive again, and it goes on from there.</p>
+    <div class="choices">
+      <button type="button" class="button back" data-go="disc">Back</button>
+      <button type="button" class="button" id="to-drive">Open USB drive</button>
+    </div>
+    <p class="no-drives said" hidden>This browser is unsupported. Please use Chrome or Edge.</p>
+    <p class="quiet">Game contents will be installed to "Halo 360 FPS" on the drive</p>
+  </section>
+
+  <section class="screen" id="work" hidden>
+    <div id="ring" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <g class="unlit"><path d="M64.2 12.2A48 48 0 0 1 107.8 55.8"/><path d="M107.8 64.2A48 48 0 0 1 64.2 107.8"/><path d="M55.8 107.8A48 48 0 0 1 12.2 64.2"/><path d="M12.2 55.8A48 48 0 0 1 55.8 12.2"/></g>
+        <path class="lit" pathLength="1" d="M64.2 12.2A48 48 0 0 1 107.8 55.8"/><path class="lit" pathLength="1" d="M107.8 64.2A48 48 0 0 1 64.2 107.8"/><path class="lit" pathLength="1" d="M55.8 107.8A48 48 0 0 1 12.2 64.2"/><path class="lit" pathLength="1" d="M12.2 55.8A48 48 0 0 1 55.8 12.2"/>
+      </svg>
+      <span id="percent">0%</span>
+    </div>
+    <h2 tabindex="-1">Writing to the USB drive</h2>
+    <p id="work-file"></p>
+    <p id="work-left"></p>
+    <p class="quiet">Leave this page open and the drive plugged in.</p>
+    <button type="button" class="link" id="stop">Stop</button>
+  </section>
+
+  <section class="screen" id="done" hidden>
+    <h2 tabindex="-1">Start it in Aurora</h2>
+    <p id="made-words" class="said good" role="status"></p>
+    <ol>
+      <li>Eject the drive on this computer</li>
+      <li>Start Aurora on the Xbox and then plug in the drive. If you will keep the USB drive plugged in, copy the BadUpdatePayload folder to it (the jailbreak sometimes freezes without it).</li>
+      <li>Add the folder Halo 360 FPS in Aurora:
+        <div class="shots">
+          <figure><img src="aurora-1.webp" width="960" height="480" alt="The foot of Aurora's first screen: Start opens Settings"><figcaption>Press Start</figcaption></figure>
+          <figure><img src="aurora-2.webp" width="960" height="480" alt="Settings: Content on the left, and the button Add under Manage Paths"><figcaption>Choose Content, then Add</figcaption></figure>
+          <figure><img src="aurora-3.webp" width="960" height="480" alt="The folders of the USB drive: Halo 360 FPS is highlighted, and Y selects it"><figcaption>Choose Change, open the USB drive, go to Halo 360 FPS and press Y</figcaption></figure>
+          <figure><img src="aurora-4.webp" width="960" height="480" alt="The button Save at the lower right"><figcaption>Choose Save</figcaption></figure>
+        </div>
+      </li>
+      <li>Enjoy!</li>
+    </ol>
+    <button type="button" class="button" data-go="disk">Next</button>
+    <button type="button" class="link gray" data-go="drive">Make another USB drive</button>
+  </section>
+
+  <section class="screen" id="disk" hidden>
+    <h2 tabindex="-1">Copy it to the internal disk</h2>
+    <ol>
+      <li>In Aurora, open the File Manager and copy the folder Halo 360 FPS from the USB drive.</li>
+      <li>Paste it where your other games are, often Hdd1, Games. It needs 6GB there too.</li>
+      <li>Aurora finds it the next time it looks for games. You no longer need the USB drive.</li>
+    </ol>
+    <div class="choices">
+      <button type="button" class="button back" data-go="done">Back</button>
+      <button type="button" class="button" data-go="enjoy">Next</button>
+    </div>
+  </section>
+
+  <section class="screen poster" id="enjoy" hidden>
+    <h2 tabindex="-1">Enjoy!</h2>
+    <p class="under">Like the game?</p>
+    <div class="choices">
+      <a class="button no" href="https://www.youtube.com/@RuslanVideoFilms?sub_confirmation=1" target="_blank" rel="noopener"><svg class="youtube" viewBox="0 0 28.57 20" aria-hidden="true"><path fill="#f00" d="M27.973 3.123A3.578 3.578 0 0 0 25.447.597C23.22 0 14.285 0 14.285 0S5.35 0 3.123.597A3.578 3.578 0 0 0 .597 3.123C0 5.35 0 10 0 10s0 4.65.597 6.877a3.578 3.578 0 0 0 2.526 2.526C5.35 20 14.285 20 14.285 20s8.935 0 11.162-.597a3.578 3.578 0 0 0 2.526-2.526C28.57 14.65 28.57 10 28.57 10s0-4.65-.597-6.877z"/><path fill="#fff" d="M11.425 14.285 18.848 10l-7.423-4.285z"/></svg>Subscribe</a>
+      <a class="button no" href="https://venmo.com/u/RuslanVideoFilms" target="_blank" rel="noopener"><svg class="power" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3f8f0a" d="M13.5 1.5 4 13.6h6.3L8.9 22.5 20 9.4h-6.9z"/></svg>Contribute</a>
+    </div>
+    <p>Contribute to cover cloud AI and electricity costs of running multiple Xbox&nbsp;360s to develop and test, or leave a Super Thanks on <a href="https://www.youtube.com/@RuslanVideoFilms/videos" target="_blank" rel="noopener">any of my videos</a></p>
+    <button type="button" class="button back" id="close">Close</button>
+  </section>
+</main>
+
+<footer><button type="button" class="link" id="open-about">About and licences</button></footer>
+
+<dialog id="about" aria-labelledby="about-title">
+  <h2 id="about-title">About Halo 360 FPS</h2>
+  <p>It stands on the work of <a href="https://github.com/OpenCommunityEdition/OpenCE" target="_blank" rel="noopener">OpenCE</a>, <a href="https://github.com/Free60Project" target="_blank" rel="noopener">Free60</a>, <a href="https://github.com/Free60Project/libxenon" target="_blank" rel="noopener">libxenon</a> and <a href="https://github.com/xenosworks/xsdk" target="_blank" rel="noopener">xsdk</a>. It is free software under the GNU Affero General Public License, version 3. <button type="button" class="link" id="open-licences">The licences of all its parts</button></p>
+  <p>Halo: Combat Evolved © Microsoft Corporation. Halo 360 FPS was created under Microsoft's <a href="https://www.xbox.com/en-US/developers/rules" target="_blank" rel="noopener">"Game Content Usage Rules"</a> using assets from Halo: Combat Evolved, and it is not endorsed by or affiliated with Microsoft.</p>
+  <p>Version {{version}} <a href="{{source}}" target="_blank" rel="noopener">Source code</a></p>
+  <form method="dialog"><button class="button back" autofocus>Close</button></form>
+</dialog>
+
+<dialog id="licences" aria-labelledby="licences-title">
+  <h2 id="licences-title">Licences</h2>
+  <form method="dialog"><button class="button back" autofocus>Close</button></form>
+  {{licences}}
+</dialog>
+<noscript><p class="no-script">This page needs JavaScript: it reads the disc image here, in your browser.</p></noscript>
+
+<!-- our program, packed, and the worker's code: text to the browser, until page.js takes it -->
+{{program}}
+<script type="text/plain" id="maker">{{maker}}</script>
+<script>{{page}}</script>
+</body>
+</html>

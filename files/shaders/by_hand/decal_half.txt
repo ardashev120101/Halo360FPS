@@ -1,0 +1,9 @@
+# Marks that are laid on by twice the product, grey is nothing (rasterizer_xbox_decals.c, the framebuffer blend of twice the
+# product): bullet holes, scorched places, splashes of blood. The texture less grey, by the vertex's colour, fading with its alpha:
+#   colour = 1/2 + (1 - D0.a) D0.rgb (t - 1/2)      alpha = 1/2 + (1 - D0.a) (t.a - 1/2)
+.of f_09f2f2b6 111
+.literal K 1 -0.5 0.5 0
+tfetch2D t, T0.xy, tf0
+add t, t, K.y | subsc f.x, K.x, D0.w
+mul t, t, f.x | maxs D0.w, K.x         # (the alpha is not coloured)
+mad oC0, t, D0, K.z

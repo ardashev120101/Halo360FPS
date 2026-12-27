@@ -1,0 +1,13 @@
+# smoke.txt, its depth not given but compared here, as in glow.tested.txt
+.of f_01394899 133
+.place P
+.literal K 1.5199185323666652e-05 0.0038909914428586627 0.9960938090519932 0
+max P.xy, |P.xy|
+texel P, P.xy, tf8
+tfetch2D H, T0.zw, tf1
+tfetch2D T0, T0.xy, tf0
+mad H.x, T2.y, H.y, T2.x                 # the distance of this place of the sprite
+dp3 P.x, P.yzw, K | rcp H.x, H.x         # the level's depth here
+mad_sat H.x, H.x, T2.w, T2.z             # the sprite's
+kill_gt P.x, P.x, H.x                    # (hidden)
+mul oC0, T0, D1

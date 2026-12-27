@@ -1,0 +1,13 @@
+# An object's shadow laid on the level (rasterizer_xbox_shadows.c, _rasterizer_environment_shadow_draw): the shadow's picture
+# (slot 0) times its colour's rest, faded with the distance (slot 1) and by how much the surface faces it (D0's alpha).
+#   colour = D0.a (1 - fade) x shadow (1 - c0); alpha = its three numbers by c8, added
+.of f_4e6887b5 133
+.fades
+.given c8 1 1 1 0       # (pixel_shader.constant_1[0] = 0x00FFFFFF there, and nothing else sets up this program)
+tfetch2D f, T1.xy, tf1
+tfetch2D s, T0.xy, tf0
+mad f.xyz, -f, D0.w, D0.w
+mad s.xyz, -s, c0, s
+mul s.xyz, s, f
+dp3_sat s.w, s, c8
+max oC0, s, s         # (sign free: none is below 0)

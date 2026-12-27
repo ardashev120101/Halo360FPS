@@ -1,0 +1,6 @@
+[submodule "files/libraries/libxenon"]
+	path = files/libraries/libxenon
+	url = https://github.com/Free60Project/libxenon.git
+[submodule "files/libraries/xsdk"]
+	path = files/libraries/xsdk
+	url = https://github.com/xenosworks/xsdk.git

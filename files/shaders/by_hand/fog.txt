@@ -1,0 +1,17 @@
+# The level's fog (rasterizer_xbox_environment_fog.c, _rasterizer_environment_fog_begin), laid over the whole picture where
+# there is any: the air's by the distance (slot 0) and the fog plane's by the depth in it (slot 1).
+#   a = c0.rgb x t0.a (the air's strength)     r = c8.b x t1.a + c8.a x t1.b (the plane's)
+#   colour = c1 a (1 - (1 - c1.a) r) + c9 r (1 - c0.a t0.a)      alpha = 1 - (1 - a)(1 - r) = r + a (1 - r)
+.of f_28870414 133
+.covers
+.grey c0 c8            # (real_alpha_intensity_to_pixel32)
+.literal K 1 1 1 1
+tfetch2D x, T0.xy, tf0
+tfetch2D y, T1.xy, tf1
+mul p.xyz, c0, x.w | mulsc u.x, c8.w, y.z
+mul p.xyz, c1, p | mulsc u.y, c8.z, y.w
+mul g.xw, c0.wwwz, x.w | adds_sat p.w, u.xy
+mul h.xyz, c9, p.w | subsc h.w, K.x, p.w
+mad g.y, c1.w, p.w, h.w
+mul p.xyz, p, g.y | subsc g.x, K.y, g.x
+mad_sat oC0, h, g.xxxw, p

@@ -1,0 +1,37 @@
+# A moving light's shine on the level (rasterizer_xbox_environment.c, specular lights): how near the light mirrored at the bump
+# (slot 0) comes to the eye, to the eighth power, times how far the light is (slot 1, a volume) times the two colours mixed by
+# the angle of the light. The directions to the light (slot 2) and to the eye (slot 3) are of length one.
+#
+# n, l, e below are half as long (a texture's colour less a half), which takes two sources and leaves the scalar half free:
+#   light's angle      N.L = 4 n.l
+#   mirrored at N      R.E = 2 (N.L)(N.E) - L.E = 32 (n.l)(n.e) - 4 l.e
+# The original clamps N.L and each number of R to -1..1: with directions of length one neither ever acts.
+.of f_18fcdc06 111
+.adds
+.unit 0 2 3
+.literal K 1.5 -0.5 4 16
+.literal M 32 -4 0 0
+cube T3, T3.zzxy, T3.yxzz | rcp T1.w, T1.w
+cube T2, T2.zzxy, T2.yxzz | rcp T3.z, |T3.z|
+mul T1.xyz, T1, T1.w | rcp T2.z, |T2.z|
+mad T3.xy, T3, T3.z, K.x
+mad T2.xy, T2, T2.z, K.x
+add d.yzw, c3.xxyz, -c11.xxyz        # (the colours: red, green, blue in y, z, w; x is for the strengths beside them)
+add d.x, c2.w, -c10.w
+tfetchCube e, T3.yxw, tf3
+tfetchCube l, T2.yxw, tf2
+tfetch3D v, T1.xyz, tf1
+tfetch2D n, T0.xy, tf0
+add e.xyz, e, K.y
+add l.xyz, l, K.y | mulsc_sat q.y, K.w, e.z       # the eye and the light on the surface's side: 8 x their height
+add n.xyz, n, K.y | mulsc_sat q.z, K.w, l.z
+dp3 q.x, n, l | muls v.w, q.yz                    # (kept beside the distance, whose alpha nobody needs)
+dp3 q.y, n, e | mulsc_sat n.w, K.z, q.x           # N.L, 0 to 1
+dp3 q.z, l, e | muls q.w, q.xy
+dp2add_sat q.x, q.wzzz, M, M.z                    # R.E, 0 to 1
+mul g, d, n.w | muls q.x, q.xx                    # squared
+add g.yzw, g, c11.xxyz | muls q.x, q.xx           # to the fourth
+mul g.yzw, g, v.xxyz | muls v.z, q.xx             # to the eighth
+add_sat g.yzw, g, g | addsc v.x, c10.w, g.x       # the strength by N.L
+mul g.yzw, g, v.x | muls v.y, v.zw
+mul oC0.xyz, g.yzww, v.y | maxs oC0.w, v.y

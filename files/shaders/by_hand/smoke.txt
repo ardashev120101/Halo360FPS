@@ -1,0 +1,14 @@
+# Smoke, dust and water that stand in the level instead of being cut by it (rasterizer_xbox_transparent_geometry.c, sprites
+# with a depth of their own): the picture (slot 0) times the colour, and how far away each place of it is, from a texture of
+# heights (slot 1) with the two rows that turn it into z and w (T2, T3).
+#   colour = t D1.rgb      alpha = t.a D0.a D1.a      depth = 1 - min(z / w / 16777215, 1); 0 where w is not above 0
+.of f_01394899 133
+.literal K 1 5.960464477539063e-08 0 0
+tfetch2D T0, T0.xy, tf0
+tfetch2D T1, T1.xy, tf1
+dp3 T3.x, T1, T3
+dp3 T3.y, T1, T2 | rcp T3.z, T3.x
+mul D1.w, D1.w, D0.w | mulsc T3.z, K.y, T3.z
+mad_sat T3.y, -T3.y, T3.z, K.x           # (1 less a number held to 0..1 is 1 less it, held to 0..1)
+cndgt oDepth.x, T3.x, T3.y, K.z
+mul oC0, T0, D1

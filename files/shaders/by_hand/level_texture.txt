@@ -1,0 +1,15 @@
+# The level's own texture over its light (rasterizer_xbox_environment.c, diffuse textures): the two detail textures (slots 1 and 2)
+# mixed by the second one's alpha, times the base (slot 0) times two, times the fine detail (slot 3) times two. The alpha goes
+# the same way without the twos, for the shine that follows.
+.of f_558ae7fd 1ff
+.literal K 2 2 2 1
+tfetch2D b, T0.xy, tf0
+tfetch2D d, T1.xy, tf1
+tfetch2D s, T2.xy, tf2
+tfetch2D m, T3.xy, tf3
+add d, d, -s
+mad s, d, s.w, s
+mul b, b, K
+mul_sat s, s, b
+mul m, m, K
+mul oC0, s, m

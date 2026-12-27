@@ -1,0 +1,6 @@
+# What the files here call in the Xbox's kernel that xsdk's own list has not (libraries/xsdk/imports/imports.txt says how a line is read; the ordinals from the same place)
+xboxkrnl.exe  0x028  HalReturnToFirmware
+xboxkrnl.exe  0x36D  RtlSetVectoredExceptionHandler
+xam.xex       0x193  XamInputGetKeystroke
+xam.xex       0x195  XamInputRawState
+xam.xex       0x1F8  XMsgCancelIORequest

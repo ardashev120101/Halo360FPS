@@ -1,0 +1,8 @@
+# the vertex program of the sprites with a depth of their own (rasterizer_xbox_transparent_geometry.c, the effect shader's zsprite)
+.of v_9007db7a
+.set D1 T0 T2
+# D1: the colour, and the two alphas' product. T0: the picture's place and the heights'. T2: the distance d, how far it reaches
+# towards the eye (less than nothing: the row has it so), and what makes a depth of a distance: depth = z + w / distance
+	xD1 = vec4(clamp(oD1.xyz, 0.0, 1.0), clamp(oD0.w, 0.0, 1.0) * clamp(oD1.w, 0.0, 1.0));
+	xT0 = vec4(oT0.xy, oT1.xy);
+	xT2 = vec4(oT3.z, oT3.y, 1.0 - c[33].x / 16777215.0, -c[33].y / 16777215.0);

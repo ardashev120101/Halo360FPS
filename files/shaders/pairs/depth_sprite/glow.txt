@@ -1,0 +1,9 @@
+# its light added to the picture: colour = t D1.rgb D1.a
+.of f_3409d729 133
+.adds
+tfetch2D H, T0.zw, tf1
+tfetch2D T0, T0.xy, tf0
+mad H.x, T2.y, H.y, T2.x                 # the distance of this place of the sprite
+mul T0.xyz, T0, D1 | rcp H.x, H.x
+mul oC0, T0, D1.wwww
+mad_sat oDepth.x, H.x, T2.w, T2.z

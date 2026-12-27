@@ -1,0 +1,29 @@
+# As lightmap_bump, on a surface with lamps of its own (slot 1): two colours where its picture says so (c2 to c3, c10 to c11),
+# and lights that run or pulse along its alpha, where they are now being c0.a, times its blue.
+#   d = lamps.a - c0.a, never past 1 either way. The original squares 0.5 - d or 0.5 + d, whichever lies below a half, times 4:
+#   that is (1 - 2 |d|)^2. Squared again, doubled and less 1, it counts from 0 on, squared.
+.of f_cc0b1e13 177
+.unit 0 3
+.literal K 1 1.5 -0.5 4
+.literal M -2 0 2 -1
+cube T3, T3.zzxy, T3.yxzz | subsc D0.x, K.x, D0.w
+max D0.y, D0.x, D0.x | rcp T3.z, |T3.z|       # (sign free: only the scalar half counts)
+mad T3.xy, T3, T3.z, K.y
+tfetchCube l, T3.yxw, tf3
+tfetch2D m, T1.xy, tf1
+tfetch2D t, T2.xy, tf2
+tfetch2D n, T0.xy, tf0
+add D0.y, m.w, -c0.w | maxs r.w, n.w
+mad n.xyz, n, K.w, M.x
+mad D0.y, |D0.y|, M.x, K.x
+add l.xyz, l, K.z | muls D0.y, D0.yy
+dp3_sat l.x, n, l | muls D0.y, D0.yy
+dp3_sat l.y, m, c2 | mulsc D0.z, M.z, D0.y
+dp3_sat l.z, m, c10 | addsc_sat D0.y, M.w, D0.z
+mad_sat l.x, D0.w, l.x, D0.x
+mul r.xyz, c11, l.z | muls D0.y, D0.yy
+mad_sat r.xyz, c3, l.y, r
+mad_sat s.xyz, c4, D0.y, c12
+mad_sat r.xyz, s, m.z, r
+mul t.xyz, t, c16 | subs l.y, l.xx
+mad_sat oC0, t.xyzx, l.xxxy, r

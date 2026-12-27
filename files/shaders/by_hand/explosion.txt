@@ -1,0 +1,12 @@
+# Explosions and white smoke (rasterizer_xbox_transparent_geometry.c): the picture coloured where it is thin, white where it is
+# bright: t t t t takes the colour's place as far as the colour is not white.
+#   colour = min(t^4 + D1.rgb (t - t^4), 1) D0.a D1.a      alpha = t.a
+.of f_a1401584 111
+.literal K 1 0 0 0
+tfetch2D T0, T0.xy, tf0
+mul D0.xyz, T0, T0                       # (sign free: squared again)
+mul D0.xyz, D0, D0
+add T0.xyz, T0, -D0
+mad_sat T0.xyz, T0, D1, D0
+mul D1.w, D0.w, D1.w
+mul oC0.xyz, T0, D1.w | maxs oC0.w, T0.w

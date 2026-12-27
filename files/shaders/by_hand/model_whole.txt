@@ -1,0 +1,23 @@
+# The models without the alpha test (model.txt)
+.of f_bf7346ab 177
+.literal K 1.5 0.5 1 1
+cube T3, T3.zzxy, T3.yxzz
+mul D1.xyz, D1, D1.w | rcp T3.z, |T3.z|
+mad T3.xy, T3, T3.z, K.x
+tfetchCube T3, T3.yxw, tf3               # the mirrored surroundings
+tfetch2D T2, T2.xy, tf2                  # the multipurpose map
+tfetch2D T1, T1.xy, tf1                  # the detail
+tfetch2D T0, T0.xy, tf0                  # the base
+dp3_sat T3.w, T2, c8 | adds T1.x, T1.xx
+dp3_sat T1.w, T2, c0 | adds T1.y, T1.yy
+mul T3.xyz, T3, D1 | adds T1.z, T1.zz
+mul T3.xyz, T3, T1.w | subsc T2.w, K.w, T2.z
+mad_sat D0.xyz, c1, T3.w, D0
+mad T2.xyz, c2, T2.z, T2.w
+mul D0.xyz, D0, T2 | subsc D1.x, K.z, D0.w
+mul_sat T0.xyz, T0, T1 | mulsc D1.x, c16.w, D1.x
+mad_sat T0.xyz, T0, D0, T3
+mad_sat D0.xyz, -c5, D0.w, c13               # (D1.x: what the fog leaves, (1 - fog) c16.a)
+mad D0.xyz, c16, D0.w, D0
+max oC0.w, T0.w, T0.w                    # (sign free: the larger of the two)
+mad oC0.xyz, T0, D1.x, D0

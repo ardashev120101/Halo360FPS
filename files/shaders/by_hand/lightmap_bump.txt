@@ -1,0 +1,20 @@
+# The level's light from its lightmap, on a bumped surface (rasterizer_xbox_environment.c, lightmaps), the first drawing of
+# most of the level: the lightmap (slot 2) times how much of it comes from everywhere (c0) and from one side (c16) at this bump
+# (slot 0; slot 3: the direction the light mostly comes from, of length one), by D0's alpha.
+#   f = 1 - D0.a (1 - N.L)       colour = lightmap (c0 + c16 f)       alpha = the bump's
+.of f_01ce89e6 155
+.unit 0 3
+.literal K 1 1.5 -0.5 4
+.literal M -2 0 0 0
+cube T3, T3.zzxy, T3.yxzz | subsc D0.x, K.x, D0.w
+max D0.y, D0.x, D0.x | rcp T3.z, |T3.z|       # (sign free: only the scalar half counts)
+mad T3.xy, T3, T3.z, K.y
+tfetchCube l, T3.yxw, tf3
+tfetch2D m, T2.xy, tf2
+tfetch2D n, T0.xy, tf0
+add l.xyz, l, K.z
+mad n.xyz, n, K.w, M.x                 # (four half lengths, so that the product below needs no factor)
+dp3_sat l.x, n, l
+mad_sat l.x, D0.w, l.x, D0.x
+mad l.xyz, c16, l.x, c0
+mul_sat oC0.xyz, m, l | maxs oC0.w, n.w

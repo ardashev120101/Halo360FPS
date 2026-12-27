@@ -1,0 +1,17 @@
+# glow.txt, its depth not given but compared here: a program that gives a depth for every pixel draws a fifth of the pixels a clock (c40's
+# closing film: 14.3 ms with it, 2.7 without, 2026-12-22). tf8 is the copy of the level's depth (xbox360/graphics/xgpu_visibility.inl), whose
+# upper three bytes are the depth, the greater the nearer
+.of f_3409d729 133
+.adds
+.place P
+.literal K 1.5199185323666652e-05 0.0038909914428586627 0.9960938090519932 0
+max P.xy, |P.xy|                         # (their signs say which face of the square this is)
+texel P, P.xy, tf8
+tfetch2D H, T0.zw, tf1
+tfetch2D T0, T0.xy, tf0
+mad H.x, T2.y, H.y, T2.x                 # the distance of this place of the sprite
+dp3 P.x, P.yzw, K | rcp H.x, H.x         # the level's depth here
+mul T0.xyz, T0, D1
+mad_sat H.x, H.x, T2.w, T2.z             # the sprite's
+kill_gt P.x, P.x, H.x                    # (hidden)
+mul oC0, T0, D1.wwww
