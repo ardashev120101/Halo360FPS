@@ -4,7 +4,7 @@ Halo: Combat Evolved running at 60 FPS on Xbox 360.
 
 ## Demo
 
-[Demo](https://www.youtube.com/watch?v=Zsdru5evWck) opens Youtube
+[![Watch the demo on YouTube](files/images/demo.jpg)](https://www.youtube.com/watch?v=Zsdru5evWck)
 
 ## Easy Installer
 
