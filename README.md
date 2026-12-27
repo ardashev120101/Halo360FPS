@@ -12,8 +12,10 @@ Halo: Combat Evolved running at 60 FPS on Xbox 360.
 2. Run the installer on a USB flash drive. Has to be formatted as MBR, FAT32, 8GB minimum free.
 3. Put the USB drive into the Xbox 360 and start Halo from Aurora (or another dashboard). Enjoy!
 
-| ![Start screen](files/images/installer/1.png) | ![Is your Xbox unlocked?](files/images/installer/2.png) | ![Unlock your Xbox first](files/images/installer/3.png) | ![Choose your Halo disc image](files/images/installer/4.png) | ![Writing to the USB drive](files/images/installer/5.png) | ![Start it in Aurora](files/images/installer/6.png) |
-|:---:|:---:|:---:|:---:|:---:|:---:|
+<details>
+<summary>Click the picture to see it bigger<br><picture><img src="files/images/installer.png" alt="The installer's six screens: start, is your Xbox unlocked, unlock your Xbox first, choose your Halo disc image, writing to the USB drive, start it in Aurora"></picture></summary>
+<picture><img src="files/images/installer-large.png" alt="The same six screens, larger"></picture>
+</details>
 
 **To run, your Xbox 360 needs to be jailbroken,** since this is custom code and not an official game. 
 
