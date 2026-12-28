@@ -1134,7 +1134,7 @@ static const struct { const char *role; unsigned char hardware, priority; } role
 	{ "keyboard", 1, 1 },      /* the game's keyboard and rumble thread (input_xbox.c) */
 	{ "mixer", 3, 1 },         /* the sound mixer and music decoding (dsound_sdl.c): 4 without HALO_XENON_SPLIT_T1 */
 	{ "t1", 4, 1 },            /* the host of our drawing layer's work, done from its waits: 3 without HALO_XENON_SPLIT_T1 */
-	{ "draw", 2, 1 },          /* the game's drawing code, one frame behind the step */
+	{ "draw", 2, 1 },
 	{ "level part", 2, 1 },    /* the level's next part prepared (game/source/levels/level_part_ahead.c) */
 	{ "settings", 1, 1 },      /* the settings pages' file (game/source/menus/options_writer.c): asleep but for a tenth of a second when a page is kept */
 	/* the frame's scheduler's loops, slot k on hardware thread k (game/source/scheduler/job_sched.c; the old job system's
