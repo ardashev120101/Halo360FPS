@@ -602,6 +602,7 @@ static int visibility_started;
 static int visibility_next = -1;      /* the batch of the frame about to be ended */
 static int visibility_pending = -1;   /* the batch of the frame the GPU is on */
 static int visibility_copy_stale = 1; /* depth has been written since the last test was noted */
+static unsigned int visibility_from, visibility_to;   /* and that one's part of the screen: another player's has a copy of its own */
 /* the level's depth for shaders that read it (TESTED_MIX): the last copy made, by the lamps' tests or into depth_read_own, and whether
    depth has been written since. (The hand-off's) */
 static unsigned char *depth_read_own;
@@ -834,9 +835,9 @@ int xenon_gpu_screen_copy(void);
 static void screen_copy_make(void);
 int xenon_gpu_visibility_start(void);
 void xenon_gpu_visibility_test(int batch, unsigned int test, float left, float top, float right, float bottom, float z,
-	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask);
-static void depth_copy_make(int batch);
-static void depth_copy_into(unsigned char *copy);
+	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask, unsigned int from, unsigned int to);
+static void depth_copy_make(int batch, unsigned int from, unsigned int to);
+static void depth_copy_into(unsigned char *copy, unsigned int from, unsigned int to);
 static void visibility_finished(int finished);
 void xenon_gpu_visibility_frame(int batch);
 int xenon_gpu_visibility_done(int batch);
@@ -847,6 +848,7 @@ static void target_fill(unsigned int argb);
 void xenon_gpu_target_clear(struct xenon_gpu_recorder *r, int handle, unsigned int argb);
 void xenon_gpu_clear_within(struct xenon_gpu_recorder *r, int alpha, int depth, unsigned int from, unsigned int to);
 static void clear_within(const struct xenon_gpu_draw *draw);
+static void smooth_within(unsigned int from, unsigned int to);
 static void viewport_half_pixel(struct emitter *em);
 static void draw_game(struct emitter *em, const struct xenon_gpu_draw *draw);
 static int hiz_on_side(int greater, int function);
@@ -1198,6 +1200,7 @@ static inline uint32_t stage_level_bias(const struct xenon_gpu_draw *draw, unsig
 #include "xgpu_textures.inl"
 #include "xgpu_state.inl"
 #include "xgpu_targets.inl"
+#include "xgpu_smooth.inl"            /* (EDGE SMOOTHING: the 3D picture's edges, before the HUD) */
 #include "xgpu_visibility.inl"
 #include "xgpu_draw.inl"
 #include "xgpu_deferred.inl"

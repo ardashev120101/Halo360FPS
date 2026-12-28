@@ -3,7 +3,7 @@ OPTIONS_FILE.H
 
 Halo 360 FPS: what the settings pages keep for the console and not for one
 player (his are in his profile): the volumes, whether the performance numbers
-are shown and where, whether internet games are looked for, and the button
+are shown and where, whether the picture's edges are smoothed, whether internet games are looked for, and the button
 layouts of one's own, as the bytes of a small file on the game's drive (options_store.c reads and writes it). Knows
 nothing of the game; the bytes are the same on every byte order.
 */
@@ -37,6 +37,8 @@ struct options_file
 	unsigned char master, music, effects, counter_shown, counter_everywhere;
 	/* games on the internet: off until a player turns them on */
 	unsigned char internet;
+	/* the edges of the 3D picture smoothed: likewise */
+	unsigned char edges_smoothed;
 	/* the number the next layout made gets, so that a profile never finds
 	another layout under the number of one that is gone */
 	unsigned char next_layout;

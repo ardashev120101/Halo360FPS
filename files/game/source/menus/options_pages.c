@@ -39,10 +39,10 @@ static char const *const controller_rows[] = { "THUMBSTICK SETTINGS:", "BUTTON S
 static char const *const advanced_rows[] =
 	{ "INVERT THUMBSTICK:", "LOOK SENSITIVITY:", "CONTROLLER VIBRATION:", "INVERT FLIGHT CONTROL:", "AUTO-CENTER:", "CROUCH:" };
 static char const *const sound_rows[] = { "MASTER VOLUME:", "MUSIC VOLUME:", "EFFECTS VOLUME:" };
-/* (the last is there while the counter is shown) */
+/* (the counter's second is there while the counter is shown: options_row_at) */
 static char const *const video_rows[] =
 {
-	"FPS COUNTER:", "SHOW IN CUTSCENES / MENU:"
+	"FPS COUNTER:", "SHOW IN CUTSCENES / MENU:", "EDGE SMOOTHING:"
 };
 static char const *const layout_rows[OPTIONS_LAYOUT_ROWS] =
 {
@@ -77,7 +77,7 @@ when the game is started for the first time; the screen as the console was set) 
 static struct options_values const defaults =
 {
 	0, 0, OPTIONS_SENSITIVITY_DEFAULT, 0, 1, 0, 0, 0,
-	OPTIONS_VOLUME_MOST, OPTIONS_VOLUME_MOST, OPTIONS_VOLUME_MOST, 0, 0, 0
+	OPTIONS_VOLUME_MOST, OPTIONS_VOLUME_MOST, OPTIONS_VOLUME_MOST, 0, 0, 0,
 };
 
 #define COUNT(array) ((short)(sizeof(array) / sizeof((array)[0])))
@@ -124,6 +124,7 @@ static void page_values_copy(short page, struct options_values *to, struct optio
 	case _options_page_video:
 		to->counter_shown = from->counter_shown;
 		to->counter_everywhere = from->counter_everywhere;
+		to->edges_smoothed = from->edges_smoothed;
 		break;
 	}
 }
@@ -192,10 +193,12 @@ static int value_step(struct options_state *state, short step)
 		return 1;
 	}
 	case _options_page_video:
-		if (state->row == _options_row_counter_everywhere)
-			values->counter_everywhere = !values->counter_everywhere;
-		else
-			values->counter_shown = !values->counter_shown;
+		switch (options_row_at(state, state->row))
+		{
+		case _options_row_counter_everywhere: values->counter_everywhere = !values->counter_everywhere; break;
+		case _options_row_smoothing: values->edges_smoothed = !values->edges_smoothed; break;
+		default: values->counter_shown = !values->counter_shown; break;
+		}
 		return 1;
 	}
 	return 0;
@@ -233,9 +236,24 @@ static void settings_leave(struct options_state *state)
 		state->page = _options_page_options;
 		state->row = state->options_row;
 	}
-	/* (B may have taken the row away that the cursor was on) */
-	else if (state->row >= options_row_count(state))
-		state->row = _options_row_counter;
+}
+
+/* the page's values put back, or all of them the defaults: the counter's
+second row may have gone or come with that, and the cursor stays on the row it
+was on; on the counter's, when it was on the one that is gone */
+static void page_values_put(struct options_state *state, struct options_values const *from)
+{
+	short row = options_row_at(state, state->row);
+
+	page_values_copy(state->page, &state->values, from);
+	if (state->page != _options_page_video)
+		return;
+	for (state->row = 0; options_row_at(state, state->row) != row; state->row++)
+		if (state->row >= options_row_count(state))
+		{
+			state->row = _options_row_counter;
+			return;
+		}
 }
 
 /* a press has changed values: noted, which */
@@ -431,6 +449,7 @@ void options_open(struct options_state *state, short host, struct options_values
 	state->values.effects = pinned(values->effects, 0, OPTIONS_VOLUME_MOST);
 	state->values.counter_shown = values->counter_shown != 0;
 	state->values.counter_everywhere = values->counter_everywhere != 0;
+	state->values.edges_smoothed = values->edges_smoothed != 0;
 	if (layout_count > MAXIMUM_OPTIONS_LAYOUTS)
 		layout_count = MAXIMUM_OPTIONS_LAYOUTS;
 	if (layout_count > 0)
@@ -479,9 +498,14 @@ short options_row_count(struct options_state const *state)
 	}
 }
 
+short options_row_at(struct options_state const *state, short place)
+{
+	return state->page == _options_page_video && place > _options_row_counter && !state->values.counter_shown ? place + 1 : place;
+}
+
 int options_row_is_under(struct options_state const *state, short row)
 {
-	return state->page == _options_page_video && row == _options_row_counter_everywhere;
+	return state->page == _options_page_video && options_row_at(state, row) == _options_row_counter_everywhere;
 }
 
 short options_press(struct options_state *state, short press)
@@ -533,16 +557,13 @@ short options_press(struct options_state *state, short press)
 			state->row = state->pause_row;
 			return _options_do_back;
 		}
-		page_values_copy(state->page, &state->values, &state->before);
+		page_values_put(state, &state->before);
 		settings_leave(state);
 		return _options_do_back;
 	case _options_press_y:
 		if (!is_settings_page(state->page) || state->page == _options_page_controller || options_page_is_default(state))
 			return _options_do_nothing;
-		page_values_copy(state->page, &state->values, &defaults);
-		/* (the row the cursor was on may be gone with them) */
-		if (state->row >= options_row_count(state))
-			state->row = _options_row_counter;
+		page_values_put(state, &defaults);
 		return values_changed(state, &were);
 	}
 	return _options_do_nothing;
@@ -577,7 +598,7 @@ char const *options_row_name(struct options_state const *state, short row)
 	case _options_page_layout: return layout_rows[row];
 	case _options_page_revert: return "ATTENTION";
 	case _options_page_credits: return "CREDITS";
-	default: return video_rows[row];
+	default: return video_rows[options_row_at(state, row)];
 	}
 }
 
@@ -591,6 +612,8 @@ char const *options_row_short_name(struct options_state const *state, short row)
 		return "INVERT FLIGHT:";
 	if (options_row_is_under(state, row))
 		return "CUTSCENES / MENU:";
+	if (state->page == _options_page_video && options_row_at(state, row) == _options_row_smoothing)
+		return "SMOOTHING:";
 	return options_row_name(state, row);
 }
 
@@ -622,9 +645,13 @@ char const *options_row_value(struct options_state const *state, short row)
 		}
 		break;
 	case _options_page_video:
-		if (row == _options_row_counter_everywhere)
-			return values->counter_everywhere ? "ON" : "OFF";
-		return values->counter_shown ? "SHOW" : "HIDE";
+		switch (options_row_at(state, row))
+		{
+		case _options_row_counter: return values->counter_shown ? "SHOW" : "HIDE";
+		case _options_row_counter_everywhere: return values->counter_everywhere ? "ON" : "OFF";
+		case _options_row_smoothing: return values->edges_smoothed ? "ON" : "OFF";
+		}
+		break;
 	}
 	return "";
 }
@@ -716,8 +743,11 @@ char const *options_help(struct options_state const *state)
 			state->row == _options_row_save ? "Keep this layout. It joins the\nothers under BUTTON SETTINGS." :
 			"Press A to choose another\nbutton for this action.";
 	case _options_page_video:
-		if (state->row == _options_row_counter_everywhere)
+		if (options_row_at(state, state->row) == _options_row_counter_everywhere)
 			return values->counter_everywhere ? "The FPS counter will also be\nshown in cutscenes and menus." : "The FPS counter will only be\nshown while you play.";
+		/* (what it costs is said where it is off, too: there it is decided) */
+		if (options_row_at(state, state->row) == _options_row_smoothing)
+			return values->edges_smoothed ? "Edges get smoothed.\nImpacts performance but\nlooks better." : "Edges will not be smoothed.\nImproves FPS.";
 		return !values->counter_shown ? "The FPS counter will be hidden." :
 			values->counter_everywhere ? "The FPS counter will be shown\nwhile you play, in cutscenes\nand in the menus." : "The FPS counter will be shown\nwhile you play.";
 	}

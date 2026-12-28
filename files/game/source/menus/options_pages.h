@@ -92,7 +92,9 @@ enum { _options_row_master, _options_row_music, _options_row_effects };
 enum
 {
 	_options_row_counter,
-	_options_row_counter_everywhere
+	/* (there while the counter is shown: the rows after it stand one higher without it, options_row_at) */
+	_options_row_counter_everywhere,
+	_options_row_smoothing
 };
 /* (the layout's: two columns of five actions, and under them) */
 enum { OPTIONS_LAYOUT_COLUMN = 5, _options_row_rename = 10, _options_row_save, OPTIONS_LAYOUT_ROWS };
@@ -119,6 +121,8 @@ struct options_values
 	shown: while one plays, and with counter_everywhere in films and on the
 	menus' pages too */
 	unsigned char master, music, effects, counter_shown, counter_everywhere;
+	/* the edges of the 3D picture smoothed (2026-12-27): not unless a player asks for it, it costs the graphics chip time */
+	unsigned char edges_smoothed;
 };
 
 struct options_state
@@ -172,6 +176,8 @@ short options_row_count(struct options_state const *state);
 /* whether a row belongs to the one over it: there only while that is on, and
 standing in from it */
 int options_row_is_under(struct options_state const *state, short row);
+/* which row of VIDEO SETUP stands at that place of the page: the counter's second one is there only while the counter is shown */
+short options_row_at(struct options_state const *state, short place);
 /* a row's name; of the settings also its value ("" for a layout, whose name
 button_layouts.c has) */
 char const *options_row_name(struct options_state const *state, short row);

@@ -10,7 +10,7 @@ An Xbox 360 cannot, so the texts of all that the game asks for on its maps, in e
 | `texts/` | the texts, by the fingerprint the console looks them up by, and `list.txt`: when each goes in, and in which variants |
 | `by_hand/` | the programs that take most of the chip's time, written by hand |
 | `pairs/` | programs written for each other: smoke with a depth of its own |
-| `own/` | the small programs of the console's layer: the loading screen's, the numbers over the picture, a picture stretched over the screen, and the HUD's meters drawn without a texture (`own/hudcode/`, off unless a setting asks for it: their programs are not in the file). All but those and the plain ones are carried in the game itself, compiled: `loading_shaders.h` and `blit_shaders.h` in `xbox360/graphics/`, `overlay_ping_shaders.h` in `xbox360/overlay/`, and `sys_shaders.h` in `xbox360/overlay/made/` |
+| `own/` | the small programs of the console's layer: the loading screen's, the numbers over the picture, a picture stretched over the screen, the picture's edges smoothed (`own/smooth/`: EDGE SMOOTHING in VIDEO SETUP), and the HUD's meters drawn without a texture (`own/hudcode/`, off unless a setting asks for it: their programs are not in the file). All but those and the plain ones are carried in the game itself, compiled: `loading_shaders.h`, `blit_shaders.h` and `smooth_shaders.h` in `xbox360/graphics/`, `overlay_ping_shaders.h` in `xbox360/overlay/`, and `sys_shaders.h` in `xbox360/overlay/made/` |
 
 Every program that is written anew, by a tool or by hand, is first run beside the compiler's on the same pixels, in the simulator that comes with xsdk, and goes in only when it gives the same colours.
 

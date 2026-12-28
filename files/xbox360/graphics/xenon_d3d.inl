@@ -149,9 +149,10 @@ void xenon_gpu_draw(struct xenon_gpu_recorder *r, const struct xenon_gpu_draw *d
 int xenon_gpu_target(unsigned int width, unsigned int height, unsigned int levels, int depth);
 int xenon_gpu_screen_copy(void);
 int xenon_gpu_screen_keep(struct xenon_gpu_recorder *r);
+void xenon_gpu_smooth(struct xenon_gpu_recorder *r, unsigned int from, unsigned int to);
 int xenon_gpu_visibility_start(void);
 void xenon_gpu_visibility_test(int batch, unsigned int test, float left, float top, float right, float bottom, float z,
-	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask);
+	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask, unsigned int from, unsigned int to);
 void xenon_gpu_visibility_frame(int batch);
 int xenon_gpu_visibility_done(int batch);
 unsigned int xenon_gpu_visibility_count(int batch, unsigned int test);
@@ -418,6 +419,7 @@ struct xenon_visibility_test
 {
 	float left, top, right, bottom, depth, area;
 	unsigned int function, reference, mask;
+	unsigned int from, to;   /* the player's part of the screen that it lies in, as a draw's scissor has it; to 0: all of it */
 };
 
 /* the hooks' side: the test into the batch being filled, and to the GPU */
@@ -437,7 +439,7 @@ static void xenon_visibility_put(const struct xenon_visibility_test *test, BOOL 
 	xenon_visibility_batches[batch].areas[at] = test->area;
 	xenon_visibility_batches[batch].drawn[at] = 1;
 	xenon_gpu_visibility_test(batch, (unsigned int)at, test->left, test->top, test->right, test->bottom, test->depth,
-		test->function, test->reference, test->mask);
+		test->function, test->reference, test->mask, test->from, test->to);
 }
 
 /* the hooks' side: the test has ended; TRUE when its count will come */
@@ -506,6 +508,8 @@ static BOOL xenon_visibility_note(float left, float top, float right, float bott
 	test.function = !stencil ? 7 : D3D__RenderState[D3DRS_STENCILFUNC] ? (unsigned int)(D3D__RenderState[D3DRS_STENCILFUNC] - 0x200) & 7 : 0;
 	test.reference = (unsigned int)D3D__RenderState[D3DRS_STENCILREF] & 0xFF;
 	test.mask = (unsigned int)D3D__RenderState[D3DRS_STENCILMASK] & 0xFF;
+	test.from = place.part ? view_corner(place.rectangle[0], place.rectangle[1]) : 0;
+	test.to = place.part ? view_corner(place.rectangle[2], place.rectangle[3]) : 0;
 	if (xenon_visibility_entry(FALSE, 0, 0, &test))
 		xenon_main_visibility_drawn = TRUE;
 	return TRUE;
@@ -3014,3 +3018,5 @@ static void xenon_frame_end(struct xenon_cv *cv, long frame, BOOL trace)
 #include "xenon_d3d_direct.inl"
 /* the picture shown last, for the loading screen */
 #include "xenon_d3d_last.inl"
+/* the edges of a window's 3D view smoothed, before the HUD */
+#include "xenon_d3d_smooth.inl"

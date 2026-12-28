@@ -749,13 +749,20 @@ static void advanced_picture_draw(struct options_state const *state)
 /* the television with the game on it, its middle at x, y, so many times as
 large as VIDEO SETUP has it: with the counter as it is shown while one plays;
 and while that page's row for films and menus is the chosen one a cutscene,
-with the counter as it is shown there */
+with the counter as it is shown there; while its row for the edges is, a roof
+of Blood Gulch enlarged, jagged or smoothed */
 static void television_draw(struct options_state const *state, real x, real y, real scale)
 {
-	boolean film = state->page == _options_page_video && state->row == _options_row_counter_everywhere;
+	short row = state->page == _options_page_video ? options_row_at(state, state->row) : _options_row_counter;
+	boolean film = row == _options_row_counter_everywhere;
 	pixel32 white = seen(COLOR_WHITE, 1.0f);
 
 	options_art_thing(_options_piece_tv_whole, x, y, scale, white);
+	if (row == _options_row_smoothing)
+	{
+		options_art_thing(state->values.edges_smoothed ? _options_piece_tv_edge_smooth : _options_piece_tv_edge_jagged, x, y, scale, white);
+		return;
+	}
 	if (film)
 		options_art_thing(_options_piece_tv_film, x, y, scale, white);
 	if (film && state->values.counter_everywhere)
@@ -1243,7 +1250,8 @@ static unsigned long page_pictures(short page, boolean boxed)
 		FLAG(_options_picture_title_controller_setup) | FLAG(_options_picture_pad) | FLAG(_options_picture_controls),
 		FLAG(_options_picture_title_advanced_controls) | FLAG(_options_picture_pad_small) | FLAG(_options_picture_controls),
 		FLAG(_options_picture_title_sound_setup) | FLAG(_options_picture_speaker) | FLAG(_options_picture_controls),
-		FLAG(_options_picture_title_video_setup) | FLAG(_options_picture_tv) | FLAG(_options_picture_tv_film) | FLAG(_options_picture_controls),
+		FLAG(_options_picture_title_video_setup) | FLAG(_options_picture_tv) | FLAG(_options_picture_tv_film) | FLAG(_options_picture_tv_edge) |
+			FLAG(_options_picture_controls),
 		FLAG(_options_picture_title_edit_button_layout) | FLAG(_options_picture_pad_small) | FLAG(_options_picture_controls),
 		0,
 		FLAG(_options_picture_title_credits),

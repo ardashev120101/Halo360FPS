@@ -1,7 +1,12 @@
 /* The frame's resolve (the picture copied to the screen, colour and depth
    cleared) with the GPU's hierarchical depth buffer cleared too: libxenon's
    Xe_ResolveInto (xe.c), word for word, but for RB_HIZ_CLEAR set and
-   RB_HIZCONTROL 1 where libxenon has 0. Shared by the game's drawing
+   RB_HIZCONTROL 1 where libxenon has 0; and of a part of the screen alone,
+   when one is asked for (from, to: left and top, then the first column and row
+   past it, each a word, the row in the upper half; to 0: all of it): the chip
+   copies that part to its own place, clears it, and touches nothing beside it
+   (xsdk, docs/HARDWARE.md, "Resolving part of a target": the window's scissor
+   does that). Shared by the game's drawing
    (xbox360/graphics/xgpu.c, whose comment at hiz_frame says what the registers
    do and where that is from) and the bench. 2026-12-01.
 
@@ -15,9 +20,15 @@ void Xe_pSetEDRAMLayout(struct XenosDevice *xe);
 void Xe_pSetClearValues(struct XenosDevice *xe);
 void Xe_pInvalidateGpuCacheAll(struct XenosDevice *xe, int base, int size);
 
-static void hiz_resolve(struct XenosSurface *surface, int source, int clear)
+static void hiz_resolve_within(struct XenosSurface *surface, int source, int clear, unsigned int from, unsigned int to)
 {
-	Xe_pSetSurfaceClip(xe, 0, 0, 0, 0, surface->width, surface->height);
+	/* (a copy that clears no depth leaves the hierarchical buffer as it is, as libxenon's does) */
+	const int hiz = (clear & XE_CLEAR_DS) != 0;
+
+	if (to)
+		Xe_pSetSurfaceClip(xe, 0, 0, (int)(from & 0xFFFFu), (int)(from >> 16), (int)(to & 0xFFFFu), (int)(to >> 16));
+	else
+		Xe_pSetSurfaceClip(xe, 0, 0, 0, 0, surface->width, surface->height);
 	
 	Xe_VBBegin(xe, 2);
 	float vbdata[6] = 
@@ -57,7 +68,10 @@ static void hiz_resolve(struct XenosSurface *surface, int source, int clear)
 		rput32(0x01000000 | ((surface->format&XE_FMT_MASK)<<7) | ((surface->format&~XE_FMT_MASK)>>6));
 
 	/* (RB_HIZ_CLEAR: what this clear sets the hierarchical buffer to, depth in 2048ths) */
-	rput32(0x0000231c); rput32((xe->clear_stencil_z >> 8) >> 13);
+	if (hiz)
+	{
+		rput32(0x0000231c); rput32((xe->clear_stencil_z >> 8) >> 13);
+	}
 	Xe_pSetClearValues(xe);
 		
 	// edram copy
@@ -86,7 +100,7 @@ static void hiz_resolve(struct XenosSurface *surface, int source, int clear)
 
 	// prepare draw edram FB to real dram FB
 	
-	rput32(0x00002203); rput32(0x00000001);   /* (RB_HIZCONTROL: write the buffer; libxenon has 0) */
+	rput32(0x00002203); rput32(hiz ? 0x00000001 : 0x00000000);   /* (RB_HIZCONTROL: write the buffer; libxenon has 0) */
 	rput32(0x00022100); rput32(0x0000ffff); rput32(0x00000000); rput32(0x00000000); 
 	rput32(0x00022204); rput32(0x00010000); rput32(0x00010000); rput32(0x00000300); 
 	rput32(0x00002312); rput32(0x0000ffff); 
@@ -113,6 +127,11 @@ static void hiz_resolve(struct XenosSurface *surface, int source, int clear)
 	rput32(0x0000231b); rput32(0x00000000);
 
 	xe->dirty = ~0;
+}
+
+static inline void hiz_resolve(struct XenosSurface *surface, int source, int clear)
+{
+	hiz_resolve_within(surface, source, clear, 0, 0);
 }
 
 #endif

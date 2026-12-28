@@ -11,6 +11,7 @@ Halo 360 FPS: the settings pages' file (options_file.h).
      the screen's size here, 0 to 6: that is no "I", so off)
   16 the layouts: number, ten buttons, a byte free, twelve letters of two
      bytes, the higher first
+  304 1 if the edges of the 3D picture are smoothed (2026-12-27; nothing before)
   508 a sum over all before it
 
 A later version may put more after the layouts: this one reads what it knows.
@@ -28,6 +29,7 @@ enum
 	HEAD = 8,
 	LAYOUTS_AT = 16,
 	LAYOUT_SIZE = 2 + OWN_BUTTON_LAYOUT_ACTIONS + 2 * OWN_BUTTON_LAYOUT_NAME_LENGTH,
+	EDGES_AT = LAYOUTS_AT + MAXIMUM_OWN_BUTTON_LAYOUTS * LAYOUT_SIZE,
 	SUM_AT = OPTIONS_FILE_SIZE - 4,
 	INTERNET_ON = 'I'
 };
@@ -35,7 +37,7 @@ enum
 static char const magic[] = "HOPT";
 
 typedef char verify_options_file_holds_the_layouts[
-	LAYOUTS_AT + MAXIMUM_OWN_BUTTON_LAYOUTS * LAYOUT_SIZE <= SUM_AT ? 1 : -1];
+	EDGES_AT == 304 && EDGES_AT < SUM_AT ? 1 : -1];
 
 /* ---------- private code */
 
@@ -116,6 +118,7 @@ void options_file_pack(struct options_file const *file, unsigned char *bytes)
 	bytes[13] = count;
 	bytes[14] = file->counter_everywhere;
 	bytes[15] = file->internet ? INTERNET_ON : 0;
+	bytes[EDGES_AT] = file->edges_smoothed != 0;
 	check = sum(bytes, SUM_AT);
 	for (index = 0; index < 4; index++)
 		bytes[SUM_AT + index] = (unsigned char)(check >> (24 - 8 * index));
@@ -144,6 +147,7 @@ int options_file_unpack(struct options_file *file, unsigned char const *bytes, l
 	/* (nothing there in a file from before 2026-12-24) */
 	read.counter_everywhere = bytes[14] != 0;
 	read.internet = bytes[15] == INTERNET_ON;
+	read.edges_smoothed = bytes[EDGES_AT] == 1;
 	for (index = 0; index < bytes[13] && index < MAXIMUM_OWN_BUTTON_LAYOUTS; index++, in += LAYOUT_SIZE)
 	{
 		struct own_button_layout *layout = &read.layouts[kept];

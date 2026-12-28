@@ -126,7 +126,7 @@ static void draw_emit(struct emitter *em, const struct xenon_gpu_draw *draw, con
 	{
 		if (!recorded)
 			gpu_finish_frame();
-		depth_copy_make((int)draw->first_index);
+		depth_copy_make((int)draw->first_index, draw->scissor_from, draw->scissor_to);
 		return;
 	}
 	if (state <= 0 || draw->shader < 1 || draw->shader > (int)shader_count)

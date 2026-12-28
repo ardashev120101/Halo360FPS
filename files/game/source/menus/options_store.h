@@ -2,7 +2,7 @@
 OPTIONS_STORE.H
 
 Halo 360 FPS: the settings that are the console's and not one player's: the
-volumes and the performance numbers, as they are now and as they are kept on
+volumes, the performance numbers and the smoothing of the picture's edges, as they are now and as they are kept on
 the drive (options_file.h, z:\options.sav); and the screen's size, which is
 kept until the game is left and in no file.
 */
@@ -35,6 +35,8 @@ the menus' pages too, not only while one plays (the console's drawing layer is
 told both with each picture) */
 boolean options_counter_shown(void);
 boolean options_counter_everywhere(void);
+/* the edges of the 3D picture smoothed (halo_screen_anti_alias; VIDEO SETUP) */
+boolean options_edges_smoothed(void);
 
 /* internet games, as kept (internet_games.h) */
 boolean options_internet(void);

@@ -252,6 +252,9 @@ int xenon_gpu_screen_copy(void);
    screen's light leaves its trail so; OpenCE xenon_d3d_last.inl). A draw with copy_screen set, in this frame or a later one,
    makes a copy of its own over it. 0: nothing is kept */
 int xenon_gpu_screen_keep(struct xenon_gpu_recorder *r);
+/* (2026-12-27) the edges of what is on the screen so far smoothed, in the draws' order (EDGE SMOOTHING in the game's VIDEO SETUP; xgpu_smooth.inl):
+   between the 3D picture and what is laid over it. from, to: of this part of the screen, as for xenon_gpu_clear_within */
+void xenon_gpu_smooth(struct xenon_gpu_recorder *r, unsigned int from, unsigned int to);
 /* the next draw into it starts from this colour (its largest level) */
 void xenon_gpu_target_clear(struct xenon_gpu_recorder *r, int handle, unsigned int argb);
 /* a clear of alpha (to 0), of depth (to far) or of both in the middle of a frame, in the draws' order; from, to: of this part of the
@@ -268,11 +271,12 @@ void xenon_gpu_present(int refreshes, const char *save_to);
 void xenon_gpu_note_skipped(void);
 /* Visibility tests, counted on the processor in a copy of the frame's depth (xgpu.c). A batch (0 or
    1) is one frame's tests, up to 2048. start: 0 when there is no room. test: the test's rectangle in
-   screen pixels, its depth and its stencil test, as a draw would be given (function 7: none). frame: the batch of the frame about to be
+   screen pixels, its depth and its stencil test, as a draw would be given (function 7: none), and the player's part of the screen that it lies in
+   (from, to: as a draw's scissor has it; to 0: all of it): that part alone is copied for it. frame: the batch of the frame about to be
    ended, or -1. done: 1 counted, -1 given up, 0 not yet. free: the batch may be used again. */
 int xenon_gpu_visibility_start(void);
 void xenon_gpu_visibility_test(int batch, unsigned int test, float left, float top, float right, float bottom, float z,
-	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask);
+	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask, unsigned int from, unsigned int to);
 void xenon_gpu_visibility_frame(int batch);
 int xenon_gpu_visibility_done(int batch);
 unsigned int xenon_gpu_visibility_count(int batch, unsigned int test);

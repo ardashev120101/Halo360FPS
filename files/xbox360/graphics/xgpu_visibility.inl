@@ -35,7 +35,7 @@ int xenon_gpu_visibility_start(void)
 }
 
 void xenon_gpu_visibility_test(int batch, unsigned int test, float left, float top, float right, float bottom, float z,
-	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask)
+	unsigned int stencil_function, unsigned int stencil_reference, unsigned int stencil_mask, unsigned int from, unsigned int to)
 {
 	struct xenon_gpu_draw copy;
 
@@ -43,18 +43,25 @@ void xenon_gpu_visibility_test(int batch, unsigned int test, float left, float t
 		return;
 	xvisible_set(&visibility[batch].tests[test], left, top, right, bottom, z, stencil_function, stencil_reference, stencil_mask);
 	visibility[batch].test_count = test + 1;
-	if (!visibility_copy_stale && visibility[batch].copies)
+	if (!visibility_copy_stale && visibility[batch].copies && from == visibility_from && to == visibility_to)
 		return;
 	visibility_copy_stale = 0;
+	visibility_from = from;
+	visibility_to = to;
 	visibility[batch].copies++;
 	memset(&copy, 0, sizeof(copy));
 	copy.end_frame = 4;
 	copy.first_index = (unsigned int)batch;
+	copy.scissor_from = from;
+	copy.scissor_to = to;
 	xenon_gpu_draw(NULL, &copy);
 }
 
-/* depth and stencil as they are now, into memory of XVISIBLE_BYTES. The screen is what is drawn into after it */
-static void depth_copy_into(unsigned char *copy)
+/* depth and stencil as they are now, into memory of XVISIBLE_BYTES: of this part of the screen (to 0: all of it). The screen is what is drawn into after it.
+   (All players' tests of a picture are counted in one such memory, once it is finished, and each player's part of it has to stay as it was copied after his own
+   view: until 2026-12-28 the next player's copy took the whole screen again, and with EDGE SMOOTHING, which gives up the depth of a view that is done, lights
+   shone through guns or were gone for all players but the last) */
+static void depth_copy_into(unsigned char *copy, unsigned int from, unsigned int to)
 {
 	struct XenosSurface surface;
 
@@ -69,15 +76,23 @@ static void depth_copy_into(unsigned char *copy)
 	surface.base = copy;
 	surface.ptr = chip_address(copy);
 	/* (source 4: depth and stencil, xsdk docs/HARDWARE.md, "Depth resolves") */
-	resolve_into(&surface, 4, 0, 3);
+	if (to)
+	{
+		mark_put(MARK_RESOLVE_IDLE, 3, 1, 0);
+		hiz_resolve_within(&surface, 4, 0, from, to);
+		mark_put(MARK_RESOLVE_DONE, 3, 0, 0);
+		MARK_COUNT(14);
+	}
+	else
+		resolve_into(&surface, 4, 0, 3);
 	Xe_InvalidateState(xe);
 	depth_read_at = surface.ptr;
 	depth_read_stale = 0;
 }
 
-static void depth_copy_make(int batch)
+static void depth_copy_make(int batch, unsigned int from, unsigned int to)
 {
-	depth_copy_into(visibility[batch].copy);
+	depth_copy_into(visibility[batch].copy, from, to);
 }
 
 /* the frame the GPU was on is over (gpu_finish_frame); finished 0: given up, its tests count nothing */

@@ -130,7 +130,7 @@ wide on a wide one. */
 /* (853, the next even one below, as a desktop's 1280 by 720 window gets it) */
 #define SCREEN_WIDE_WIDTH 852
 
-int xenon_television_wide(void); /* xbox360/start/xenon_main.c */
+#include "xbox360/layer.h" /* Halo 360 FPS: xenon_television_wide */
 #endif
 
 /* the width the game draws, 0 until first asked, and how many pixels a
@@ -7557,6 +7557,7 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rectangles, DWORD flags,
 /* display.anti_aliasing's pass over a window's 3D view, before the HUD and
 menus are drawn over it (source/render/render.c); the window's bounds in the
 game's units of the screen */
+#ifndef HALO_XENON   /* (Halo 360 FPS: the console's is in xbox360/graphics/xenon_d3d_smooth.inl) */
 void halo_screen_anti_alias(short x0, short y0, short x1, short y1)
 {
 	struct render_target_entry *target;
@@ -7580,6 +7581,7 @@ void halo_screen_anti_alias(short x0, short y0, short x1, short y1)
 	glBindVertexArray(device.vertex_array);
 	xgpu_gl_state_invalidate();
 }
+#endif
 
 /* display.hdr's tone mapping of a window's 3D view, before the HUD and
 menus are drawn over it, and before display.anti_aliasing's pass (which

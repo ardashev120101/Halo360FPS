@@ -37,6 +37,8 @@ static struct
 	too, also where a page only tries it; what of it is kept is in the file, as
 	with the volumes */
 	boolean counter_shown, counter_everywhere;
+	/* likewise whether the edges of the 3D picture are smoothed */
+	boolean edges_smoothed;
 	struct options_file file;
 	/* what is kept of the volumes and the numbers; until anything is, what the
 	game began with (the file has the loudest volumes then, whatever is set).
@@ -81,6 +83,20 @@ static void counter_show(boolean shown)
 #endif
 }
 
+static void edges_smooth(boolean smoothed)
+{
+	store.edges_smoothed = smoothed != 0;
+#ifndef HALO_XENON
+	/* (the port's own passes: the first of them. The console has one of its own, xbox360/graphics/xenon_d3d_smooth.inl) */
+	{
+		char const *config_string(char const *name);
+
+		if (!strcmp(config_string("display.anti_aliasing"), "off") == (smoothed != 0))
+			config_write("display.anti_aliasing", smoothed ? "fxaa" : "off");
+	}
+#endif
+}
+
 /* (beside the game: options_writer.h) */
 static void file_keep(void)
 {
@@ -88,8 +104,9 @@ static void file_keep(void)
 	char said[OPTIONS_WRITER_SAID];
 
 	options_file_pack(&store.file, bytes);
-	snprintf(said, sizeof(said), "options menu: volumes %d %d %d, the numbers %s, internet games %s", store.file.master, store.file.music, store.file.effects,
-		!store.file.counter_shown ? "hidden" : store.file.counter_everywhere ? "shown everywhere" : "shown", store.file.internet ? "on" : "off");
+	snprintf(said, sizeof(said), "options menu: volumes %d %d %d, the numbers %s, edges %s, internet games %s", store.file.master, store.file.music, store.file.effects,
+		!store.file.counter_shown ? "hidden" : store.file.counter_everywhere ? "shown everywhere" : "shown", store.file.edges_smoothed ? "smoothed" : "as they are",
+		store.file.internet ? "on" : "off");
 	options_writer_write(KEPT_FILE, bytes, sizeof(bytes), said);
 }
 
@@ -112,7 +129,7 @@ static boolean file_read_kept(void)
 
 void options_store_begin(void)
 {
-	char const *numbers = getenv("HALO_XENON_OVERLAY");
+	char const *numbers = getenv("HALO_XENON_OVERLAY"), *smoothed = getenv("HALO_EDGE_SMOOTHING");
 	boolean kept;
 
 	if (store.begun)
@@ -127,8 +144,21 @@ void options_store_begin(void)
 		store.file.counter_shown = numbers[0] == '1' || numbers[0] == '2';
 		store.file.counter_everywhere = numbers[0] == '1';
 	}
+	/* (and one that asks for the edges to be smoothed, or left, the same) */
+	if (smoothed)
+		store.file.edges_smoothed = smoothed[0] == '1';
+#ifndef HALO_XENON
+	/* (a PC has the choice in display.anti_aliasing, which knows more ways than this row: what that says goes over the file's, and stays as it is) */
+	else
+	{
+		char const *config_string(char const *name);
+
+		store.file.edges_smoothed = strcmp(config_string("display.anti_aliasing"), "off") != 0;
+	}
+#endif
 	store.counter_shown = store.file.counter_shown;
 	store.counter_everywhere = store.file.counter_everywhere;
+	edges_smooth(store.file.edges_smoothed);
 	if (kept)
 	{
 		volume_write("audio.volume", store.file.master);
@@ -149,6 +179,7 @@ void options_store_read(struct options_values *values)
 	values->effects = volume_read("audio.effects_volume");
 	values->counter_shown = store.counter_shown;
 	values->counter_everywhere = store.counter_everywhere;
+	values->edges_smoothed = store.edges_smoothed;
 }
 
 struct options_values const *options_store_kept(void)
@@ -168,12 +199,14 @@ void options_store_try(struct options_values const *were, struct options_values 
 		counter_show(are->counter_shown);
 	if (are->counter_everywhere != were->counter_everywhere)
 		store.counter_everywhere = are->counter_everywhere != 0;
+	if (are->edges_smoothed != were->edges_smoothed)
+		edges_smooth(are->edges_smoothed);
 }
 
 void options_store_keep(struct options_values const *were, struct options_values const *are)
 {
 	if (are->master == were->master && are->music == were->music && are->effects == were->effects && are->counter_shown == were->counter_shown &&
-		are->counter_everywhere == were->counter_everywhere)
+		are->counter_everywhere == were->counter_everywhere && are->edges_smoothed == were->edges_smoothed)
 		return;
 	options_store_try(were, are);
 	if (are->master != were->master)
@@ -186,6 +219,8 @@ void options_store_keep(struct options_values const *were, struct options_values
 		store.file.counter_shown = store.kept.counter_shown = are->counter_shown;
 	if (are->counter_everywhere != were->counter_everywhere)
 		store.file.counter_everywhere = store.kept.counter_everywhere = are->counter_everywhere;
+	if (are->edges_smoothed != were->edges_smoothed)
+		store.file.edges_smoothed = store.kept.edges_smoothed = are->edges_smoothed;
 	file_keep();
 }
 
@@ -207,6 +242,11 @@ boolean options_counter_shown(void)
 boolean options_counter_everywhere(void)
 {
 	return store.counter_everywhere;
+}
+
+boolean options_edges_smoothed(void)
+{
+	return store.edges_smoothed;
 }
 
 boolean options_internet(void)

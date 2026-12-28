@@ -41,6 +41,16 @@
    "crc": 0
   },
   {
+   "name": "tv_edge",
+   "tag": "options\\tv_edge",
+   "bitmap": 0,
+   "width": 224,
+   "height": 440,
+   "format": "a8r8g8b8",
+   "scale": 1,
+   "crc": 0
+  },
+  {
    "name": "pad",
    "tag": "options\\pad",
    "bitmap": 0,

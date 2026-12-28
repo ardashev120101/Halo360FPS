@@ -62,7 +62,7 @@ static uint32_t direct_data_bytes(void)
 #define DIRECT_WHOLE 32u             /* of those, how many are remembered until they are sent on their way to memory */
 
 enum direct_kind { DIRECT_PIECES = 1, DIRECT_TARGET, DIRECT_COPY, DIRECT_CLEAR_COLOR, DIRECT_CLEAR_WITHIN, DIRECT_FILL, DIRECT_PASS, DIRECT_KEEP, DIRECT_DRAIN,
-	DIRECT_DEPTH, DIRECT_KINDS };
+	DIRECT_DEPTH, DIRECT_SMOOTH, DIRECT_KINDS };
 struct direct_span { uint32_t at, count; };   /* a GPU address; words of commands, or bytes of memory changed */
 struct direct_item
 {
@@ -71,7 +71,7 @@ struct direct_item
 	int writes_depth, draws_screen;  /* (writes_depth: depth or stencil; changes_depth: depth) */
 	int changes_depth;
 	int target, alpha, depth, keep_color;
-	unsigned int level, color, from, to;   /* (from, to: DIRECT_CLEAR_WITHIN's part of the screen; to 0: all of it) */
+	unsigned int level, color, from, to;   /* (from, to: DIRECT_CLEAR_WITHIN's and DIRECT_SMOOTH's part of the screen; to 0: all of it) */
 	const char *name;                /* DIRECT_PASS */
 	struct direct_span pages[];
 };
@@ -1133,7 +1133,7 @@ static void direct_other(struct xenon_gpu_recorder *r, const struct xenon_gpu_dr
 		r->level = 0;
 		break;
 	case 4:
-		depth_copy_make((int)draw->first_index);
+		depth_copy_make((int)draw->first_index, draw->scissor_from, draw->scissor_to);
 		break;
 	default:
 		break;
@@ -1514,7 +1514,7 @@ static void depth_read_ready(void)
 	target_switch(0, 0);
 	if (depth_read_stale)
 	{
-		depth_copy_into(depth_read_own);
+		depth_copy_into(depth_read_own, 0, 0);
 		depth_read_made++;
 	}
 	depth_read_given++;
@@ -1607,6 +1607,9 @@ void xenon_gpu_item_run(const void *payload)
 			visibility_copy_stale = depth_read_stale = 1;
 		break;
 	}
+	case DIRECT_SMOOTH:
+		smooth_within(item->from, item->to);
+		break;
 	case DIRECT_FILL:
 		target_switch(0, 0);
 		target_switch(item->target, 0);

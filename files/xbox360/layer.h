@@ -39,6 +39,8 @@ at most, characters waiting at most */
 void xenon_back_status(void);
 void xenon_back_log_numbers(unsigned int numbers[4]);
 int xenon_screen_wants_work(void);
+/* The television's shape, as the Xbox is set for it: 1 a wide one, 0 a 4:3 one (game/source/platform/graphics/d3d8_gl.c, screen_mode_choose, asks at every picture). libxenon's says 1 */
+int xenon_television_wide(void);
 /* What was on the screen before the game's first picture (a launcher's ring) is over: before somebody else draws there */
 void xenon_ring_stop(void);
 /* The console's own letters on the screen, when the game has none yet or no more: a page that stays. xenon_stopped.c */

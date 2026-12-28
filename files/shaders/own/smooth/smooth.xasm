@@ -1,0 +1,177 @@
+// EDGE SMOOTHING's second step (VIDEO SETUP, 2026-12-27; console/xgpu/xgpu_smooth.inl): the edges of the 3D picture smoothed, before the HUD is laid over it, at the
+// points that edges.xasm has left. FXAA after Timothy Lottes' description, as the port has it for OpenGL (port/linux/src/xgpu_post.c, fxaa_source), written by hand in
+// the chip's own instructions: which way the edge lies, how far it is from the point to the edge's next step on either side, and so how much of the point's other side
+// belongs into it.
+//
+// Made into smooth_shaders.h by smooth_shaders.sh; its grammar is xost's (build/xsdk/xenos-toolchain/docs/textasm.md), and rN_abs is a register's absolute value.
+// tools/tests/smooth_test.py runs both programs on pictures and compares them with the same method written plainly. A constant and a register that meet in one of mulsc,
+// addsc, subsc must not be read at the same letter: the chip then takes the register twice (xsdk, docs/HARDWARE.md).
+//
+// A step may start while the reads before it are still under way, unless it says serialize. So nothing may be written, either, that such a read takes its place from:
+// for a while r8 was written over right after the last two reads, and here and there eight points came out wrong, others with every picture (2026-12-27, console three;
+// the simulator does one thing after another and cannot show it). smooth_test.py looks for both.
+//
+// The point's place comes from its own column and row, which the chip gives in r1 (.place): handed on from the corners of a square as large as the screen it was up to a
+// tenth of a point off, and every read took a little of the neighbours (2026-12-27, console three).
+//
+// tf0: the screen's copy, filtered, clamped at its edges.
+//   c0  a point's width and height in the copy, 0, 0.5
+//   c1  an edge: a step in brightness of so much of the point's own and so much more; how far a lone point is softened; 0.25
+//   c2  brightness: 0.299 0.587 0.114 0
+//   c3  -1 -1 1 1
+//   c4  how far the look along the edge goes on, back and forth: -1.5 1.5 -2 2
+//   c5  -4 4 -12 12
+//   c6  1/6 1/12 -2 2
+//   c7  half of c0.xy, 0, 3
+.pixel
+.interpolator 0 texcoord 0
+.place r1
+.sampler screen 0
+.constant texel c0
+.constant limits c1
+.constant weights c2
+.constant signs c3
+.constant steps_a c4
+.constant steps_b c5
+.constant shares c6
+.constant middle c7
+
+exec
+	mad r0.xy__, r1_abs.xyyy, c0.xyyy, c7.xyyy                    // r0.xy: the point's place in the copy
+exec
+	serialize
+	tfetch2D r1, r0.xy, tf0                                       // the point
+	tfetch2D r2.xyz_, r0.xy, tf0, OffsetY=-1.0                    // up, down, left, right
+	tfetch2D r3.xyz_, r0.xy, tf0, OffsetY=1.0
+	tfetch2D r4.xyz_, r0.xy, tf0, OffsetX=-1.0
+	tfetch2D r5.xyz_, r0.xy, tf0, OffsetX=1.0
+exec
+	serialize
+	dp3 r0.__z_, r1, c2                                           // r0.z: its own brightness
+	dp3 r2.x___, r2, c2                                           // r2: the four beside it
+	dp3 r2._y__, r3, c2
+	dp3 r2.__z_, r4, c2
+	dp3 r2.___w, r5, c2
+	add r3, r2, -r0.zzzz                                          // r3: how much brighter they are
+exec
+	serialize
+	tfetch2D r4.xyz_, r0.xy, tf0, OffsetX=-1.0, OffsetY=-1.0      // the corners: up left, up right, down left, down right
+	tfetch2D r5.xyz_, r0.xy, tf0, OffsetX=1.0, OffsetY=-1.0
+	tfetch2D r6.xyz_, r0.xy, tf0, OffsetX=-1.0, OffsetY=1.0
+	tfetch2D r7.xyz_, r0.xy, tf0, OffsetX=1.0, OffsetY=1.0
+exec
+	serialize
+	dp3 r4.x___, r4, c2                                           // r4: their brightness
+	dp3 r4._y__, r5, c2
+	dp3 r4.__z_, r6, c2
+	dp3 r4.___w, r7, c2
+	add r5, r4.xyxz, r4.zwyw                                      // is the edge a row's or a column's: how much the light changes from row to row (x, y)
+	mad r5, r2.zwxy, c6.zzzz, r5                                  // and from column to column (z, w), in the three columns and the three rows
+exec
+	add r6.xy__, r3.xzzz, r3.ywww
+	add r5.xy__, r5_abs.xzzz, r5_abs.ywww
+	mad r5.xy__, r6_abs.xyyy, c6.wwww, r5.xyyy
+	dp4 r4.x___, r4, c6.yyyy                                      // r4.x, r4.y: the mean of the eight around it
+	+ subs r5.x___, r5.xy                                         // r5.x: 0 and more: the edge lies, along a row
+	dp4 r4._y__, r2, c6.xxxx
+	cndge r6.xy__, r5.xxxx, r3.xyyy, r3.zwww                      // r6.xy: how much brighter it is before and after the edge's line
+exec
+	cndge r7, r5.xxxx, c0.zyxz, c0.xzzy                           // r7: a step across the edge (xy), a step along it (zw)
+	add r5.__z_, r6_abs.xxxx, -r6_abs.yyyy                        // r5.z: 0 and more: the light changes more to the side before
+	+ maxs r5._y__, r6_abs.xy
+	cndge r6.x___, r5.zzzz, r6.xxxx, r6.yyyy                      // r6.x: to that side
+	cndge r7.xy__, r5.zzzz, -r7.xyyy, r7.xyyy                     // r7.xy: a step across, to that side
+	mad r6._y__, r6.xxxx, c0.wwww, r0.zzzz                        // r6.y: the brightness on the edge's line
+	mad r6.__zw, r7.xxxy, c0.wwww, r0.xxxy                        // r6.zw: the place on that line, half a point across
+exec
+	max4 r3.x___, r3_abs                                          // r3.x: the largest step to one of the four
+	+ mulsc r0.___w, c1.w, r5.y                                   // r0.w: a quarter of the change: so much says that the edge ends
+	add r3._y__, r4.xxxx, r4.yyyy
+	add r3._y__, r3.yyyy, -r0.zzzz                                // r3.y: from the mean (to be: how far it is softened as a lone point)
+	+ rcp r3.___w, r3.x
+	max r5.xyz_, c2, c2                                           // r5: gives a colour's brightness from the line's
+	+ maxs r5.___w, -r6.yy
+	mad r8, r7.zwzw, c3, r6.zwzw                                  // r8: from there a point back (xy) and a point on (zw)
+
+exec
+	serialize
+	tfetch2D r2.xyz1, r8.xy, tf0
+	tfetch2D r4.xyz1, r8.zw, tf0
+exec
+	serialize
+	dp4 r2.x___, r2, r5                                           // r2.xy: the brightness there, from the line's
+	+ muls_sat r3._y__, r3_abs.yw                                 // the lone point: its distance from the mean, as a share of the largest step, eased, squared
+	dp4 r2._y__, r4, r5
+	+ mulsc r3.__z_, c6.z, r3.y
+	sgt r4.xy__, r0.wwww, r2_abs.xyyy                             // r4.xy: 1 where the edge has not ended yet
+	+ addsc r3.__z_, c7.w, r3.z
+	mul r4.xy__, r4.xyyy, c4.xyyy
+	+ muls r3._y__, r3.yy
+	mad r8, r7.zwzw, r4.xxyy, r8
+exec
+	serialize
+	tfetch2D r2.xyz1, r8.xy, tf0
+	tfetch2D r4.xyz1, r8.zw, tf0
+exec
+	serialize
+	dp4 r2.x___, r2, r5
+	+ muls r3._y__, r3.yz
+	dp4 r2._y__, r4, r5
+	+ muls r3._y__, r3.yy
+	sgt r4.xy__, r0.wwww, r2_abs.xyyy
+	+ mulsc r3._y__, c1.z, r3.y                                   // r3.y: how far it is softened as a lone point, in points
+	mul r4.xy__, r4.xyyy, c4.zwww
+	mad r8, r7.zwzw, r4.xxyy, r8
+exec
+	serialize
+	tfetch2D r2.xyz1, r8.xy, tf0
+	tfetch2D r4.xyz1, r8.zw, tf0
+exec
+	serialize
+	dp4 r2.x___, r2, r5
+	dp4 r2._y__, r4, r5
+	sgt r4.xy__, r0.wwww, r2_abs.xyyy
+	mul r4.xy__, r4.xyyy, c5.xyyy
+	mad r8, r7.zwzw, r4.xxyy, r8
+exec
+	serialize
+	tfetch2D r2.xyz1, r8.xy, tf0
+	tfetch2D r4.xyz1, r8.zw, tf0
+exec
+	serialize
+	dp4 r2.x___, r2, r5
+	dp4 r2._y__, r4, r5
+	sgt r4.xy__, r0.wwww, r2_abs.xyyy
+	mul r4.xy__, r4.xyyy, c5.zwww
+	mad r8, r7.zwzw, r4.xxyy, r8
+exec
+	serialize
+	tfetch2D r2.xyz1, r8.xy, tf0
+	tfetch2D r4.xyz1, r8.zw, tf0
+exec
+	add r3.x_z_, r8.xxzz, r8.yyww
+	+ adds r3.___w, r6.zw
+	add r3.x_z_, r3.xxzz, -r3.wwww                                // r3.x, r3.z: the way to the ends, back (under 0) and on
+	serialize
+	dp4 r2.x___, r2, r5                                           // r2.xy: the brightness there
+	+ subs r3.___w, r3.zx                                         // the whole way
+	dp4 r2._y__, r4, r5
+	+ rcp r8.___w, r3.w
+	min r8.x___, r3_abs.xxxx, r3_abs.zzzz
+	+ adds r8.__z_, r3.xz                                         // over 0: the end before is nearer
+	cndgt r2.x___, r8.zzzz, r2.xxxx, r2.yyyy                      // the nearer end's
+exec
+	mul r2.x___, r2.xxxx, r6.xxxx                                 // over 0: the light turns there, and this point lies in the step
+	+ muls r8.x___, r8.xw
+	add r8.x___, c0.wwww, -r8.xxxx                                // the nearer the end, the further across: up to half a point
+	cndgt r8.x___, r2.xxxx, r8.xxxx, c0.zzzz
+	max r8.x___, r8.xxxx, r3.yyyy
+	mad r0.xy__, r7.xyyy, r8.xxxx, r0.xyyy
+exec
+	serialize
+	tfetch2D r1.xyz_, r0.xy, tf0
+
+alloc colors
+exece
+	serialize
+	max oC0, r1, r1
