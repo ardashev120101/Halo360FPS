@@ -121,6 +121,19 @@ static void guide_looked_at(void)
 	xenon_menu_open = (int)door_guide();
 }
 
+/* the television's shape, for the game's screen (game/source/platform/graphics/d3d8_gl.c, screen_mode_choose, which asks at every picture: the Xbox once) */
+int xenon_television_wide(void)
+{
+	static int wide = -1;
+
+	if (wide < 0)
+	{
+		wide = door_wide() != 0;
+		printf("xenon: the television is %s\n", wide ? "a wide one" : "a 4:3 one");
+	}
+	return wide;
+}
+
 #define planted(thread) (void)(thread)
 
 #define network_told() (void)0

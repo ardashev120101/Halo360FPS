@@ -117,6 +117,15 @@ int32_t chip_taken(struct door_chip *chip)
 	return 0;
 }
 
+/* (asked before the chip is ours, too: the game wants to know its screen's shape before it draws) */
+uint32_t behind_wide(void)
+{
+	VIDEO_MODE video = { 0 };
+
+	VdQueryVideoMode(&video);
+	return video.is_widescreen != 0;
+}
+
 void chip_given_back(void)
 {
 	if (!taken)

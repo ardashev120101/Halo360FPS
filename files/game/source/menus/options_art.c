@@ -242,6 +242,11 @@ void options_art_draw(short piece, real x, real y, real scale_x, real scale_y, p
 	quad_draw(bitmap, places, texels, color, color);
 }
 
+void options_art_thing(short piece, real x, real y, real scale, pixel32 color)
+{
+	options_art_draw(piece, x, y, scale * THING_WIDE, scale < 0.0f ? -scale : scale, color);
+}
+
 void options_art_draw_along(short piece, real x, real y, real dx, real dy, real scale, pixel32 color)
 {
 	struct options_piece const *part = &options_pieces[piece];
@@ -257,7 +262,7 @@ void options_art_draw_along(short piece, real x, real y, real dx, real dy, real 
 	{
 		real along = places[index].x, across = places[index].y;
 
-		places[index].x = x + along * dx - across * dy;
+		places[index].x = x + (along * dx - across * dy) * THING_WIDE;
 		places[index].y = y + along * dy + across * dx;
 	}
 	quad_draw(bitmap, places, texels, color, color);
@@ -287,7 +292,8 @@ void options_art_box(real x0, real y0, real x1, real y1, pixel32 above, pixel32 
 
 void options_art_line(real x0, real y0, real x1, real y1, pixel32 color, real alpha)
 {
-	real dx = x1 - x0, dy = y1 - y0, length = (real)sqrt(dx * dx + dy * dy);
+	/* (as it is seen: as thick whichever way it goes) */
+	real dx = (x1 - x0) / THING_WIDE, dy = y1 - y0, length = (real)sqrt(dx * dx + dy * dy);
 	short pass;
 
 	if (length <= 0.0f)
@@ -298,7 +304,7 @@ void options_art_line(real x0, real y0, real x1, real y1, pixel32 color, real al
 		struct bitmap_data *bitmap = picture(part->picture);
 		real_point2d places[NUMBER_OF_POINTS_PER_RECTANGLE], texels[NUMBER_OF_POINTS_PER_RECTANGLE];
 		/* (the pieces are twice as thick as they are drawn) */
-		real across_x = -dy / length * part->height * 0.25f, across_y = dx / length * part->height * 0.25f;
+		real across_x = -dy / length * part->height * 0.25f * THING_WIDE, across_y = dx / length * part->height * 0.25f;
 		pixel32 drawn = pass ? color : (pixel32)(alpha * 127.0f) << 24;
 
 		if (!bitmap)

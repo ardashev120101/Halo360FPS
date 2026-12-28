@@ -27,6 +27,7 @@ struct screen_notes
 	float light;    /* what a menu over the picture leaves of its light: 1 all, the pause menu a third */
 	float page;     /* 1: a full page of menus: the main menu's, or the carnage report */
 	float dead;     /* 1: nobody is alive in the view: its player is dead, or not in the game yet. He has no HUD, and so no sensor */
+	float menus;    /* how far from the screen's left what is on the menus begins, a share of its width: they stand in the middle of a wide one */
 };
 
 /* the sensor is drawn: its circle's middle in the player's view (hud_calculate_point's), and its half width */

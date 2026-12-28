@@ -74,7 +74,7 @@
    "name": "pad_edge",
    "tag": "options\\pad_edge",
    "bitmap": 0,
-   "width": 508,
+   "width": 496,
    "height": 256,
    "format": "a8r8g8b8",
    "scale": 1,

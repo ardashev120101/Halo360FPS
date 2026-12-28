@@ -67,9 +67,7 @@ struct og_state
 #define OG_GPU_TOP 77.25f
 #define OG_GPU_HIGH 6.75f
 #define OG_NOTE_HIGH 20.0f              /* the note's own piece, just over the panel */
-/* the small panel: how far from the screen's side, and what is on it from its left side and its top (its height and its place: overlay_place.h).
-   What is on the menus begins 64 of the game's 640 columns from the side, and so does the panel */
-#define OG_SMALL_MARGIN (64.0f / 640.0f)
+/* the small panel: what is on it from its left side and its top (its height and its place: overlay_place.h; it begins where what is on the menus begins) */
 #define OG_SMALL_WIDE 315.0f
 #define OG_SMALL_CENTRE 16.125f         /* the middle of all that is on it */
 #define OG_SMALL_NUMBER 19.5f           /* the number's size, its name's under it, and from the one's line to the other's */
@@ -330,11 +328,11 @@ static void og_draw_cores_standing(struct sys_list *list, const struct og_state 
 	}
 }
 
-static void og_draw_small(struct sys_list *list, const struct og_state *s, float at)
+static void og_draw_small(struct sys_list *list, const struct og_state *s, float at, float side)
 {
 	const struct sys_rgba white = sys_rgb(0xFFFFFFu, 0.90f);
 	const float capital = (float)sys_font()->capital / (float)sys_font()->em, names = 11.0f;
-	const float left = og_whole(list, list->width * OG_SMALL_MARGIN), top = og_whole(list, at - OG_SMALL_HIGH * 0.5f);
+	const float left = og_whole(list, list->width * side), top = og_whole(list, at - OG_SMALL_HIGH * 0.5f);
 	const float middle = top + OG_SMALL_CENTRE, base = middle + names * capital * 0.5f;
 	const float over = middle + (OG_SMALL_NUMBER * capital - OG_SMALL_FPS_STEP) * 0.5f;     /* (the number and its name, in the middle together) */
 	const float bars = og_whole(list, top + OG_SMALL_BARS_TOP), high = og_whole(list, OG_SMALL_BARS_HIGH), gpu = og_whole(list, left + OG_SMALL_GPU_BAR);
@@ -360,17 +358,18 @@ struct og_look
 {
 	enum og_form form;
 	float middle, scale, light;
+	float side;      /* the small panel's left side, a share of the screen's width */
 };
 static inline struct og_look og_look_of(const struct og_place *p)
 {
 	const int panel = p->form == OG_PANEL;
-	const struct og_look look = { p->form, panel ? p->middle : og_small_middle(p), panel ? p->scale : 1.0f, p->light };
+	const struct og_look look = { p->form, panel ? p->middle : og_small_middle(p), panel ? p->scale : 1.0f, p->light, p->side };
 
 	return look;
 }
 static inline int og_look_same(const struct og_look *a, const struct og_look *b)
 {
-	return a->form == b->form && a->middle == b->middle && a->scale == b->scale && a->light == b->light;
+	return a->form == b->form && a->middle == b->middle && a->scale == b->scale && a->light == b->light && a->side == b->side;
 }
 
 /* the panel's picture is made with its left side here, and moved by so much of the screen's width (-1 to 1 across) to where
@@ -388,7 +387,7 @@ static void og_draw(struct sys_list *list, const struct og_state *s, const struc
 	if (look->form == OG_PANEL)
 		og_draw_panel(list, s, OG_MADE_LEFT, look->middle - OG_HIGH * 0.5f * look->scale, look->scale);
 	else if (look->form != OG_NONE)
-		og_draw_small(list, s, look->middle);
+		og_draw_small(list, s, look->middle, look->side);
 	/* a menu over the game dims it, and this with it: the colours, not how much they cover */
 	if (look->light < 1.0f)
 		for (index = 0; index < list->count; index++)

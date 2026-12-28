@@ -83,6 +83,7 @@ void DOOR(over)(struct door_over *over);
 /* the display's next picture is as large as ours, 1280 by 720, or, 1, as the system's last one: told between the lock of the display's registers and the new address */
 void DOOR(size)(uint32_t system);
 void DOOR(page)(uint32_t open);     /* a test's: a question of the system's own on the screen, without a hand at a button; 0: away with it */
+uint32_t DOOR(wide)(void);          /* the television is a wide one (16:9), as the Xbox is set; 0: a 4:3 one */
 
 /* ---------- the network: the Xbox's own sockets, once the clerk has done DOOR_NET. None of them ever waits: what would have to wait answers -10035. Less than 0 is Winsock's number for why it did not go, turned round.
 Addresses and ports are as on the wire, which is this processor's own order. Our lwIP stands on these (xbox360/network/wire.c), and the game's network on that */

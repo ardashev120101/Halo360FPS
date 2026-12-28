@@ -665,19 +665,14 @@ static void virtual_keyboard_render_internal(
 
 	if (virtual_keyboard_globals.keyboard->background_bitmap_tag.index != NONE)
 	{
-		rectangle2d bounds;
 		struct bitmap_data *bitmap;
 
-		bounds.y0 = 0;
-		bounds.x0 = 0;
-		bounds.y1 = 480;
-		bounds.x1 = 640;
 		bitmap = bitmap_group_get_bitmap_from_sequence(virtual_keyboard_globals.keyboard->background_bitmap_tag.index, 0, 0);
 		match_assert(
 			"c:\\halo\\SOURCE\\interface\\virtual_keyboard.c",
 			1046,
 			bitmap);
-		draw_bitmap_in_rect(bitmap, &bounds, &bounds, NULL, 0xffffffff, NULL, FALSE);
+		draw_page_backdrop(bitmap, FALSE);
 	}
 
 	draw_string_set_draw_mode(virtual_keyboard_globals.keyboard->font_tag.index, NONE, 0, 0, &caption_color);

@@ -3,7 +3,8 @@ OPTIONS_DRAW.C
 
 Halo 360 FPS: the pause menu's pages drawn (options_draw.h). The places are
 the approved pictures': rows, texts and panels in the game's units (640 by
-480), what belongs to the controller's picture in pixels of 1280 by 720.
+480), what belongs to the controller's picture in pixels of a page of 1280 by
+720 (options_art.h).
 */
 
 #include "cseries.h"
@@ -414,10 +415,13 @@ static struct control_place const control_places[] =
 #define LARGE_SCALE 0.27f
 #define SMALL_SCALE 0.145f
 #define BOX_SCALE 0.115f
+/* CONTROLLER SETUP's picture with its names is drawn so much smaller than the
+approved one, to be no wider than the rows over it by more than a little */
+#define DIAGRAM_SIZE 0.9f
 
 struct controller
 {
-	/* its middle, pixels to a unit of its drawing, and the picture it is */
+	/* its middle, pixels down to a unit of its drawing, and the picture it is */
 	real x, y, scale;
 	boolean is_small;
 };
@@ -431,7 +435,7 @@ static real_point2d control_point(struct controller const *controller, short but
 	{
 		if (control_places[index].button == button)
 		{
-			point.x = controller->x + (control_places[index].x - 870.0f) * controller->scale;
+			point.x = controller->x + (control_places[index].x - 870.0f) * controller->scale * THING_WIDE;
 			point.y = controller->y + (control_places[index].y - 660.0f) * controller->scale;
 		}
 	}
@@ -449,11 +453,11 @@ static void controller_draw(struct controller const *controller, boolean faint)
 	real size = controller_size(controller);
 	pixel32 color = seen(COLOR_WHITE, 1.0f);
 
-	options_art_draw(controller->is_small ? _options_piece_pad_small_whole : _options_piece_pad_whole, controller->x, controller->y, size, size, color);
+	options_art_thing(controller->is_small ? _options_piece_pad_small_whole : _options_piece_pad_whole, controller->x, controller->y, size, color);
 	if (faint)
 	{
-		options_art_draw(controller->is_small ? _options_piece_pad_small_faint_face : _options_piece_pad_faint_face, controller->x, controller->y, size, size, color);
-		options_art_draw(controller->is_small ? _options_piece_pad_small_faint_middle : _options_piece_pad_faint_middle, controller->x, controller->y, size, size, color);
+		options_art_thing(controller->is_small ? _options_piece_pad_small_faint_face : _options_piece_pad_faint_face, controller->x, controller->y, size, color);
+		options_art_thing(controller->is_small ? _options_piece_pad_small_faint_middle : _options_piece_pad_faint_middle, controller->x, controller->y, size, color);
 	}
 }
 
@@ -473,7 +477,7 @@ static void light_draw(struct controller const *controller, short button)
 
 	if (button == _layout_button_dpad_left || button == _layout_button_start || button == _layout_button_back)
 		return;
-	options_art_draw(pieces[kind][controller->is_small], at.x, at.y, right ? -size : size, size, seen(COLOR_WHITE, 1.0f));
+	options_art_thing(pieces[kind][controller->is_small], at.x, at.y, right ? -size : size, seen(COLOR_WHITE, 1.0f));
 }
 
 /* a name beside the controller: its middle at y, its left or right end or its
@@ -510,7 +514,7 @@ static void pointer_draw(real_point2d const *points, short count, unsigned long 
 	broad end and is twice as large) */
 	enum { TIP = 11, TIP_COVERED = 4 };
 	real_point2d end = points[count - 1];
-	real dx = end.x - points[count - 2].x, dy = end.y - points[count - 2].y, length = (real)sqrt(dx * dx + dy * dy);
+	real dx = (end.x - points[count - 2].x) / THING_WIDE, dy = end.y - points[count - 2].y, length = (real)sqrt(dx * dx + dy * dy);
 	short index;
 
 	dx /= length;
@@ -521,27 +525,29 @@ static void pointer_draw(real_point2d const *points, short count, unsigned long 
 
 		if (index == count - 2)
 		{
-			x1 -= (TIP - TIP_COVERED) * size * dx;
+			x1 -= (TIP - TIP_COVERED) * size * dx * THING_WIDE;
 			y1 -= (TIP - TIP_COVERED) * size * dy;
 		}
 		options_art_line(points[index].x, points[index].y, x1, y1, seen(rgb, 1.0f), page_alpha);
 	}
-	options_art_draw_along(_options_piece_tip, end.x - TIP * size * dx, end.y - TIP * size * dy, dx, dy, 0.5f * size, seen(rgb, 1.0f));
+	options_art_draw_along(_options_piece_tip, end.x - TIP * size * dx * THING_WIDE, end.y - TIP * size * dy, dx, dy, 0.5f * size, seen(rgb, 1.0f));
 }
 
 /* the original's button picture: each control's name, with a way to it. What
 is not where the standard layout has it is lit, its name in the light grey */
 struct control_way
 {
-	/* a name's end, the bend of its way (none: 0), and how far from the
-	control's middle the way ends */
+	/* from the controller's middle: a name's end, the bend of its way (none:
+	0); and how far from the control's middle the way ends */
 	short button, side;
 	real x, y, bend, end_x, end_y;
 };
 
-static void control_ways_draw(struct controller const *controller, unsigned char layout, struct control_way const *ways, short way_count, real tip)
+/* size: of the whole picture, 1 as it was approved */
+static void control_ways_draw(struct controller const *controller, unsigned char layout, struct control_way const *ways, short way_count, real size, real tip)
 {
 	real_point2d way[3], at;
+	real across = size * THING_WIDE;
 	short index;
 
 	controller_draw(controller, FALSE);
@@ -552,22 +558,23 @@ static void control_ways_draw(struct controller const *controller, unsigned char
 	{
 		char const *name = button_layout_action_name(layout, ways[index].button);
 		boolean differs = button_layout_action_differs(layout, ways[index].button) != 0;
+		real x = controller->x + ways[index].x * across, y = controller->y + ways[index].y * size;
 		short count = 0;
 
 		if (!name[0])
 			continue;
 		at = control_point(controller, ways[index].button);
-		way[count].x = ways[index].x + (ways[index].side == _side_right ? 8.0f : -8.0f);
-		way[count++].y = ways[index].bend ? ways[index].y : at.y;
+		way[count].x = x + (ways[index].side == _side_right ? 8.0f : -8.0f);
+		way[count++].y = ways[index].bend ? y : at.y;
 		if (ways[index].bend)
 		{
-			way[count].x = ways[index].bend;
-			way[count++].y = ways[index].y;
+			way[count].x = controller->x + ways[index].bend * across;
+			way[count++].y = y;
 		}
-		way[count].x = at.x + ways[index].end_x;
-		way[count++].y = at.y + ways[index].end_y;
+		way[count].x = at.x + ways[index].end_x * across;
+		way[count++].y = at.y + ways[index].end_y * size;
 		pointer_draw(way, count, differs ? COLOR_POINTER_CHOSEN : COLOR_POINTER, tip);
-		label_draw(name, ways[index].x, way[0].y, ways[index].side, differs ? COLOR_CHOSEN : COLOR_BLUE);
+		label_draw(name, x, way[0].y, ways[index].side, differs ? COLOR_CHOSEN : COLOR_BLUE);
 	}
 }
 
@@ -575,31 +582,32 @@ static void buttons_diagram_draw(unsigned char layout)
 {
 	static struct control_way const ways[] =
 	{
-		{ _layout_button_left_trigger, _side_right, 352, 0, 0, -3, 0 }, { _layout_button_left_bumper, _side_right, 352, 297, 461, -4, 2 },
-		{ _layout_button_left_stick, _side_right, 352, 0, 0, -32, 0 }, { _layout_button_dpad_left, _side_right, 352, 0, 0, -37, 0 },
-		{ _layout_button_right_trigger, _side_left, 928, 0, 0, 3, 0 }, { _layout_button_right_bumper, _side_left, 928, 297, 819, 4, 2 },
-		{ _layout_button_y, _side_left, 928, 329, 823, 17, 4 }, { _layout_button_b, _side_left, 928, 362, 836, 17, 7 },
-		{ _layout_button_a, _side_left, 928, 395, 802, 16, 9 }, { _layout_button_x, _side_left, 928, 428, 758, 5, 17 },
-		{ _layout_button_right_stick, _side_left, 928, 461, 740, 22, 22 }
+		{ _layout_button_left_trigger, _side_right, -288, 0, 0, -3, 0 }, { _layout_button_left_bumper, _side_right, -288, -116, -179, -4, 2 },
+		{ _layout_button_left_stick, _side_right, -288, 0, 0, -32, 0 }, { _layout_button_dpad_left, _side_right, -288, 0, 0, -37, 0 },
+		{ _layout_button_right_trigger, _side_left, 288, 0, 0, 3, 0 }, { _layout_button_right_bumper, _side_left, 288, -116, 179, 4, 2 },
+		{ _layout_button_y, _side_left, 288, -84, 183, 17, 4 }, { _layout_button_b, _side_left, 288, -51, 196, 17, 7 },
+		{ _layout_button_a, _side_left, 288, -18, 162, 16, 9 }, { _layout_button_x, _side_left, 288, 15, 118, 5, 17 },
+		{ _layout_button_right_stick, _side_left, 288, 48, 100, 22, 22 }
 	};
-	struct controller controller = { 640.0f, 413.0f, LARGE_SCALE, FALSE };
+	struct controller controller = { 640.0f, 413.0f, LARGE_SCALE * DIAGRAM_SIZE, FALSE };
+	real across = DIAGRAM_SIZE * THING_WIDE;
 	real_point2d way[3], at;
 	short index;
 
-	control_ways_draw(&controller, layout, ways, NUMBEROF(ways), 1.0f);
+	control_ways_draw(&controller, layout, ways, NUMBEROF(ways), DIAGRAM_SIZE, 1.0f);
 	/* (up between the pad and the right stick; their names between the grips) */
 	for (index = 0; index < 2; index++)
 	{
 		short button = index ? _layout_button_start : _layout_button_back;
 
 		at = control_point(&controller, button);
-		way[0].x = way[1].x = index ? 647.0f : 632.0f;
-		way[0].y = 516.0f;
-		way[1].y = 386.0f;
-		way[2].x = at.x + (index ? -8.0f : 8.0f);
-		way[2].y = at.y + 10.0f;
+		way[0].x = way[1].x = controller.x + (index ? 7.0f : -8.0f) * across;
+		way[0].y = controller.y + 103.0f * DIAGRAM_SIZE;
+		way[1].y = controller.y - 27.0f * DIAGRAM_SIZE;
+		way[2].x = at.x + (index ? -8.0f : 8.0f) * across;
+		way[2].y = at.y + 10.0f * DIAGRAM_SIZE;
 		pointer_draw(way, 3, COLOR_POINTER, 1.0f);
-		label_words_draw(button_layout_action_name(layout, button), index ? 652.0f : 627.0f, 531.0f, index ? _side_left : _side_right, COLOR_BLUE);
+		label_words_draw(button_layout_action_name(layout, button), controller.x + (index ? 12.0f : -13.0f) * across, controller.y + 118.0f * DIAGRAM_SIZE, index ? _side_left : _side_right, COLOR_BLUE);
 	}
 }
 
@@ -640,7 +648,7 @@ static void stick_arrows_draw(struct stick_use const *use, real_point2d at, real
 	pixel32 color = seen(COLOR_WHITE, 1.0f);
 
 	if (use->looks)
-		options_art_draw(_options_piece_arrow_look, at.x, at.y, scale, scale, color);
+		options_art_thing(_options_piece_arrow_look, at.x, at.y, scale, color);
 	else
 	{
 		options_art_draw_along(_options_piece_arrow_move, at.x, at.y, 1.0f, 0.0f, scale, color);
@@ -648,8 +656,8 @@ static void stick_arrows_draw(struct stick_use const *use, real_point2d at, real
 	}
 	if (use->turns)
 	{
-		options_art_draw(_options_piece_arrow_turn, at.x, at.y + TURN_LOWER * scale, scale, scale, color);
-		options_art_draw(_options_piece_arrow_turn, at.x, at.y + TURN_LOWER * scale, -scale, scale, color);
+		options_art_thing(_options_piece_arrow_turn, at.x, at.y + TURN_LOWER * scale, scale, color);
+		options_art_thing(_options_piece_arrow_turn, at.x, at.y + TURN_LOWER * scale, -scale, color);
 	}
 	else
 	{
@@ -661,7 +669,8 @@ static void stick_arrows_draw(struct stick_use const *use, real_point2d at, real
 /* the original's stick picture: broad arrows, each with its name beside it */
 static void sticks_diagram_draw(unsigned char sticks)
 {
-	struct controller controller = { 640.0f, 413.0f, LARGE_SCALE, FALSE };
+	struct controller controller = { 640.0f, 413.0f, LARGE_SCALE * DIAGRAM_SIZE, FALSE };
+	real across = DIAGRAM_SIZE * THING_WIDE;
 	short stick;
 
 	controller_draw(&controller, TRUE);
@@ -670,29 +679,29 @@ static void sticks_diagram_draw(unsigned char sticks)
 		real_point2d at = control_point(&controller, stick ? _layout_button_right_stick : _layout_button_left_stick);
 		struct stick_use use = stick_use_get(sticks, stick);
 
-		stick_arrows_draw(&use, at, 1.0f);
+		stick_arrows_draw(&use, at, DIAGRAM_SIZE);
 		if (stick == 0)
 		{
-			label_draw(use.up, 437.0f, at.y - 58.0f, _side_right, use.rgb_up);
-			label_draw(use.sideways, 412.0f, at.y - 11.0f, _side_right, use.rgb_sideways);
-			label_draw("Left/Right", 412.0f, at.y + 12.0f, _side_right, use.rgb_sideways);
-			label_draw(use.down, 412.0f, at.y + 59.0f, _side_right, use.rgb_up);
+			label_draw(use.up, controller.x - 203.0f * across, at.y - 58.0f * DIAGRAM_SIZE, _side_right, use.rgb_up);
+			label_draw(use.sideways, controller.x - 228.0f * across, at.y - 11.0f, _side_right, use.rgb_sideways);
+			label_draw("Left/Right", controller.x - 228.0f * across, at.y + 12.0f, _side_right, use.rgb_sideways);
+			label_draw(use.down, controller.x - 228.0f * across, at.y + 59.0f * DIAGRAM_SIZE, _side_right, use.rgb_up);
 		}
 		else
 		{
 			if (use.looks)
 			{
-				label_draw(use.up, at.x - 7.0f, at.y - 111.0f, _side_middle, use.rgb_up);
-				label_words_draw(use.down, at.x, at.y + 107.0f, _side_middle, use.rgb_up);
+				label_draw(use.up, at.x - 7.0f * across, at.y - 96.0f * DIAGRAM_SIZE - 15.0f, _side_middle, use.rgb_up);
+				label_words_draw(use.down, at.x, at.y + 96.0f * DIAGRAM_SIZE + 11.0f, _side_middle, use.rgb_up);
 			}
 			else
 			{
 				/* (these are too long to stand between the buttons) */
-				label_draw(use.up, 872.0f, at.y - 58.0f, _side_left, use.rgb_up);
-				label_draw(use.down, 872.0f, at.y + 59.0f, _side_left, use.rgb_up);
+				label_draw(use.up, controller.x + 232.0f * across, at.y - 58.0f * DIAGRAM_SIZE, _side_left, use.rgb_up);
+				label_draw(use.down, controller.x + 232.0f * across, at.y + 59.0f * DIAGRAM_SIZE, _side_left, use.rgb_up);
 			}
-			label_draw(use.sideways, 872.0f, at.y - 11.0f, _side_left, use.rgb_sideways);
-			label_draw("Left/Right", 872.0f, at.y + 12.0f, _side_left, use.rgb_sideways);
+			label_draw(use.sideways, controller.x + 232.0f * across, at.y - 11.0f, _side_left, use.rgb_sideways);
+			label_draw("Left/Right", controller.x + 232.0f * across, at.y + 12.0f, _side_left, use.rgb_sideways);
 		}
 	}
 }
@@ -701,7 +710,9 @@ static void sticks_diagram_draw(unsigned char sticks)
 lit */
 static void advanced_picture_draw(struct options_state const *state)
 {
-	struct controller controller = { 1000.0f, 508.0f, SMALL_SCALE, TRUE };
+	/* (its right side under the rows' end) */
+	struct controller controller = { 975.0f, 508.0f, SMALL_SCALE * 0.9f, TRUE };
+	real size = controller_size(&controller);
 	unsigned char buttons[NUMBER_OF_LAYOUT_ACTIONS];
 	boolean look_is_right = state->values.sticks == 0 || state->values.sticks == 2;
 	short look = look_is_right ? _layout_button_right_stick : _layout_button_left_stick, turn;
@@ -722,13 +733,13 @@ static void advanced_picture_draw(struct options_state const *state)
 		/* (in the legacy layouts one turns with the other stick) */
 		turn = state->values.sticks < 2 ? look : look_is_right ? _layout_button_left_stick : _layout_button_right_stick;
 		at = control_point(&controller, turn);
-		options_art_draw(_options_piece_arrow_turn_small, at.x, at.y + 11.0f, 1.0f, 1.0f, color);
-		options_art_draw(_options_piece_arrow_turn_small, at.x, at.y + 11.0f, -1.0f, 1.0f, color);
+		options_art_thing(_options_piece_arrow_turn_small, at.x, at.y + 11.0f * size, size, color);
+		options_art_thing(_options_piece_arrow_turn_small, at.x, at.y + 11.0f * size, -size, color);
 		break;
 	default:
 		light_draw(&controller, look);
 		at = control_point(&controller, look);
-		options_art_draw(_options_piece_arrow_look, at.x, at.y, 0.5f, 0.5f, color);
+		options_art_thing(_options_piece_arrow_look, at.x, at.y, 0.5f * size, color);
 		break;
 	}
 }
@@ -744,21 +755,21 @@ static void television_draw(struct options_state const *state, real x, real y, r
 	boolean film = state->page == _options_page_video && state->row == _options_row_counter_everywhere;
 	pixel32 white = seen(COLOR_WHITE, 1.0f);
 
-	options_art_draw(_options_piece_tv_whole, x, y, scale, scale, white);
+	options_art_thing(_options_piece_tv_whole, x, y, scale, white);
 	if (film)
-		options_art_draw(_options_piece_tv_film, x, y, scale, scale, white);
+		options_art_thing(_options_piece_tv_film, x, y, scale, white);
 	if (film && state->values.counter_everywhere)
-		options_art_draw(_options_piece_tv_film_counter, x, y, scale, scale, white);
+		options_art_thing(_options_piece_tv_film_counter, x, y, scale, white);
 	if (!film && state->values.counter_shown)
-		options_art_draw(_options_piece_tv_counter, x, y, scale, scale, white);
+		options_art_thing(_options_piece_tv_counter, x, y, scale, white);
 }
 
 void options_draw_television(real alpha, boolean counter)
 {
 	page_alpha = alpha;
-	options_art_draw(_options_piece_tv_whole, 865.0f, 276.0f, 281.0f / 376.0f, 281.0f / 376.0f, seen(COLOR_WHITE, 1.0f));
+	options_art_thing(_options_piece_tv_whole, 865.0f, 276.0f, 281.0f / 376.0f, seen(COLOR_WHITE, 1.0f));
 	if (counter)
-		options_art_draw(_options_piece_tv_counter, 865.0f, 276.0f, 281.0f / 376.0f, 281.0f / 376.0f, seen(COLOR_WHITE, 1.0f));
+		options_art_thing(_options_piece_tv_counter, 865.0f, 276.0f, 281.0f / 376.0f, seen(COLOR_WHITE, 1.0f));
 }
 
 short options_draw_letters_in(char const *text, real width)
@@ -786,11 +797,14 @@ void options_draw_bots_title(real alpha)
 figures: their middle and their feet) */
 void options_draw_fight_bots(real alpha)
 {
-	enum { PICTURE_X = 288, PICTURE_Y = 82 };
+	/* (its middle at the row's, as wide as the panel has room) */
+	struct options_piece const *part = &options_pieces[_options_piece_fight_bots_whole];
+	real const middle_x = 865.0f, middle_y = 288.0f, size = 0.76f;
 
 	page_alpha = alpha;
-	options_art_draw(_options_piece_fight_bots_whole, X(PICTURE_X), Y(PICTURE_Y), 1.0f, 1.0f, seen(COLOR_WHITE, 1.0f));
-	text_draw(_font_small, "up to 15 bots", PICTURE_X + 249.5f, PICTURE_Y + 179.0f, _side_middle, COLOR_BLUE);
+	options_art_thing(_options_piece_fight_bots_whole, middle_x - (part->corner_x + part->width * 0.5f) * size * THING_WIDE,
+		middle_y - (part->corner_y + part->height * 0.5f) * size, size, seen(COLOR_WHITE, 1.0f));
+	text_draw(_font_small, "up to 15 bots", (middle_x + 196.0f * size * THING_WIDE) / 2.0f, (middle_y + 103.0f * size) / 1.5f, _side_middle, COLOR_BLUE);
 }
 
 void options_draw_bots_begin(void)
@@ -819,13 +833,14 @@ static void options_page_draw(struct options_state const *state, struct options_
 	switch (state->row)
 	{
 	case 0:
-		options_art_draw(_options_piece_pad_panel_whole, PICTURE_X, 286.0f, 1.0f, 1.0f, white);
+		options_art_thing(_options_piece_pad_panel_whole, PICTURE_X, 286.0f, 0.9f, white);
 		break;
 	case 1:
-		options_art_draw(_options_piece_pad_edge_whole, PICTURE_X, 292.0f, 1.0f, 1.0f, white);
+		/* (as wide as the panel has room) */
+		options_art_thing(_options_piece_pad_edge_whole, PICTURE_X, 292.0f, 0.83f, white);
 		break;
 	case 2:
-		options_art_draw(_options_piece_speaker_whole, PICTURE_X, 288.0f, 281.0f / 312.0f, 281.0f / 312.0f, white);
+		options_art_thing(_options_piece_speaker_whole, PICTURE_X, 288.0f, 281.0f / 312.0f, white);
 		break;
 	default:
 		television_draw(state, PICTURE_X, 288.0f, 281.0f / 376.0f);
@@ -867,7 +882,7 @@ static void button_icon_draw(short button, real x, real y)
 		options_art_draw(faces[button], x - 15.45f, y - 14.58f, 0.75f, 1.13f / 1.5f, white);
 	for (index = 0; index < (short)NUMBEROF(icons); index++)
 		if (icons[index].button == button)
-			options_art_draw(icons[index].piece, x, y, 1.0f, 1.0f, white);
+			options_art_thing(icons[index].piece, x, y, 0.9f, white);
 }
 
 /* a layout of one's own: what each action is on, the chosen one's button lit
@@ -875,7 +890,7 @@ on the controller */
 static void layout_page_draw(struct options_state const *state)
 {
 	enum { LEFT = 54, RIGHT = 314, WIDTH = 252, PITCH = 31, UNDER = 254 };
-	struct controller controller = { 1000.0f, 519.0f, 0.135f, TRUE };
+	struct controller controller = { 985.0f, 519.0f, 0.122f, TRUE };
 	wchar_t name[OWN_BUTTON_LAYOUT_NAME_LENGTH];
 	short row, letter;
 
@@ -951,14 +966,14 @@ static void settings_page_draw(struct options_state const *state)
 	case _options_page_sound:
 		page_draw(_options_piece_title_sound_setup, own_field);
 		rows_draw(state, ROWS_PITCH);
-		options_art_draw(_options_piece_speaker_whole, 934.0f, 441.0f, 1.0f, 1.0f, white);
+		options_art_thing(_options_piece_speaker_whole, 962.0f, 441.0f, 1.0f, white);
 		help_draw(options_help(state), HELP_X, 294.0f, HELP_WIDTH, COLOR_CHOSEN);
 		break;
 	default:
 		page_draw(_options_piece_title_video_setup, own_field);
 		rows_draw(state, ROWS_PITCH);
-		/* (as large as three rows leave it, and at the same place with two) */
-		television_draw(state, 934.5f, 444.75f, 307.5f / 376.0f);
+		/* (as large as the words beside it leave it, its right side under the rows' end) */
+		television_draw(state, 956.0f, 444.75f, 270.0f / 376.0f);
 		help_draw(options_help(state), HELP_X, 296.8f, HELP_WIDTH, COLOR_CHOSEN);
 		break;
 	}
@@ -1134,7 +1149,6 @@ static void box_draw(char const *title, short player, real x, real y, real width
 without a name */
 static void box_buttons_draw(unsigned char layout, real x, real y)
 {
-	/* (from the controller's middle) */
 	static struct control_way const ways[] =
 	{
 		{ _layout_button_left_trigger, _side_right, -170, -60, -84, -2, 1 }, { _layout_button_left_bumper, _side_right, -170, -40, -91, -3, 1 },
@@ -1144,21 +1158,9 @@ static void box_buttons_draw(unsigned char layout, real x, real y)
 		{ _layout_button_a, _side_left, 170, 20, 79, 6, 8 }, { _layout_button_x, _side_left, 170, 40, 65, 0, 9 },
 		{ _layout_button_right_stick, _side_left, 170, 60, 52, 8, 11 }
 	};
-	struct control_way placed[NUMBEROF(ways)];
-	struct controller controller = { 0.0f, 0.0f, BOX_SCALE, TRUE };
-	short index;
+	struct controller controller = { x, y, BOX_SCALE, TRUE };
 
-	controller.x = x;
-	controller.y = y;
-	for (index = 0; index < (short)NUMBEROF(ways); index++)
-	{
-		placed[index] = ways[index];
-		placed[index].x += x;
-		placed[index].y += y;
-		if (ways[index].bend)
-			placed[index].bend += x;
-	}
-	control_ways_draw(&controller, layout, placed, NUMBEROF(placed), 0.62f);
+	control_ways_draw(&controller, layout, ways, NUMBEROF(ways), 1.0f, 0.62f);
 }
 
 /* the sticks in half a screen: the names beside the controller, on their
@@ -1175,7 +1177,7 @@ static void box_sticks_draw(unsigned char sticks, real x, real y)
 		real_point2d at = control_point(&controller, stick ? _layout_button_right_stick : _layout_button_left_stick);
 		struct stick_use use = stick_use_get(sticks, stick);
 		short side = stick ? _side_left : _side_right;
-		real beside = stick ? x + AWAY : x - AWAY;
+		real beside = x + (stick ? AWAY : -AWAY) * THING_WIDE;
 
 		stick_arrows_draw(&use, at, 0.38f);
 		label_draw(use.up, beside, at.y - APART, side, use.rgb_up);

@@ -2165,8 +2165,8 @@ static struct xenon_texture *xenon_texture_get(struct xenon_cv *cv, const DWORD 
 			count = xenon_mip_chain(pixels, width, height, levels);
 			made = count;
 			/* (memfix, 2026-12-04) Only the levels the screen can read are kept: from the one at most twice
-			the map bitmap's size each way down. The HUD is drawn at about 2 pixels across and 1.5 down for
-			each map texel (640x480 shown at 1280x720), so the GPU picks
+			the map bitmap's size each way down. The HUD is drawn at about 1.5 pixels across and down for
+			each map texel (852x480 shown at 1280x720; 2 across on a 4:3 television, whose grid is 640), so the GPU picks
 			its level from these, the same pictures the Mac's full chain has at the same place. Not for the
 			meters (flags 2 and 4): their shader reads exact texels of the largest level. The sheets took 22
 			to 35 MB of the heap. HALO_XENON_HUD_SHEETS_FULL=1 keeps every level, as before. */

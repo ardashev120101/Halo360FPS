@@ -1890,6 +1890,38 @@ void draw_bitmap_in_rect(
 	return;
 }
 
+/* port (Halo 360 FPS): a whole page's backdrop, a picture of 640 by 480 with its title, its lines and its boxes in it, on a screen that may be
+wider: its outermost column goes on to both sides (2026-12-27). The other pages' are a few texels wide and are laid over the whole screen
+(widen_to_screen, below). In both of these pictures every column from the first to the last but four has the same edge; the carnage
+report's last four fade out, so on a wide screen they are left to what goes on. */
+void draw_page_backdrop(
+	struct bitmap_data *bitmap,
+	boolean no_plasma)
+{
+	enum { WIDTH = 640, HEIGHT = 480, SEAM = WIDTH - 4 };
+	short extra = (short)halo_screen_ui_offset_current();
+	rectangle2d bounds, column;
+
+	bounds.x0 = 0;
+	bounds.y0 = 0;
+	bounds.x1 = extra > 0 ? SEAM : WIDTH;
+	bounds.y1 = HEIGHT;
+	draw_bitmap_in_rect(bitmap, &bounds, &bounds, NULL, 0xffffffff, NULL, no_plasma);
+	if (extra > 0)
+	{
+		column = bounds;
+		column.x1 = 1;
+		bounds.x0 = SEAM;
+		bounds.x1 = (short)(WIDTH + extra);
+		draw_bitmap_in_rect(bitmap, &bounds, &column, NULL, 0xffffffff, NULL, no_plasma);
+		bounds.x0 = (short)-extra;
+		bounds.x1 = 0;
+		draw_bitmap_in_rect(bitmap, &bounds, &column, NULL, 0xffffffff, NULL, no_plasma);
+	}
+
+	return;
+}
+
 void ui_widgets_set_fade_value(
 	real value)
 {

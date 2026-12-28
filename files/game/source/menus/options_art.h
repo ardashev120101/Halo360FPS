@@ -11,11 +11,19 @@ memory. On the console a thread of its own unpacks them, and until one is ready
 nothing of it is seen; so a page asks ahead for those of the next one, and what
 a map's menus begin with is there as long as the map is.
 
-Everything here is in pixels of 1280 by 720, from the corner of the view that
-is being drawn (in a split screen the player's own).
+Everything here is in pixels of a page of 1280 by 720, from the corner of the
+view that is being drawn (in a split screen the player's own): 2 to one of the
+game's units across and 1.5 down, as the boxes, the bars and the titles were
+drawn. On the screen a unit is as wide as high (d3d8_gl.c, "the screen's
+width"), so what was drawn as it looks, the picture of a thing (the controller,
+the television, an arrow round a stick), is THING_WIDE times as wide here as in
+its own pixels. (Until 2026-12-27 a wide screen stretched the page by just
+that.)
 */
 #ifndef HALO_OPTIONS_ART_H
 #define HALO_OPTIONS_ART_H
+
+#define THING_WIDE (4.0f / 3.0f)
 
 struct options_piece
 {
@@ -40,8 +48,10 @@ void options_art_stays(short picture);
 /* a piece with its zero point at x, y, so many times its size (less than
 none: turned round) */
 void options_art_draw(short piece, real x, real y, real scale_x, real scale_y, pixel32 color);
-/* a piece twice the size it is drawn at, its right along the way (dx, dy), a
-way one long */
+/* the picture of a thing, so many times its size (less than none: turned round) */
+void options_art_thing(short piece, real x, real y, real scale, pixel32 color);
+/* a thing twice the size it is drawn at, its right along the way (dx, dy), a
+way one long as it is seen */
 void options_art_draw_along(short piece, real x, real y, real dx, real dy, real scale, pixel32 color);
 /* the part of a piece from u0, v0 to u1, v1 (its own pixels) stretched over a
 box, in one colour above and another below */

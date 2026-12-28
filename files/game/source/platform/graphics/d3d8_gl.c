@@ -114,10 +114,24 @@ viewports, clears and visibility counts are scaled to match, so the game
 still works in its 480 lines; "75%", "50%" and "25%" draw that part of the
 resolution each way, and "original" (Android's default) the 480 lines, scaled
 up at presentation. The width and the scale change only between frames,
-after one is presented (halo_screen_commit). */
+after one is presented (halo_screen_commit).
+
+Halo 360 FPS: on the Xbox 360 the television's shape decides: 852 columns on
+a wide one, 640 on a 4:3 one. The console's picture has 1280 by 720 pixels on
+both, and the display stretches it over the whole screen, so that a square of
+these units is a square on either. The scale stays 1: the console's layer leads
+from the units to the pixels itself (xbox360/graphics/xenon_view_place.h).
+Until 2026-12-27 it was 640 on every television, and all of it a third too
+wide on a wide one. */
 
 #define SCREEN_HEIGHT 480
 #define SCREEN_MAXIMUM_WIDTH 1920
+#ifdef HALO_XENON
+/* (853, the next even one below, as a desktop's 1280 by 720 window gets it) */
+#define SCREEN_WIDE_WIDTH 852
+
+int xenon_television_wide(void); /* xbox360/start/xenon_main.c */
+#endif
 
 /* the width the game draws, 0 until first asked, and how many pixels a
 render target the size of the screen has per unit of it */
@@ -225,7 +239,11 @@ static float resolution_scaling_part(void)
 
 static void screen_mode_choose(long *width, float scale[2])
 {
-#ifdef HALO_ANDROID
+#if defined(HALO_XENON)
+	*width = xenon_television_wide() ? SCREEN_WIDE_WIDTH : 640;
+	scale[0] = scale[1] = 1.0f;
+	screen_supersampling = 1.0f;
+#elif defined(HALO_ANDROID)
 	/* display.screen_width, or 0 for the display's shape, which the app
 	passes (port/android/host/host_main.c) */
 	const char *display = getenv("HALO_DISPLAY_WIDTH");

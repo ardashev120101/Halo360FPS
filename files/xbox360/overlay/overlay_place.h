@@ -54,6 +54,7 @@ struct og_screen
 	float light;      /* what a menu over it leaves of the game's light (the pause menu a third) */
 	float page;       /* 1: a full page of menus */
 	float dead;       /* 1: nobody is alive in the view beside whose radar the panel is */
+	float menus;      /* how far from the screen's left what is on the menus begins, a share of its width */
 };
 
 enum og_form { OG_NONE, OG_PANEL, OG_MENU, OG_FILM };
@@ -76,6 +77,8 @@ enum og_form { OG_NONE, OG_PANEL, OG_MENU, OG_FILM };
 #define OG_SMALL_HIGH 31.5f
 #define OG_SMALL_LOW ((OG_BAND_TOP + OG_SCREEN_HIGH) * 0.5f)
 #define OG_SMALL_MIDDLE (OG_SCREEN_HIGH - OG_BAR_HIGH * 0.5f)
+/* and how far from the screen's left, until the game has said where its menus begin (og_screen, menus): 64 of 640 columns */
+#define OG_SMALL_SIDE (64.0f / 640.0f)
 
 /* ---------- the times, in seconds */
 #define OG_PING 0.48f       /* in beside the radar: the ping from the radar's rim past the panel's end */
@@ -114,6 +117,7 @@ struct og_place
 	int leaving;                 /* and whether they were on their way out */
 	int hidden;                  /* put away by the setting, as of the last picture */
 	float opacity, light;        /* for the picture being made */
+	float side;                  /* the small panel: how far from the screen's left, a share of its width */
 };
 
 static inline float og_least(float a, float b) { return a < b ? a : b; }
@@ -137,6 +141,7 @@ static inline void og_place_begin(struct og_place *p)
 	p->left = p->from = p->to = OG_LEFT;
 	p->across = OG_LEFT - OG_BESIDE;      /* (until a radar says it) */
 	p->down = p->bars = 0.0f;
+	p->side = OG_SMALL_SIDE;
 	p->pings = p->leaving = p->hidden = 0;
 }
 
@@ -252,6 +257,7 @@ static inline void og_place_step(struct og_place *p, const struct og_screen *s, 
 	p->bars = s->bars;
 	p->hidden = hidden;
 	p->light = s->light;
+	p->side = s->menus > 0.0f ? s->menus : OG_SMALL_SIDE;
 	if (s->black >= OG_BLACK || seconds > OG_GAP)
 	{
 		og_place_black(p);

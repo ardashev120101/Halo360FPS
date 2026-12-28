@@ -26,6 +26,9 @@ enum
 	SCREEN_NOTES_TITLE_AHEAD = 6,
 	/* render_screen_flash's type that lays its colour over the picture (player_effects.c's _render_screen_flash_type_lighten) */
 	SCREEN_NOTES_FLASH_OVER = 1,
+	/* the menus' columns, in the middle of the screen's, and where what is on them begins */
+	SCREEN_NOTES_MENUS_WIDE = 640,
+	SCREEN_NOTES_MENUS_LEFT = 64,
 };
 
 /* the menus' dimming picture is black at ten fifteenths: its texels' alpha, 0xA of 0xF (DXT3, all alike), in every map */
@@ -148,6 +151,7 @@ void screen_notes_take(
 {
 	if (main_menu_is_active())
 		notes.page = 1.0f;
+	notes.menus = ((float)(halo_screen_width() - SCREEN_NOTES_MENUS_WIDE) * 0.5f + (float)SCREEN_NOTES_MENUS_LEFT) / (float)halo_screen_width();
 	*taken = notes;
 	memset(&notes, 0, sizeof(notes));
 	notes.light = 1.0f;

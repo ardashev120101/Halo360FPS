@@ -2789,21 +2789,11 @@ void game_engine_post_rasterize_post_game(
 		struct hud_globals_definition *hud_definition =
 			hud_globals_definition_get(
 				interface_get_tag_index(_interface_hud_globals));
-		rectangle2d bounds;
 
-		bounds.x0 = 0;
-		bounds.y0 = 0;
-		bounds.x1 = 640;
-		bounds.y1 = 480;
 		if (bitmap_group_try_and_get_bitmap(hud_definition->carnage_report_bitmap.index, 0))
 		{
-			draw_bitmap_in_rect(
+			draw_page_backdrop(
 				bitmap_group_try_and_get_bitmap(hud_definition->carnage_report_bitmap.index, 0),
-				&bounds,
-				&bounds,
-				NULL,
-				NONE,
-				NULL,
 				TRUE);
 		}
 	}
