@@ -4324,6 +4324,33 @@ void game_variant_options_default(
 	return;
 }
 
+/* port (Halo 360 FPS, 2026-12-28: a gametype set to VEHICLES: ALL had Warthogs
+alone): a match goes by the options, and two of them stand in the variant as
+well: each team's vehicle set, and whether other players are on the radar. The
+PC's menus write both places, the Xbox's rows the variant alone. So where the
+two contradict each other, a row of the Xbox's was the last to write, and the
+options take the variant's. What the PC's menus alone can say has no word there
+(every vehicle the map places, counts, a set of the blue team's own, FRIENDS on
+the radar): that is no contradiction, and it stays */
+void game_variant_options_follow(
+	struct game_variant const *variant,
+	struct game_variant_options *options)
+{
+	byte set = (byte)PIN(variant->universal_variant.vehicle_set, 0, NUMBER_OF_GAME_ENGINE_VEHICLE_SETS - 1);
+
+	/* (the variant's place as the PC's page leaves it: red's set, 0 for one
+	that the Xbox does not have) */
+	if (set != (options->vehicle_set[0] < NUMBER_OF_GAME_ENGINE_VEHICLE_SETS ?
+		options->vehicle_set[0] : _game_engine_vehicles_default))
+	{
+		options->vehicle_set[0] = options->vehicle_set[1] = set;
+	}
+	if (!TEST_FLAG(variant->universal_variant.flags, _game_variant_draw_object_in_motion_sensor_bit))
+		options->radar_players = _radar_players_none;
+	else if (options->radar_players == _radar_players_none)
+		options->radar_players = _radar_players_all;
+}
+
 boolean game_engine_force_single_screen(
 	void)
 {

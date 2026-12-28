@@ -6300,6 +6300,30 @@ static short lobby_local_player_count(void)
 	return count;
 }
 
+#ifdef HALO_XENON
+/* (ui_widget.c) */
+boolean ui_widget_port_screen_of_several_controllers(void);
+
+/* Halo 360 FPS: in the Xbox's own menus nobody could join as the second player:
+with one player every controller is the first player's (Halo 360 FPS
+xenon-controllers, pads_several), and SELECT PROFILE, where the others press A
+to join, was still one player's. So on that screen each controller is its own
+already, and it stays so over the map, the gametype, the bots, the lobby and the
+match once somebody other than the first is in, there or in the lobby, also when
+the first is not: the player is that controller's then (2026-12-28) */
+static boolean xbox_menus_several_players(void)
+{
+	short controller;
+
+	for (controller = 1; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
+		if (lobby_controller_playing(controller))
+			return TRUE;
+	return ui_widget_port_screen_of_several_controllers();
+}
+#else
+#define xbox_menus_several_players() FALSE
+#endif
+
 /* (xinput_sdl.c) whether this machine has, or is adding, a second player: co-op,
 or split screen in a network game (a player who quit keeps their part of the
 screen until the game ends). Then one gamepad is its own controller, not
@@ -6307,7 +6331,8 @@ sharing player 1's with the keyboard */
 unsigned char pc_menu_split_players(void)
 {
 	return player_spawn_count >= 2 || lobby_join.adding || lobby_join.controller != NONE ||
-		lobby_local_player_count() >= 2 || players_port_local_player_count() >= 2;
+		lobby_local_player_count() >= 2 || players_port_local_player_count() >= 2 ||
+		xbox_menus_several_players();
 }
 
 /* the lobby's widget that has the focus (the one a press goes to) */

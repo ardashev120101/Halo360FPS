@@ -560,6 +560,8 @@ void playlist_profile_save_with_options(
 			playlist_profile_globals.thread = NULL;
 		}
 		playlist_profile_write_options = *options;
+		/* (the Xbox's menus change the variant alone) */
+		game_variant_options_follow(variant, &playlist_profile_write_options);
 		playlist_profile_write(playlist_profile_index, variant);
 	}
 
@@ -1023,6 +1025,8 @@ static boolean playlist_profile_options_from_block(
 		options->primary_weapon = _loadout_weapon_rocket_launcher;
 	if (options->secondary_weapon >= NUMBER_OF_LOADOUT_WEAPONS)
 		options->secondary_weapon = _loadout_weapon_rocket_launcher;
+	/* (and one saved before 2026-12-28 by the Xbox's menus) */
+	game_variant_options_follow((struct game_variant const *)block, options);
 	return TRUE;
 }
 

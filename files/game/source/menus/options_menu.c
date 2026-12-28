@@ -26,6 +26,7 @@ them). The next map brings its own definitions, so there is nothing to undo.
 #include "main/main.h"
 #include "saved games/game_state.h"
 #include "saved games/player_profile.h"
+#include "saved games/saved_game_files.h"
 #include "tag_files/tag_groups.h"
 #include "options_menu.h"
 #include "button_layouts.h"
@@ -272,8 +273,9 @@ static void player_values_keep(short local_player_index, short host, struct opti
 		return;
 	}
 	player_ui_set_active_player_profile(place, profile_index, &profile);
-	/* (a level started without a profile, from init.txt: for this game only) */
-	if (profile_index != NONE)
+	/* (a level started without a profile, from init.txt: for this game only.
+	So with one of the game's own: Default stays what it is for the next) */
+	if (profile_index != NONE && !TEST_FLAG(profile_index, _saved_game_file_index_read_only_bit))
 		player_profile_save(profile_index, &profile);
 	platform_log("options menu: player %d's controls kept: sticks %d, buttons %d, look %d%s%s%s%s%s", local_player_index + 1,
 		values->sticks, values->buttons, values->sensitivity, values->invert ? ", inverted" : "", values->vibration ? "" : ", no vibration",

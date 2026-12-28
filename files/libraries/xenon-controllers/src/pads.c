@@ -11,7 +11,8 @@ there does not count, or a single report of it (a stick that trembles) would let
 sleep would stop his game. Two or more players: a pad for each controller. The one a button was pressed on last is the first
 player's, who asked for the others; the rest follow by their lights, one heard of later takes the next free pad, and nobody's
 changes until there is one player again. Either change waits until nothing is held anywhere: a button held across it would be
-pressed anew for somebody else.
+pressed anew for somebody else. It waits for half a second at most, for a controller can lie on one of its buttons, and a
+guitar's arm counts as a stick held to the side: a button still held then shows again once it has been let go.
 
 A controller that is switched off or unplugged is let go by the USB code (usb/usbctrl.c) and keeps its place; until it reports
 again pads_there() says that it is not there. With one player that goes for the controller played with last: any other that is
@@ -24,6 +25,7 @@ picked up takes its place.
 enum { ANYONE = PADS, STATES };
 #define TRIGGER_DOWN 30   /* (as in usb/pad_state.c) */
 #define MIDDLE 8000       /* a stick within this is let go */
+#define LONGEST_WAIT (500 * PADS_TICKS_PER_MS)   /* for a change of whose the controllers are */
 
 /* ---------- a press between two looks of the program
 
@@ -51,6 +53,7 @@ static struct pad
 	struct controller_data_s now;
 	int heard;                       /* it has reported since the program began */
 	int gone;                        /* and has been switched off or unplugged since */
+	unsigned int hidden;             /* buttons held since before whose it is changed: not shown until they are let go */
 	struct latch latch;
 } pads[STATES];
 
@@ -168,6 +171,7 @@ void pads_take(int place, const struct controller_data_s *now, int gone)
 
 		latch_note(&pad->latch, &pad->now, now);
 		pad->now = *now;
+		pad->hidden &= buttons_of(now);
 		pad->heard = 1;
 	}
 	/* (one who comes back has a pad at once, also when the program asks for nobody's just now) */
@@ -194,21 +198,27 @@ static int anything_held(void)
 	return 0;
 }
 
+static const struct pad *behind(int pad);
+
 void pads_several(int wanted)
 {
 	static int asked, first = -1;   /* what was asked for last, and the controller that was pressed last then */
-	int pad;
+	static uint32_t asked_at;
+	const struct pad *same;
+	int pad, state, was;
 
 	wanted = wanted != 0;
 	if (wanted != asked)
 	{
 		asked = wanted;
 		first = pressed_last;
+		asked_at = pads_ticks();
 	}
 	if (wanted != several)
 	{
-		if (anything_held())
+		if (anything_held() && pads_ticks() - asked_at < LONGEST_WAIT)
 			return;
+		was = pads_place(0);
 		for (pad = 0; pad < PADS; pad++)
 			whose[pad] = -1;
 		if (wanted && first >= 0 && !pads[first].gone)
@@ -220,6 +230,13 @@ void pads_several(int wanted)
 		else if (!wanted && pads_program.say)
 			printf("xenon: one player: every controller is theirs\n");
 		several = wanted;
+		if (several)
+			fill();
+		/* (the first player's own controller goes on as it was) */
+		same = pads_place(0) == was ? behind(0) : NULL;
+		for (state = 0; state < STATES; state++)
+			if (&pads[state] != same)
+				pads[state].hidden = buttons_of(&pads[state].now);
 	}
 	if (several)
 		fill();
@@ -288,7 +305,7 @@ static int button_of(const struct pad *from, int button)
 {
 	if (!from || at_rest() || button < 0 || button >= PADS_BUTTONS || button == PADS_GUIDE)
 		return 0;
-	return ((buttons_of(&from->now) | from->latch.shown) & ~from->latch.forced_up) >> button & 1;
+	return ((buttons_of(&from->now) | from->latch.shown) & ~from->latch.forced_up & ~from->hidden) >> button & 1;
 }
 
 int pads_button(int pad, int button)

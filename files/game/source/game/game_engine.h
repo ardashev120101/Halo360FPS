@@ -425,6 +425,12 @@ them, or built in): the Xbox game's play */
 void game_variant_options_default(
 	struct game_variant const *variant,
 	struct game_variant_options *options);
+/* port (Halo 360 FPS): what the options say a second time of the variant's own
+(each team's vehicle set, the players on the radar) taken from it, where the
+two contradict each other */
+void game_variant_options_follow(
+	struct game_variant const *variant,
+	struct game_variant_options *options);
 void game_engine_playlist_initialize(
 	void);
 /* port: a loadout weapon's (_loadout_weapon_*) definition, NONE if the map

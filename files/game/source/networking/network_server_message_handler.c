@@ -533,6 +533,11 @@ struct message_server_remove_player_ingame
 
 /* ---------- prototypes */
 
+/* port: (network_server_manager.c) */
+void get_unique_random_name(
+	struct network_game_server *server,
+	struct network_player *player);
+
 static boolean network_game_server_handle_message_client_broadcast_game_search(
 	struct network_game_server *server,
 	struct transport_address *source_address,
@@ -688,7 +693,10 @@ static boolean network_game_server_player_name_taken(
 
 /* port: a player's name from the wire made one the host's ban command can
 always single out: kept to text that draws, with something it can type
-(else "Player"), and, the same as another player's, numbered ("Player 2") */
+(else "Player"), and, the same as another player's, numbered ("Player 2").
+(Halo 360 FPS: who sends no name, with one of the game's own profiles or
+none, gets one of the game's at random, as in the original:
+network_server_manager.c. Only in the lobby: the names are the menu's) */
 static void network_game_server_clean_player_name(
 	struct network_game_server *server,
 	struct network_player *player,
@@ -697,6 +705,8 @@ static void network_game_server_clean_player_name(
 	wchar_t base[NUMBEROF(player->name)];
 	long number;
 
+	if (!player->name[0])
+		get_unique_random_name(server, player);
 	network_game_server_clean_name(player->name, NUMBEROF(player->name), L"Player");
 	csmemcpy(base, player->name, sizeof(base));
 	for (number = 2; number < 100 && network_game_server_player_name_taken(server, player->name, own_index); number++)

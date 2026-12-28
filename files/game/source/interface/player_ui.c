@@ -777,9 +777,13 @@ void player_ui_remember_player1_profile(
 	boolean save)
 {
 	/* port: with no profile in use, the one used last is still that: a game
-	started without one made the rest of the session forget it */
-	if (player_ui_globals.local_players[0].active_profile_index == NONE)
+	started without one made the rest of the session forget it. (Halo 360 FPS:
+	nor is it one of the game's own, Default and its like) */
+	if (player_ui_globals.local_players[0].active_profile_index == NONE ||
+		TEST_FLAG(player_ui_globals.local_players[0].active_profile_index, _saved_game_file_index_read_only_bit))
+	{
 		return;
+	}
 	if (player1_last_used_profile_index != player_ui_globals.local_players[0].active_profile_index)
 	{
 		if (!player_profile_get_enclosing_directory_path(
@@ -813,8 +817,13 @@ void player_ui_use_last_profile(
 	long profile_index;
 	word count = 1;
 
-	if (player_ui_globals.local_players[0].active_profile_index != NONE)
+	/* (Halo 360 FPS: one of the game's own, taken on SELECT PROFILE before,
+	has no name and is not in the player's way here) */
+	if (player_ui_globals.local_players[0].active_profile_index != NONE &&
+		!TEST_FLAG(player_ui_globals.local_players[0].active_profile_index, _saved_game_file_index_read_only_bit))
+	{
 		return;
+	}
 
 	/* (first, as this lists the saved files if the menu has not) */
 	player_profiles_enumerate_available_to_local_player_index(NONE, &count, &first_profile_index, FALSE);
@@ -861,6 +870,9 @@ boolean player_ui_local_game_player(
 		return FALSE;
 
 	profile = &player_ui_globals.local_players[local_player_index].profile;
+	/* (Halo 360 FPS: one of the game's own has no name: as without one) */
+	if (!profile->player_name[0])
+		return FALSE;
 	csmemset(player, 0, sizeof(*player));
 	ustrncpy(player->name, profile->player_name, NUMBEROF(player->name) - 1);
 	player->name[NUMBEROF(player->name) - 1] = 0;

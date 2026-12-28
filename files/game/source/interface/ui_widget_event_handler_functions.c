@@ -2063,6 +2063,17 @@ static boolean multiplayer_type_menu_initialize(
 	gamepad gives back to the keyboard's (xinput_sdl.c's port_gamepad): its
 	going is not a controller unplugged (input_abstraction.c) */
 	player_ui_reset_single_player_local_player_controllers();
+#ifdef HALO_XENON
+	/* port (Halo 360 FPS): nor has anybody joined here, where the ways part to
+	the screens on which they do (SELECT PROFILE left again with B). The profile
+	somebody chose stays theirs */
+	{
+		short controller;
+
+		for (controller = 0; controller < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS; controller++)
+			player_ui_local_player_left_multiplayer_game(controller);
+	}
+#endif
 	return TRUE;
 }
 
@@ -4130,8 +4141,11 @@ static boolean player_profile_set_for_game_1wide(
 	if (player_profile_get(available_profiles[spinner_list->data3C.selected_index], &profile))
 	{
 		/* port: not a profile whose name the host's ban command could not
-		name (one made before names were checked: player_name_valid) */
-		if (!player_name_valid(profile.player_name, NUMBEROF(profile.player_name)))
+		name (one made before names were checked: player_name_valid). (Halo
+		360 FPS: the game's own, Default and its like, have no name, and
+		their player gets one from the host, as in the original) */
+		if (!TEST_FLAG(available_profiles[spinner_list->data3C.selected_index], _saved_game_file_index_read_only_bit) &&
+			!player_name_valid(profile.player_name, NUMBEROF(profile.player_name)))
 		{
 			display_error_text_deferred(
 				L"Sorry, this profile's\r\nname can't be used in\r\nmultiplayer. Please\r\nrename the profile.",

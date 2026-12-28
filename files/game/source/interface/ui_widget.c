@@ -8252,6 +8252,50 @@ static boolean widget_takes_any_controller(
 		(we_are_at_the_main_menu || players_port_local_player_count() <= 1);
 }
 
+/* port (Halo 360 FPS): whether the widget, what lies beside it or what is in it
+belongs to another controller than the one found first (found: NONE at first) */
+static boolean widget_has_boxes_of_two_controllers(
+	struct widget_instance const *widget,
+	short *found)
+{
+	for (; widget; widget = widget->next)
+	{
+		if (widget->local_player_index != NONE)
+		{
+			if (*found == NONE)
+				*found = widget->local_player_index;
+			else if (*found != widget->local_player_index)
+				return TRUE;
+		}
+		if (widget_has_boxes_of_two_controllers(widget->child, found))
+			return TRUE;
+	}
+	return FALSE;
+}
+
+/* port (Halo 360 FPS): whether a screen of the main menu is open that has a box
+for each of several controllers: the Xbox's SELECT PROFILE of SPLIT SCREEN,
+SYSTEM LINK PLAY and INTERNET GAMES, where whoever presses A on another
+controller joins, and the lobbies behind it, where they still can
+(pc_menu_split_players) */
+boolean ui_widget_port_screen_of_several_controllers(
+	void)
+{
+	short widget_index;
+
+	if (!we_are_at_the_main_menu)
+		return FALSE;
+	for (widget_index = 0; widget_index < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS; widget_index++)
+	{
+		struct widget_instance const *widget = widget_globals.active_widgets[widget_index];
+		short found = NONE;
+
+		if (widget && !widget->widget_is_error_dialog && widget_has_boxes_of_two_controllers(widget, &found))
+			return TRUE;
+	}
+	return FALSE;
+}
+
 /* port: the controller whose events a screen reads (NONE: every one's) */
 static short widget_event_controller(
 	struct widget_instance const *widget)

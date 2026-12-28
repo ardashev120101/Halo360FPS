@@ -72,4 +72,4 @@ The last screen asks for a subscription or a contribution. Microsoft's rules all
 
 The first takes a few seconds and needs nothing of the game's. The second opens the file from the disk in Chromium, with Playwright, and makes the folder on the drive.
 
-Not tried yet: the browser's own window for choosing a drive (no test can press its buttons), Windows, Linux, a European disc on the Xbox, a FAT32 drive with a GUID partition table in place of an MBR one, which the Xbox may not see, and copying the folder by hand in Aurora's File Manager.
+Not tried yet: the browser's own window for choosing a drive (no test can press its buttons), Linux, a European disc on the Xbox, a FAT32 drive with a GUID partition table in place of an MBR one, which the Xbox may not see, and copying the folder by hand in Aurora's File Manager.
