@@ -800,18 +800,14 @@ void options_draw_bots_title(real alpha)
 	options_art_draw(_options_piece_title_select_bots, 0.0f, 0.0f, 1.0f, 1.0f, seen(COLOR_WHITE, 1.0f));
 }
 
-/* (at the place that the map gives a row's picture; the words under the two
-figures: their middle and their feet) */
+/* (the picture's zero point is the corner of MULTIPLAYER's panel, and one of
+its points is one of the screen's at 720 lines; the words stand under the three
+bots) */
 void options_draw_fight_bots(real alpha)
 {
-	/* (its middle at the row's, as wide as the panel has room) */
-	struct options_piece const *part = &options_pieces[_options_piece_fight_bots_whole];
-	real const middle_x = 865.0f, middle_y = 288.0f, size = 0.76f;
-
 	page_alpha = alpha;
-	options_art_thing(_options_piece_fight_bots_whole, middle_x - (part->corner_x + part->width * 0.5f) * size * THING_WIDE,
-		middle_y - (part->corner_y + part->height * 0.5f) * size, size, seen(COLOR_WHITE, 1.0f));
-	text_draw(_font_small, "up to 15 bots", (middle_x + 196.0f * size * THING_WIDE) / 2.0f, (middle_y + 103.0f * size) / 1.5f, _side_middle, COLOR_BLUE);
+	options_art_thing(_options_piece_fight_bots_whole, X(275.5f), 118.0f, 1.0f, seen(COLOR_WHITE, 1.0f));
+	text_draw(_font_small, "up to 15 bots", 500.0f, 291.0f, _side_middle, COLOR_BLUE);
 }
 
 void options_draw_bots_begin(void)

@@ -94,8 +94,8 @@
    "name": "fight_bots",
    "tag": "options\\fight_bots",
    "bitmap": 0,
-   "width": 552,
-   "height": 284,
+   "width": 440,
+   "height": 300,
    "format": "a8r8g8b8",
    "scale": 1,
    "crc": 0
