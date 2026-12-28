@@ -101,6 +101,7 @@ int config_write(char const *name, char const *value);
 void platform_log(char const *format, ...);
 /* damage.c's */
 void damage_kill_object_for_player(long object_index, long player_index);
+boolean player_handle_powerup(long player_index, short powerup_type, short duration);
 /* network_distributed.c's */
 void network_distributed_statistics(long *sent, long *received, long *corrections);
 void network_distributed_divergence(long *samples, long *apart, real *mean, real *largest);

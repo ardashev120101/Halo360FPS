@@ -7,6 +7,7 @@ driver, and drive.
 
 #include "cseries.h"
 #include "game/game.h"
+#include "game/game_allegiance.h"
 #include "game/players.h"
 #include "objects/objects.h"
 #include "units/units.h"

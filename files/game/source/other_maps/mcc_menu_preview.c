@@ -4,6 +4,7 @@
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "interface/ui_widget.h"
+#include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
 #include "mcc_maps.h"
 #include "mcc_menu_preview.h"
