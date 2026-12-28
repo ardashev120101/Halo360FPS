@@ -15,6 +15,15 @@ __attribute__((format(printf, 1, 2))) void line(const char *format, ...);   /* f
 int32_t chip_taken(struct door_chip *chip);   /* chip.c */
 void chip_given_back(void);
 void chip_colours(void);      /* the table through which every colour goes, as ours needs it */
+/* television.c: how a picture lies on the television, of ours (1280 by 720) or of the system's */
+enum { TELEVISION_NUMBERS = 16 };
+struct television { uint32_t width, height, pitch, numbers[TELEVISION_NUMBERS]; };
+bool television_shows(uint32_t picture);                   /* our first one, at this address of the chip's: every size that the Xbox sends will do. false: the display did not take it */
+void television_sends(uint32_t *width, uint32_t *height);  /* what the Xbox sends, by its kernel's word */
+void television_plan(uint32_t width, uint32_t height, uint32_t pitch, struct television *as);
+void television_takes(const struct television *as);
+void television_let_go(void);                              /* before a crashed program ends */
+void television_ends(void);                                /* before the program ends by itself */
 void guide_begins(volatile uint32_t *system_mark);   /* guide.c */
 bool guide_is_open(void);     /* guide.c: a page of the system's, dead or not */
 bool guide_is_dead(void);

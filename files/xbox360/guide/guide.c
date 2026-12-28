@@ -4,20 +4,14 @@ under its own. (Found and measured by xsdk's makers: libraries/xsdk/docs/HARDWAR
 #include <string.h>
 
 #include "xbox360/behind.h"
-#include "xsdk/display.h"
 #include "xsdk/texture.h"
 #include "xsdk/xam.h"
-#include "gpu_private.h"      /* (the kit's own: a picture's size planned for the display) */
 
 /* the system's buffer of orders: their address, how many words, and what follows them */
 enum { SYSTEM_WORDS = 0x94 / 4, ORDERS = 0, ORDER_WORDS = 1, FORMAT_8888 = 6, COLOURS_RGB = 0, ABOUT_THE_DISPLAY = 1, WIDTH = 1280, HEIGHT = 720 };
-static volatile uint32_t *const chip_registers = (volatile uint32_t *)0x7FC80000;
-/* (the kit's src/display.c: the scaler's ten registers in the order of its DisplaySize; its lock; the surface's width and its two ends) */
-static const uint16_t scaler[DISPLAY_SCALER_REGISTERS] = { 0x1964, 0x1965, 0x1961, 0x197A, 0x196C, 0x196D, 0x196E, 0x1970, 0x1971, 0x1972 };
-enum { SCALER_LOCK = 0x1973, SURFACE_WIDTH_TOO = 0x0A11, SURFACE_WIDTH = 0x1848, SURFACE_RIGHT = 0x184D, SURFACE_BOTTOM = 0x184E };
 
-static DisplaySize ours, theirs;
-static bool can;                     /* the display is on the kit's scaling: a picture of another size can be shown */
+static struct television ours, theirs;
+static bool can;                     /* the display is ours, and a picture of the system's can be shown on it */
 static volatile uint32_t *mark;      /* where the chip writes that the system's orders are done */
 static uint32_t shown_so_far;
 
@@ -64,12 +58,9 @@ void guide_begins(volatile uint32_t *system_mark)
 	_Static_assert(sizeof about == 64, "the system copies 64 bytes");
 	mark = system_mark;
 	VdSetGraphicsInterruptCallback(interrupted, NULL);
-	can = xsdk_display_output(&about.scaled[0], &about.scaled[1]) && xsdk_display_plan(WIDTH, HEIGHT, WIDTH, &ours);
-	if (!can)
-	{
-		line("behind: the system's own pictures cannot be shown over ours on this television: the Guide will not be seen");
-		return;
-	}
+	television_sends(&about.scaled[0], &about.scaled[1]);
+	television_plan(WIDTH, HEIGHT, WIDTH, &ours);
+	can = true;
 	about.output[0] = (uint16_t)about.scaled[0];
 	about.output[1] = (uint16_t)about.scaled[1];
 	VdCallGraphicsNotificationRoutines(ABOUT_THE_DISPLAY, &about);
@@ -122,7 +113,7 @@ void behind_over(struct door_over *over)
 		return;
 	if (theirs.width != width || theirs.height != height)
 	{
-		(void)xsdk_display_plan(width, height, (width + 31) & ~31u, &theirs);
+		television_plan(width, height, (width + 31) & ~31u, &theirs);
 		line("behind: the system shows a picture of its own, %u by %u, at %08x", (unsigned)width, (unsigned)height, (unsigned)MmGetPhysicalAddress((const void *)address));
 	}
 	over->shown = MmGetPhysicalAddress((const void *)address);
@@ -137,15 +128,6 @@ void behind_page(uint32_t open)
 
 void behind_size(uint32_t system)
 {
-	const DisplaySize *const size = system ? &theirs : &ours;
-	uint32_t i;
-
-	if (!can)   /* (nothing was planned: the numbers would be zeros, and the screen black for good) */
-		return;
-	chip_registers[SCALER_LOCK] = 0x10000;
-	for (i = 0; i < DISPLAY_SCALER_REGISTERS; i++)
-		chip_registers[scaler[i]] = size->scaler[i];
-	chip_registers[SCALER_LOCK] = 0;
-	chip_registers[SURFACE_WIDTH_TOO] = chip_registers[SURFACE_WIDTH] = chip_registers[SURFACE_RIGHT] = size->pitch;
-	chip_registers[SURFACE_BOTTOM] = size->height;
+	if (can)   /* (else nothing was planned: the numbers would be zeros, and the screen black for good) */
+		television_takes(system ? &theirs : &ours);
 }

@@ -153,7 +153,7 @@ async function prepared(folder, file, step) {
 }
 
 async function put(folder, part, name) {
-  await part.move(name);
+  await part.move(folder, name);
   await remove(folder, `._${name}`);
 }
 

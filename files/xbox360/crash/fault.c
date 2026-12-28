@@ -101,6 +101,7 @@ static void ends(bool told_whole)
 		crash = (struct door_crash){ .report = report, .first = this_thread() == asked_by };
 		door_enter(crash_page, &crash, 0);
 	}
+	television_let_go();
 	XamLoaderTerminateTitle();
 	for (;;)
 		xsdk_thread_sleep(1000);

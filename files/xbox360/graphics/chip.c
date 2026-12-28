@@ -75,7 +75,7 @@ void chip_colours(void)
 
 int32_t chip_taken(struct door_chip *chip)
 {
-	XsdkDisplayMode mode = XSDK_DISPLAY_720P;
+	uint32_t width, height;   /* (the size that the kit offers: television.c does not go by it) */
 	NTSTATUS status;
 
 	if (!asked_by_the_system)
@@ -96,24 +96,18 @@ int32_t chip_taken(struct door_chip *chip)
 	VdEnableRingBufferRPtrWriteBack(chip->read_at, chip->read_block);
 	VdSetSystemCommandBufferGpuIdentifierAddress(asked_by_the_system);
 	table_told("as the system left it");
-	status = xsdk_display_open(mode, &chip->width, &chip->height);
+	status = xsdk_display_open(XSDK_DISPLAY_720P, &width, &height);
 	if (NT_SUCCESS(status) && chip->narrow)
 		table_filled(64, 940);
 	table_told(chip->narrow ? "ours, narrow" : "ours, whole");
-	if (!NT_SUCCESS(status) || !NT_SUCCESS(xsdk_display_show(chip->screen, chip->width)))
+	if (!NT_SUCCESS(status) || !television_shows(chip->screen))
 	{
 		errno = EIO;
 		return -1;
 	}
 	narrow = chip->narrow;
 	guide_begins(asked_by_the_system);
-	{
-		VIDEO_MODE video;
-
-		VdQueryVideoMode(&video);
-		chip->output_width = video.display_width;
-		chip->output_height = video.display_height;
-	}
+	television_sends(&chip->output_width, &chip->output_height);
 	return 0;
 }
 
@@ -131,7 +125,7 @@ void chip_given_back(void)
 	if (!taken)
 		return;
 	taken = false;
-	xsdk_display_close();
+	television_ends();
 	VdSetSystemCommandBufferGpuIdentifierAddress(NULL);
 	VdShutdownEngines();
 }

@@ -8,7 +8,7 @@ Halo: Combat Evolved running at 60 FPS on Xbox 360.
 
 ## Easy Installer
 
-1. [Download the installer](../../releases/latest/download/Halo-360-FPS-Installer.html), or take `Halo-360-FPS-Installer.html` out of this folder. 
+1. [Download the installer](../../releases/latest/download/Halo-360-FPS-Installer.html).
 2. Run the installer on a USB flash drive. Has to be formatted as MBR, FAT32, 8GB minimum free.
 3. Put the USB drive into the Xbox 360 and start Halo from Aurora (or another dashboard). Enjoy!
 

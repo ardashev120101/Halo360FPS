@@ -141,8 +141,7 @@ struct door_chip
 	uint32_t ring, ring_log2;        /* the ring of orders, and the power of two of its length in 8 bytes */
 	uint32_t read_at, read_block;    /* where the chip writes how far it has read, and the power of two of how often, in 8 bytes */
 	uint32_t screen;                 /* a picture of 1280 by 720, 32 bits, in the chip's own tiles: shown at once, stretched to the television by the display */
-	uint32_t width, height;          /* the answer: the size shown. Another one than 1280 by 720: an old television's, which ours cannot draw for yet */
-	uint32_t output_width, output_height;
+	uint32_t output_width, output_height;   /* the answer: what the Xbox sends to its television */
 	uint32_t narrow;                 /* the colours go out as 16 to 235, as video has them, in the place of 0 to 255 (chip.c, the table) */
 };
 

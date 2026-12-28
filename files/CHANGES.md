@@ -6,7 +6,7 @@ folders by what they do. Our changes stand under the same licence.
 
 | What | Where | Licence |
 |---|---|---|
-| xsdk | `libraries/xsdk/`, unchanged | MIT; what it holds of libxenon and Xenia: BSD (`libraries/xsdk/THIRD_PARTY_NOTICES.md`) |
+| xsdk | `libraries/xsdk/`, unchanged; how `xbox360/graphics/television.c` sets the display is from its pull requests 11, 25 and 30, by jessenic | MIT; what it holds of libxenon and Xenia: BSD (`libraries/xsdk/THIRD_PARTY_NOTICES.md`) |
 | libxenon (Free60) | `libraries/libxenon/`, unchanged: seven of its files are in the game, and two parts that come with its compiler | BSD, three clauses (`libraries/libxenon/libxenon/LICENSE`); the letters of its console, which our page of words shows, come from Linux: GNU General Public License |
 | lwIP | `libraries/libxenon/libxenon/drivers/lwip/` | BSD, as its sources say |
 | newlib | the C library, twice: with each of the two compilers | its own, most of it BSD (`licenses/`) |

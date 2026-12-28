@@ -17,8 +17,6 @@ The first time a level is played it is unpacked onto the drive. That takes a min
 
 The Xbox button works as in any other game: it opens the Guide, and Xbox Home leaves the game.
 
-The picture has to be 720p or 1080p. If it is another one, the screen says how to change that.
-
 Halo can also lie on the Xbox's own hard drive: copy the folder `halo` there with Aurora's file manager, and add it to the folders in which Aurora looks for games.
 
 INTERNET GAMES is off until you turn it on. It lists games that people run on their own computers. No file comes to your Xbox from them, but there is no company in between: whoever runs a game that you join sees your internet address, and can end the game for you at any time.

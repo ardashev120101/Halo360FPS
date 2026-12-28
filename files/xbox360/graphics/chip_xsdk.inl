@@ -24,28 +24,11 @@ static void chip_register(uint32_t at, uint32_t value)
 	rput32(value);
 }
 
-/* The display takes ours, 1280 by 720, and stretches it to the television itself; for one that gets its lines in two halves (480i, 1080i) the kit has no way yet, and the kernel names another size. Then the screen says what to do:
-   the game would be black */
-void words_screen_say(unsigned int background, const char *head, const char *words, const char *small);   /* (xbox360/crash/words_screen.h; its way out: xbox360/crash/words.c) */
-void words_screen_look(void);
-int words_way_out(void);
-extern int chip_ours;
+extern int chip_ours;   /* (xbox360/crash/words.c) */
 /* Halo's loading screen while the game starts (xbox360/start/xenon_loading.c), into the buffer that the display shows; the hand-over to the game's first picture is the ring's, xgpu_ring.inl. Weak: a small program has none */
 void xenon_loading_begins(uint32_t *words, int width, int height, int pitch) __attribute__((weak));
-static void television_refused(const struct door_chip *chip)
-{
-	static char small[120];
 
-	snprintf(small, sizeof(small), "The Xbox's picture: %u by %u, ours would be %u by %u.", (unsigned int)chip->output_width, (unsigned int)chip->output_height, (unsigned int)chip->width, (unsigned int)chip->height);
-	words_screen_say(0x30180c00u, "Halo cannot start", "Halo needs a picture of 720p or 1080p.\n\nPress A to leave. Then choose one of the two in the Xbox's own settings: Settings, System, Console Settings, Display.", small);
-	while (!words_way_out())
-	{
-		words_screen_look();
-		xenon_thread_yield(), xenon_thread_nap();
-	}
-	door_leave(1);
-}
-
+/* The display takes our picture, 1280 by 720, and stretches or shrinks it to whatever the Xbox sends to its television (xbox360/graphics/television.c). No size is refused */
 static int chip_start(void)
 {
 	static struct door_chip chip;
@@ -69,11 +52,8 @@ static int chip_start(void)
 	while (!work.done)
 		xenon_thread_yield(), xenon_thread_nap();
 	__sync_synchronize();
-	printf("xgpu: the chip %s: %u by %u for a television of %u by %u\n", work.result < 0 ? "IS REFUSED" : "is ours", (unsigned int)chip.width, (unsigned int)chip.height, (unsigned int)chip.output_width,
-		(unsigned int)chip.output_height);
+	printf("xgpu: the chip %s: 1280 by 720 for a television of %u by %u\n", work.result < 0 ? "IS REFUSED" : "is ours", (unsigned int)chip.output_width, (unsigned int)chip.output_height);
 	chip_ours = work.result >= 0;
-	if (work.result >= 0 && (chip.width != 1280 || chip.height != 720))
-		television_refused(&chip);
 	if (work.result < 0)
 		return 0;
 	/* a picture's end comes back as its number (libxenon's Xe_Init) */

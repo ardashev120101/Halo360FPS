@@ -28,8 +28,9 @@ int main(void)
 	clerk_ends();
 	sound_ends();
 	/* (the chip stays ours: whoever comes next sets it up for himself, as after both of the first plays on 2026-12-25. Given back with our registers in it the kit's own probe froze on the way to Aurora: libraries/xsdk/docs/
-	HARDWARE.md, "The console froze when Aurora came back". The display's own numbers the kit puts back at its end, which comes after this) */
+	HARDWARE.md, "The console froze when Aurora came back". The display's own numbers go back below) */
 	say_ends();
+	television_ends();
 	return 0;
 }
 
