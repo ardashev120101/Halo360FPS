@@ -40,7 +40,11 @@ class DriveFile {
     };
   }
 
-  async move(name) {
+  // (to a name, or to a folder and a name)
+  async move(...to) {
+    const name = to.pop();
+    if (!to.length && this.drive.topOfWindows) throw new DOMException('', 'NotAllowedError');
+    assert.ok(!to.length || to[0] === this.folder, `${name} goes to another folder`);
     const { held } = this.folder;
     held.delete(this.name);
     if (held.delete(`._${this.name}`)) this.folder.add(`._${name}`);
@@ -162,6 +166,17 @@ test('the folder itself may be chosen in the place of its drive', async () => {
   const drive = newDrive('Halo 360 FPS');
   await make('1.0', drive);
   assertHolds(drive, wanted('1.0', ''));
+});
+
+// Before a rename Chrome looks for the permission to write under the new name, in
+// the folders above it, and leaves out the top of a drive (E:\ on Windows), which
+// is what a player chooses. With the folder given too it goes by that folder's own
+// permission. (Chromium 159: GetRenamePermission and AncestorHasActivePermission)
+test('a drive of Windows, chosen at its top, takes the files', async () => {
+  const drive = newDrive('\\');
+  drive.topOfWindows = true;
+  assert.deepStrictEqual(await make('1.0', drive), { written: 6, kept: 0 });
+  assertHolds(drive, wanted('1.0'));
 });
 
 test('what macOS and a closed browser leave beside our files goes again, and only that', async () => {
