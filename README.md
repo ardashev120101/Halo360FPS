@@ -33,18 +33,35 @@ Halo: Combat Evolved running at 60 FPS on Xbox 360.
   * Adjusting controller sensitivity in-game
 
 
+## How it runs at 60 FPS
+
+### CPU
+
+Six threads on three cores share the work. Thread 0 cuts it into small blocks, and whichever thread is free takes the next one.
+
+<picture><img src="files/images/technical/scheduler_and_thread_loops.png" alt="The scheduler: thread 0 cuts the work into blocks in four stages (think, move, camera and walls, draw), and six threads on three cores each take the next ready block"></picture>
+
+One frame, recorded on an Xbox 360:
+
+<picture><img src="files/images/technical/cpu-scheduler-tick-diagram.png" alt="Timeline of one frame on six threads, 15.8 ms: characters think, objects and effects move, then the drawing is prepared and recorded"></picture>
+
+### GPU
+
+What isn’t shown isn't drawn:
+
+<picture><img src="files/images/technical/gpu-drawing-less.png" alt="Not drawn: the sky behind a cliff, a character's legs behind a crate, and everything a moving light doesn't reach"></picture>
+
+Textures, shaders and vertices are prepared while a level loads:
+
+<picture><img src="files/images/technical/gpu-translating-ahead.png" alt="Before, textures, shaders and vertices held up frames during play; after, they are made ready while loading"></picture>
+
+
 ## On the Shoulders of Giants...
 
 - [OpenCE](https://github.com/OpenCommunityEdition/OpenCE), the Halo: Combat Evolved decompilation's port to PCs, phones and browsers. `files/game/` is that project, changed for this console.
 - [Free60](https://github.com/Free60Project) and [libxenon](https://github.com/Free60Project/libxenon): this port was made on libxenon, and its drawing file is still in it. Without them nothing of this would run on an Xbox 360.
 - [xsdk](https://github.com/xenosworks/xsdk): the game calls the Xbox's own system through it.
-- What else is in it, with its licence: [files/CHANGES.md](files/CHANGES.md).
-
-## Like the game?
-
-[<img src="files/README/subscribe.png" height="42" alt="Subscribe">](https://www.youtube.com/@RuslanVideoFilms?sub_confirmation=1) &nbsp; [<img src="files/README/contribute.png" height="42" alt="Contribute">](https://venmo.com/u/RuslanVideoFilms)
-
-Subscribe on YouTube, contribute to cover cloud AI and electricity costs of running multiple Xbox 360s to develop and test, or leave a Super Thanks on [any of my videos](https://www.youtube.com/@RuslanVideoFilms/videos).
+- What else is in it, with its license: [files/CHANGES.md](files/CHANGES.md).
 
 
 ## To Do(s)
@@ -62,13 +79,17 @@ Time-permitting, nice-to-haves:
 * Reusable prompts to do this to other games ( there may be subsequent versions coming soon ;) of other games )
 * Documentation
 
+## Like the game?
 
+[<img src="files/README/subscribe.png" height="42" alt="Subscribe">](https://www.youtube.com/@RuslanVideoFilms?sub_confirmation=1) &nbsp; [<img src="files/README/contribute.png" height="42" alt="Contribute">](https://venmo.com/u/RuslanVideoFilms)
+
+Subscribe on YouTube, contribute to cover cloud AI and electricity costs of running multiple Xbox 360s to develop and test, or leave a Super Thanks on [any of my videos](https://www.youtube.com/@RuslanVideoFilms/videos).
 
 ## Microsoft's notice
 
 Halo: Combat Evolved © Microsoft Corporation. Halo 360 FPS was created under Microsoft's "Game Content Usage Rules" using assets from Halo: Combat Evolved, and it is not endorsed by or affiliated with Microsoft.
 The rules: https://www.xbox.com/en-US/developers/rules
 
-## Licence
+## License
 
 GNU Affero General Public License, version 3 ([LICENSE](LICENSE)), as OpenCE's. Parts of other projects keep their own ([files/CHANGES.md](files/CHANGES.md)). The sources, and how the game is built from them: [files/](files/README.md).
