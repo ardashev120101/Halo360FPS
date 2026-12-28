@@ -78,6 +78,14 @@ Time-permitting, nice-to-haves:
 * Remove halo-specific references everywhere, make re-usable
 * Reusable prompts to do this to other games ( there may be subsequent versions coming soon ;) of other games )
 * Documentation
+* Make 5.1 fast, added as toggle
+* Test all interlaced resolutions (need to buy a capture card and test everything) incl. aspect ratios
+* Online co-op from OpenCE, better OpenCE layout of multiplayer options
+* Downloading and using custom resources on xbox 360
+  * Where from, how, making it easy, how do people currently do it
+* Explore clever methods of applying OpenCE patches
+  * Idea: Once I review OpenCE updates and merge them into base game, game can see online updates and apply them to its build automatically behind a toggle (automatic updates) - pull builds from GitHub? Server? ($?)
+* Mod support (hidden behind toggle in settings to keep menu clutter free unless folks want it)
 
 ## Like the game?
 
