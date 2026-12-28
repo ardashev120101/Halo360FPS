@@ -13,7 +13,7 @@ Halo: Combat Evolved running at 60 FPS on Xbox 360.
 3. Put the USB drive into the Xbox 360 and start Halo from Aurora (or another dashboard). Enjoy!
 
 <details>
-<summary>Click the picture to see it bigger<br><picture><img src="files/images/installer.png" alt="The installer's six screens: start, is your Xbox unlocked, unlock your Xbox first, choose your Halo disc image, writing to the USB drive, start it in Aurora"></picture></summary>
+<summary>Expand/collapse<br><picture><img src="files/images/installer.png" alt="The installer's six screens: start, is your Xbox unlocked, unlock your Xbox first, choose your Halo disc image, writing to the USB drive, start it in Aurora"></picture></summary>
 <picture><img src="files/images/installer-large.png" alt="The same six screens, larger"></picture>
 </details>
 
