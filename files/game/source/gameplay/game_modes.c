@@ -16,8 +16,9 @@ machine (network_game_manager.h) and the game plays by
   the zombies win when no human is left, the humans when the time runs out.
 - Gun Game (gun_game.c): free for all. Each kill gives the killer the next
   weapon of a list; a kill with the last wins.
-- Hardcore: no motion sensor, no aim assist, and a kill restores the
-  killer's health and shields.
+- Hardcore: no aim assist, no motion sensor (Halo 360 FPS: unless a player
+  asked for one, game_modes_options_follow), and a kill restores the killer's
+  health and shields.
 
 The built-in gametypes (game_modes_gametype) are written with the Xbox's
 default ones, after them, and the Select Gametype screen lists them in a bank
@@ -31,6 +32,7 @@ of their own (menu_functions.c's OPENCE).
 #include "game/players.h"
 #include "networking/network_game_globals.h"
 #include "objects/objects.h"
+#include "text/unicode.h"
 #include "units/units.h"
 #include "game_modes.h"
 #include "gun_game.h"
@@ -43,7 +45,6 @@ game_engine_weapons and game_engine_vehicles) */
 enum
 {
 	GOAL_RADAR_NAV_POINT = 1,
-	WEAPON_SET_NO_GRENADES = 10,
 	VEHICLE_SET_NONE = 1
 };
 
@@ -82,7 +83,7 @@ static struct
 	(lines of 18 characters at most, six lines at most: a longer line runs
 	past the card's edge) */
 	wchar_t const *description;
-} const game_modes_gametypes[NUMBER_OF_GAMETYPES] =
+} const game_modes_gametypes[] =
 {
 	{ "swat", L"SWAT", L"SWAT",
 		L"No shields. A shot\r\nto the head kills.\r\nStart with Pistol\r\nand AR, without\r\ngrenades or motion\r\nsensor." },
@@ -99,6 +100,10 @@ static struct
 	{ "hardcore_king", L"Hardcore King", L"HC King",
 		L"Team King with\r\nno motion sensor,\r\nno aim assist. A\r\nkill restores your\r\nhealth, shields.\r\nFriendly fire on." },
 };
+
+/* (a gametype without its row here does not compile) */
+typedef char verify_game_modes_gametypes_count[
+	NUMBEROF(game_modes_gametypes) == NUMBER_OF_GAMETYPES ? 1 : -1];
 
 /* the kill being recorded is a melee's (game_modes_kill_by_melee) */
 static boolean game_modes_melee_kill;
@@ -242,6 +247,7 @@ void game_modes_options_default(
 	options->infection_zombie_shields = TRUE;
 	options->gun_game_order = _gun_game_order_strongest_first;
 	options->gun_game_melee_demotes = TRUE;
+	options->hardcore_motion_sensor = FALSE;
 	csmemset(options->reserved, 0, sizeof(options->reserved));
 }
 
@@ -276,7 +282,40 @@ void game_modes_options_sanitize(
 		options->gun_game_order = _gun_game_order_strongest_first;
 	options->gun_game_melee_demotes = options->gun_game_melee_demotes != FALSE;
 	options->force_team_spawns = options->force_team_spawns != FALSE;
+	options->hardcore_motion_sensor = options->hardcore_motion_sensor != FALSE;
 	csmemset(options->reserved, 0, sizeof(options->reserved));
+}
+
+void game_modes_options_follow(
+	struct game_variant *variant,
+	struct game_variant_options *options)
+{
+	boolean own_weapons = variant->universal_variant.weapon_set == WEAPON_SET_NO_GRENADES;
+
+	switch (game_modes_variant_mode(variant, options))
+	{
+	case _game_mode_none:
+		/* (another game now: none of the mode's rules stays, such as
+		Infection's time limit, which no row shows) */
+		if (options->mode != _game_mode_none)
+			game_variant_options_default(variant, options);
+		break;
+	case _game_mode_swat:
+		options->loadout = own_weapons ? _loadout_custom : _loadout_category;
+		options->no_map_weapons = own_weapons;
+		break;
+	case _game_mode_infection:
+		/* (INSTANT is three seconds, as in every other gametype) */
+		options->infection_respawn_time =
+			(byte)MAX(variant->universal_variant.respawn_time / TICKS_PER_SECOND, 3);
+		break;
+	case _game_mode_gun_game:
+		/* (another weapon set would change the weapons that it hands out) */
+		variant->universal_variant.weapon_set = WEAPON_SET_NO_GRENADES;
+		break;
+	}
+	/* (the rows decide about the motion sensor, as in every other gametype) */
+	options->hardcore_motion_sensor = options->hardcore;
 }
 
 short game_modes_variant_mode(
@@ -457,7 +496,7 @@ boolean game_modes_headshot_kills(
 boolean game_modes_motion_sensor_hidden(
 	void)
 {
-	return game_modes_hardcore();
+	return game_modes_hardcore() && !game_variant_options_get()->hardcore_motion_sensor;
 }
 
 boolean game_modes_aim_assist_off(

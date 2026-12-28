@@ -34,15 +34,27 @@ boolean game_modes_gametype_by_name(char const *name, struct game_variant *varia
 
 /* ---- a gametype's options */
 
+/* universal_variant.weapon_set's value for no grenades (game_engine.c's enum).
+SWAT and Gun Game have it: their weapons are their own */
+enum { WEAPON_SET_NO_GRENADES = 10 };
+
 /* OpenCE's options at their defaults, with no mode (a gametype's that has
 none of its own: game_variant_options_default, and one saved before them) */
 void game_modes_options_default(struct game_variant_options *options);
 /* each of OpenCE's options in range (a file's or another machine's), its
 mode's own set to their defaults where none were given */
 void game_modes_options_sanitize(struct game_variant_options *options);
+/* Halo 360 FPS: a gametype's options set to what its rows say, when the Xbox's
+EDIT GAMETYPES saves it. Its pages change the variant alone, but SWAT, Infection
+and Hardcore play by their options. A gametype of a mode that was made another
+game loses the mode, and in the variant Gun Game gets its own weapon set back.
+Not a part of game_variant_options_follow, which runs at loading, too, and for
+the PC's menus: a gametype of an older build plays as it did until it is edited,
+and the PC's menus set the options themselves */
+void game_modes_options_follow(struct game_variant *variant, struct game_variant_options *options);
 /* the mode a gametype plays: its options' if its game engine and teams
-allow it (SWAT and Infection on teams, Gun Game free for all, all of them
-Slayer), else none */
+allow it (Infection on teams, Gun Game free for all, SWAT either way, all of
+them Slayer), else none */
 short game_modes_variant_mode(struct game_variant const *variant, struct game_variant_options const *options);
 /* the name the menus show for its kind of game ("INFECTION", "HARDCORE
 CTF"), NULL for a game engine's own ("SLAYER") */
@@ -83,7 +95,8 @@ boolean game_modes_killed_by_melee(void);
 /* a shot's hit on a player's head (a bullet's, a plasma bolt's, a needle's,
 not a melee's or an explosion's) kills at once (SWAT) */
 boolean game_modes_headshot_kills(long object_index, boolean shot);
-/* the motion sensor is not drawn (Hardcore) */
+/* the motion sensor is not drawn (Hardcore, unless its rows decide about it:
+hardcore_motion_sensor) */
 boolean game_modes_motion_sensor_hidden(void);
 /* no aim assist: neither autoaim nor magnetism (Hardcore) */
 boolean game_modes_aim_assist_off(void);

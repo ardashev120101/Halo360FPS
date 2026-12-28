@@ -269,8 +269,8 @@ struct game_variant_options
 	a loadout of none, melee only */
 	boolean no_map_weapons;
 	/* port: OpenCE's gametypes (game_modes.c): the mode (_game_mode_*), and
-	Hardcore's rules (no motion sensor, no aim assist, a kill restores the
-	killer's health and shields) */
+	Hardcore's rules (no aim assist, no motion sensor unless asked for, a kill
+	restores the killer's health and shields) */
 	byte mode;
 	boolean hardcore;
 	/* Infection: the zombies chosen at the start, their speed and their
@@ -291,7 +291,12 @@ struct game_variant_options
 	of their own team (game_engine_get_starting_location_rating). Taken from
 	reserved, which older builds zero and ignore: the host alone picks spawns */
 	boolean force_team_spawns;
-	byte reserved[5];
+	byte reserved[4];
+	/* Halo 360 FPS: in Hardcore the Xbox's INDICATOR OPTIONS decide whether there
+	is a motion sensor (game_modes_options_follow). FALSE: there is none, as in
+	builds that do not know this byte. It was reserved, too, but the last, since
+	OpenCE takes the first for its new options */
+	boolean hardcore_motion_sensor;
 };
 
 typedef char verify_game_variant_options_size[sizeof(struct game_variant_options) == 0x2C ? 1 : -1];

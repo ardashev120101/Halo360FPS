@@ -693,6 +693,7 @@ struct widget_instance;
 #include "render/render.h" /* port (Halo 360 FPS draw-reads): render_frame_index_get */
 #include "drawing/draw_reads.h" /* port: game/source/drawing/draw_reads.c (Halo 360 FPS: the drawing only draws) */
 #include "drawing/screen_notes.h" /* Halo 360 FPS: game/source/drawing/screen_notes.c */
+#include "menus/menu_type_rows.h" /* Halo 360 FPS: game/source/menus/menu_type_rows.c */
 #include "menus/options_menu.h" /* Halo 360 FPS: game/source/menus/options_menu.c */
 #include "menus/hint_button.h" /* Halo 360 FPS: game/source/menus/hint_button.c */
 /* port: game/source/menus/menu_functions.c: a text's colour in place of its
@@ -3861,7 +3862,8 @@ static boolean ui_widget_load_children_recursive(
 		widget_globals.dont_load_children_recursive = TRUE;
 		for (string_index = 0;
 			string_index < string_list->strings.count +
-				spinner_string_list_extra_count(definition->text_label_string_list.index);
+				spinner_string_list_extra_count(definition->text_label_string_list.index) +
+				menu_type_row_extra_count(widget);
 			string_index++)
 		{
 			struct widget_instance *child = ui_widget_load_by_name_or_tag(
@@ -5677,6 +5679,7 @@ static void widget_instance_render_text_box(
 	{
 		short string_list_index;
 		wchar_t *string;
+		wchar_t const *type_text;
 		unsigned long length;
 
 		if (widget->parameters.text_box.string_list_index == NONE)
@@ -5692,6 +5695,10 @@ static void widget_instance_render_text_box(
 		{
 			string = (wchar_t *)kills_to_win_extra_descriptions[string_list_index - SPINNER_EXTRA_DESCRIPTION_BASE];
 		}
+		/* Halo 360 FPS: or of a row of SWAT's, Infection's or Gun Game's */
+		type_text = menu_type_row_text(string_list_index);
+		if (type_text)
+			string = (wchar_t *)type_text;
 		length = ustrlen(string);
 		widget->parameters.text_box.text = pool_resize_pointer(
 			widget_memory_pool,
@@ -5870,6 +5877,8 @@ static void widget_instance_render_spinner_list(
 	short last_list_tab_direction;
 	struct bitmap_data *bitmap;
 	rectangle2d bounds;
+	/* Halo 360 FPS: a row that cannot be turned has no arrows (menu_type_rows.c) */
+	boolean fixed = menu_type_row_fixed(widget);
 
 	if (!widget->visible)
 		return;
@@ -5895,7 +5904,7 @@ static void widget_instance_render_spinner_list(
 		definition->list_header_bitmap.index,
 		0,
 		header_frame_index);
-	if (bitmap)
+	if (bitmap && !fixed)
 	{
 		struct rasterizer_dynamic_screen_geometry_parameters parameters;
 		long alpha = fast_ftol(alpha_modifier * 255.0f);
@@ -5926,7 +5935,7 @@ static void widget_instance_render_spinner_list(
 		definition->list_footer_bitmap.index,
 		0,
 		footer_frame_index);
-	if (bitmap)
+	if (bitmap && !fixed)
 	{
 		struct rasterizer_dynamic_screen_geometry_parameters parameters;
 		long alpha = fast_ftol(alpha_modifier * 255.0f);
@@ -5953,7 +5962,9 @@ static void widget_instance_render_spinner_list(
 		if (definition->text_label_string_list.index != NONE)
 		{
 			short string_index = widget->parameters.list.selected_index;
-			wchar_t *string = spinner_string_list_get_string(
+			/* Halo 360 FPS: SWAT's, Infection's or Gun Game's own word */
+			wchar_t const *type_word = menu_type_row_word(widget);
+			wchar_t *string = type_word ? (wchar_t *)type_word : spinner_string_list_get_string(
 				definition->text_label_string_list.index,
 				string_index);
 			unsigned long length = ustrlen(string);
@@ -8030,7 +8041,7 @@ short ui_widget_spinner_own_item_count(
 {
 	struct ui_widget_definition *definition = ui_widget_definition_get(spinner->definition_tag_index);
 
-	return (short)(spinner->parameters.list.number_of_items -
+	return (short)(spinner->parameters.list.number_of_items - menu_type_row_extra_count(spinner) -
 		spinner_string_list_extra_count(definition->text_label_string_list.index));
 }
 
@@ -8041,7 +8052,11 @@ short ui_widget_spinner_extra_description(
 	short item_index)
 {
 	short own = ui_widget_spinner_own_item_count(spinner);
+	/* Halo 360 FPS: or of a row of SWAT's, Infection's or Gun Game's */
+	short type_text = menu_type_row_text_index(spinner);
 
+	if (type_text != NONE)
+		return type_text;
 	if (item_index < own)
 		return NONE;
 	return (short)(SPINNER_EXTRA_DESCRIPTION_BASE + item_index - own);
@@ -8637,6 +8652,10 @@ static void widget_instance_process_one_event_recursive(
 					}
 				}
 			}
+			/* Halo 360 FPS: left and right do nothing in a row that cannot be
+			turned (menu_type_rows.c) */
+			if (menu_type_row_fixed(widget))
+				event_handled = TRUE;
 			if (TEST_FLAG(definition->flags, _widget_dpad_leftright_tabs_thru_list_items_bit) &&
 				(widget->type == _ui_widget_type_spinner_list ||
 					widget->type == _ui_widget_type_column_list) &&

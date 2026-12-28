@@ -5584,7 +5584,7 @@ boolean game_engine_hud_draw_motion_sensor(
 			default_draw_motion_sensor = FALSE;
 
 		draw_motion_sensor |= default_draw_motion_sensor;
-		/* port: Hardcore has none (game/source/gameplay/game_modes.c) */
+		/* port: Hardcore may have none (game/source/gameplay/game_modes.c) */
 		if (game_modes_motion_sensor_hidden())
 			draw_motion_sensor = FALSE;
 	}

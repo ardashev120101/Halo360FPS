@@ -926,11 +926,13 @@ symbols in this file:
 #include "online/network_coop.h" /* port: game/source/online/network_coop.c */
 #include "saved games/game_state.h"
 #include "saved games/player_profile.h"
+#include "saved games/playlist_profile.h" /* port: playlist_profile_get_options */
 #include "interface/ui_widget_definitions.h"
 #include "other_maps/custom_edition_maps.h" /* port: game/source/other_maps/custom_edition_maps.c */
 #include "saved games/saved_game_files.h"
 #include "text/unicode.h"
 #include "halo_menus.h" /* port: PC_MENU_FUNCTION_BASE */
+#include "gameplay/game_modes.h" /* port: game/source/gameplay/game_modes.c */
 #include "online/internet_games_menu.h"
 #include "bots/local_game_menu.h" /* Halo 360 FPS: game/source/bots/local_game_menu.c */
 #include "menus/options_menu.h" /* Halo 360 FPS: game/source/menus/options_menu.c */
@@ -3325,6 +3327,10 @@ static boolean playlist_profile_save_changes(
 		}
 		else
 		{
+			/* Halo 360 FPS: what the rows say counts in SWAT, Infection and
+			Hardcore, too */
+			game_modes_options_follow(player_ui_get_edit_playlist_profile(),
+				player_ui_get_edit_playlist_options());
 			result = player_ui_save_profile();
 			if (!result)
 			{
