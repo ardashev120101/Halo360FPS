@@ -3,7 +3,7 @@
 set -euo pipefail
 O=${1:?the folder} TO=${2:?the program}; T=/opt/xsdk-gcc/bin/powerpc-xsdk-elf- KIT=libraries/xsdk TITLE="Halo 360 FPS" NUMBER=0x48414C46
 # what lies behind the doors, and so is compiled here: it speaks with the Xbox's own system by that system's rules
-BEHIND="start/begin graphics/chip drives/clerk crash/fault system/ground guide/guide network/net controllers/pads system/say sound/sound system/align"
+BEHIND="start/begin graphics/chip drives/clerk crash/fault system/ground guide/guide network/net controllers/pads system/say sound/sound system/align system/steps_room"
 # (names that the link itself gives: the script below, and the heap that places.h says)
 grep -vxE 'door_.*|xenon_tls_begin|xenon_tls_end|ours_init_begin|ours_init_end|heap_begin' "$O/open.txt" > "$O/missing.txt" || true
 HEAP=$(sed -n 's/^#define XENON_HEAP_FIRST \(0x[0-9A-Fa-f]*\)UL.*/\1/p' xbox360/places.h); [ -n "$HEAP" ] || { echo "xbox360/places.h does not say where the heap begins"; exit 1; }
@@ -31,5 +31,7 @@ ${T}gcc -mcpu=cell -Wa,-mregnames -c "$O/doors.S" -o "$O/doors.o" & for j in $(j
 # (its name and its picture in Aurora and the dashboard)
 python3 -B scripts/xbox360/title.py database "$TITLE" scripts/xbox360/icon.png "$O/title.c"; ${T}gcc -mcpu=cell -O2 -c "$O/title.c" -o "$O/behind_title.o"
 ${T}gcc -static -nostdlib -T "$O/link.ld" -Wl,--defsym=heap_begin="$HEAP" -Wl,-Map,"$O/whole.map" "$O"/behind_*.o "$O"/imports/*.o "$O/doors.o" "$O/ours_own.o" -Wl,--start-group -lstdc++ "$KIT/build/libxsdk.a" -lc -lm -lgcc -Wl,--end-group -o "$O/whole"
+# (every atomic step by the rule that keeps clear of a fault in the processor: the compilers do not know it. Before the names are read: it adds none)
+python3 -B scripts/xbox360/atomic_steps.py "$O/whole" steps_room --foreign all
 ${T}size "$O/whole" | tail -1; ${T}nm -n "$O/whole" > "$O/default.symbols"
 python3 -B scripts/xbox360/title.py pack "$KIT/tools" $NUMBER "$TITLE" "$O/default.symbols" "$O/whole" "$TO"
