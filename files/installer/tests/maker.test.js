@@ -108,7 +108,7 @@ const maps = { 'ui.map': map(5000), 'a10.map': map(2 * PIECE + 5), 'bloodgulch.m
 const blobs = Object.entries(maps).map(([name, blob]) => ({ name, blob }));
 const image = discImage(blobs, executable(tga));
 
-function program(version, files = { 'halo_shaders.bin': Buffer.from('shaders ' + version), 'default.xex': Buffer.from('XEX2 ' + version) }) {
+function program(version, files = { 'halo_shaders.bin': Buffer.from('shaders ' + version), nxeart: Buffer.from('LIVE ' + version), 'default.xex': Buffer.from('XEX2 ' + version) }) {
   return Object.entries(files).map(([name, bytes]) => ({ name, size: bytes.length, packed: zlib.gzipSync(bytes).toString('base64'), sha256: crypto.createHash('sha256').update(bytes).digest('hex') }));
 }
 
@@ -116,6 +116,7 @@ const wanted = (version, folder = 'Halo 360 FPS/') => ({
   ...Object.fromEntries(Object.entries(maps).map(([name, bytes]) => [`${folder}maps/${name}`, bytes])),
   [`${folder}maps/loading.tga`]: tga,
   [`${folder}halo_shaders.bin`]: Buffer.from('shaders ' + version),
+  [`${folder}nxeart`]: Buffer.from('LIVE ' + version),
   [`${folder}default.xex`]: Buffer.from('XEX2 ' + version),
 });
 
@@ -138,9 +139,9 @@ const stopAt = (when) => ({ doing, file }) => {
 test('the folder that Aurora starts is made, the program last', async () => {
   const drive = newDrive();
   const seen = [];
-  assert.deepStrictEqual(await make('1.0', drive, (progress) => seen.push(progress)), { written: 6, kept: 0 });
+  assert.deepStrictEqual(await make('1.0', drive, (progress) => seen.push(progress)), { written: 7, kept: 0 });
   assertHolds(drive, wanted('1.0'));
-  assert.deepStrictEqual(drive.named.slice(-2), ['halo_shaders.bin', 'default.xex']);
+  assert.deepStrictEqual(drive.named.slice(-3), ['halo_shaders.bin', 'nxeart', 'default.xex']);
   assert.ok(seen.every(({ done }, i) => i === 0 || done >= seen[i - 1].done), 'the progress goes back');
   assert.strictEqual(seen.at(-1).done, seen.at(-1).total);
 });
@@ -150,15 +151,15 @@ test('a second run writes only what is new or damaged, and leaves the saves alon
   await make('1.0', drive);
   (await (await halosFolder(drive)).getDirectoryHandle('saves', { create: true })).add('player', Buffer.from('my save'));
   drive.named.length = 0;
-  assert.deepStrictEqual(await make('1.0', drive), { written: 0, kept: 6 });
+  assert.deepStrictEqual(await make('1.0', drive), { written: 0, kept: 7 });
   assert.deepStrictEqual(drive.named, []);
 
   const a10 = await (await mapsFolder(drive)).getFileHandle('a10.map');
   a10.bytes = Buffer.from(a10.bytes);
   a10.bytes[2 * PIECE + 1] ^= 1;
   (await (await mapsFolder(drive)).getFileHandle('bloodgulch.map')).unreadable = true;
-  assert.deepStrictEqual(await make('1.1', drive), { written: 4, kept: 2 });
-  assert.deepStrictEqual(drive.named, ['a10.map', 'bloodgulch.map', 'halo_shaders.bin', 'default.xex']);
+  assert.deepStrictEqual(await make('1.1', drive), { written: 5, kept: 2 });
+  assert.deepStrictEqual(drive.named, ['a10.map', 'bloodgulch.map', 'halo_shaders.bin', 'nxeart', 'default.xex']);
   assertHolds(drive, { ...wanted('1.1'), 'Halo 360 FPS/saves/player': Buffer.from('my save') });
 });
 
@@ -175,7 +176,7 @@ test('the folder itself may be chosen in the place of its drive', async () => {
 test('a drive of Windows, chosen at its top, takes the files', async () => {
   const drive = newDrive('\\');
   drive.topOfWindows = true;
-  assert.deepStrictEqual(await make('1.0', drive), { written: 6, kept: 0 });
+  assert.deepStrictEqual(await make('1.0', drive), { written: 7, kept: 0 });
   assertHolds(drive, wanted('1.0'));
 });
 
@@ -200,12 +201,12 @@ test('a drive that fails leaves what is whole and nothing else, and the next run
   const left = Object.keys(drive.root.all());
   assert.ok(left.length && left.every((name) => /^Halo 360 FPS\/maps\/(ui\.map|a10\.map|loading\.tga)$/.test(name)), left.join());
   drive.beforeWrite = silent;
-  assert.deepStrictEqual(await make('1.0', drive), { written: 6 - left.length, kept: left.length });
+  assert.deepStrictEqual(await make('1.0', drive), { written: 7 - left.length, kept: left.length });
   assertHolds(drive, wanted('1.0'));
 });
 
 test('a stop, at any moment of an update, leaves the older version whole', async () => {
-  for (const when of ['Checking ui.map', 'Writing halo_shaders.bin', 'Checking halo_shaders.bin', 'Writing default.xex', 'Checking default.xex']) {
+  for (const when of ['Checking ui.map', 'Writing halo_shaders.bin', 'Checking halo_shaders.bin', 'Writing nxeart', 'Checking nxeart', 'Writing default.xex', 'Checking default.xex']) {
     const drive = newDrive();
     await make('1.0', drive);
     await assert.rejects(make('1.1', drive, stopAt(when)), /stopped/);
@@ -223,8 +224,8 @@ test('a file that the drive keeps wrongly is told', async () => {
 });
 
 test('an installer that is damaged says so', async () => {
-  const [shaders, xex] = program('1.0');
-  const [, another] = program('1.1');
+  const [shaders, , xex] = program('1.0');
+  const [, , another] = program('1.1');
   assert.strictEqual((await maker.ourFiles([shaders, xex])).length, 2);
   for (const packed of [another.packed, xex.packed.slice(0, 20), xex.packed.replace(/^..../, '!!!!'), '']) {
     await assert.rejects(maker.ourFiles([shaders, { ...xex, packed }]), { message: 'This installer is damaged. Download it again.' });
@@ -243,6 +244,6 @@ test('another game\'s disc, one that is cut short and one that is gone are told'
 test('a whole disc\'s image, and a European one with a folder for each language', async () => {
   for (const options of [{ partition: 0x18300000 }, { folder: 'maps_en' }]) {
     const files = await maker.everything(discImage(blobs, executable(tga), options), program('1.0'));
-    assert.strictEqual(files.length, 6);
+    assert.strictEqual(files.length, 7);
   }
 });

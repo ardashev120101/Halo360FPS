@@ -5,9 +5,10 @@ One file, `Halo-360-FPS-Installer.html`, for Mac, Windows and Linux. The player 
     Halo 360 FPS/
       default.xex         our program, for the Xbox's own system
       halo_shaders.bin    its shaders
+      nxeart              its pictures in Aurora: cover, background, banner and two screenshots
       maps/               the disc's 24 maps, byte for byte, and loading.tga
 
-Nothing is compiled or converted. The only thing made is `loading.tga`, the loading screen's picture, which is inside the disc's `default.xbe`. It all happens in the browser. The file holds everything it needs, our program too (15 MB, packed), so it works without the internet. It can load nothing and send nothing: its first
+Nothing is compiled or converted. The only thing made is `loading.tga`, the loading screen's picture, which is inside the disc's `default.xbe`. It all happens in the browser. The file holds everything it needs, our program too (17 MB, packed), so it works without the internet. It can load nothing and send nothing: its first
 lines tell the browser so (Content-Security-Policy).
 
 It needs Chrome or Edge: only they let a page write to a drive. In another browser the page says so; the player then opens the file with one of these two.
@@ -59,7 +60,8 @@ Each file is read back after it was written, but the computer may answer that ou
 
 - The first time a level is played, Halo unpacks it, which takes about a minute, longer on a slow drive.
 - To bring a drive up to date, the player opens it with a newer installer; to repair it, with the same one. Only what is new or damaged is written, and saved games stay.
-- On the Xbox's own disk only `default.xex` and `halo_shaders.bin` are pasted over the old ones. Pasting the whole folder can replace the saved games there with the drive's.
+- Aurora takes the pictures out of `nxeart` only when it finds a game for the first time. Whoever has Halo in the list without them takes its folder out of Aurora's settings and adds it again; the saved games lie in the folder itself and stay.
+- On the Xbox's own disk only `default.xex`, `halo_shaders.bin` and `nxeart` are pasted over the old ones. Pasting the whole folder can replace the saved games there with the drive's.
 
 ## Asking for something
 

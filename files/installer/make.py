@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make.py <a release's folder> <the address of its sources> <new file>: the installer of Halo 360 FPS, one HTML file that a player downloads and opens with a double-click on a Mac, on Windows or on Linux.
 
-<a release's folder> is an unpacked download, "Halo 360 FPS <version>": the program for Aurora and its shaders come out of "on the USB drive/halo", the licences out of "licenses". The address is where that version's
+<a release's folder> is an unpacked download, "Halo 360 FPS <version>": the program for Aurora, its shaders and its pictures there come out of "on the USB drive/halo", the licences out of "licenses". The address is where that version's
 sources are, which its licence (AGPL) asks for; the page links to it.
 Into the file go this folder's page, style, scripts and pictures, the letters, the program, packed, and the licences. It holds nothing of the game's own. A page opened from the disk may load nothing, and this one may not
 send anything either: its first lines tell the browser so (Content-Security-Policy), and name the one script and the one style that may run by their sums."""
@@ -15,8 +15,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE.parent / "game/assets/fonts"
-# (in the order in which they are written to a drive: Aurora lists the folder as soon as it has the program)
-PROGRAM = ["halo_shaders.bin", "default.xex"]
+# (in the order in which they are written to a drive: Aurora lists the folder as soon as it has the program, and takes the pictures out of nxeart only then)
+PROGRAM = ["halo_shaders.bin", "nxeart", "default.xex"]
+# what stands in each of them, at its beginning and further on
+MARKS = {"default.xex": (b"XEX2", b"Halo 360 FPS"), "nxeart": (b"LIVE", b"nxecover.jpg")}
 KINDS = {".svg": "image/svg+xml", ".webp": "image/webp", ".ttf": "font/ttf"}
 
 
@@ -72,7 +74,8 @@ def as_text(script):
 def packed(release, name):
     there = release / "on the USB drive/halo" / name
     data = there.read_bytes() if there.is_file() else b""
-    if not data or name == "default.xex" and (data[:4] != b"XEX2" or b"Halo 360 FPS" not in data):
+    begins, holds = MARKS.get(name, (b"", b""))
+    if not data or not data.startswith(begins) or holds not in data:
         sys.exit(f"{there} is not there, or not the one of the public version")
     text = base64.b64encode(gzip.compress(data, 9, mtime=0)).decode()
     return f'<script type="text/plain" class="program" data-name="{name}" data-size="{len(data)}" data-sha256="{hashlib.sha256(data).hexdigest()}">{text}</script>'

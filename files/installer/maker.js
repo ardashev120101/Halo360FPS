@@ -6,12 +6,13 @@ our program it makes the folder that Aurora starts, on the player's drive:
 
     Halo 360 FPS/  default.xex        our program
                    halo_shaders.bin   its shaders
+                   nxeart             its pictures in Aurora
                    maps/              the disc's maps, byte for byte, and
                                       loading.tga, the loading screen's
                                       picture out of the disc's default.xbe
 
 OpenCE's reader (installer/xiso-worker.js) reads the image and checks
-each map as the game does; make.py puts it in front of this file. Our two
+each map as the game does; make.py puts it in front of this file. Our three
 files come with the page's message, packed (gzip, as base64) and with their
 sums.
 
@@ -21,7 +22,7 @@ sums.
 - Any other is written beside its place ("a10.map.part"), read back, compared,
   and only then given its name. So a run that is broken off never leaves half
   a file under a name that the game reads.
-- Our two files, which belong together, get their names last and at once.
+- Our three files, which belong together, get their names last and at once.
   Aurora lists a folder by its default.xex: a new folder that is not complete
   is not among the games, and an older version stays whole until the new one
   is.

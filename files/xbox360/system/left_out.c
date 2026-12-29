@@ -5,6 +5,8 @@ Halo 360 FPS: what the game on a PC has and the console has not (the dedicated
 server, the updater, voice chat, Steam): a function that does nothing for every
 name that the rest of the game still calls, and says so the first time. Linked
 weak, so a function that the console got since then takes its place. Written out of the objects of a build for a PC (2026-12-07).
+Three have a type of their own, for their answer is a fraction or 64 bits long:
+a long comes back in another register, and the game would take what lay there.
 */
 #include <stdio.h>
 
@@ -117,7 +119,7 @@ long posix_server_cpu_milliseconds(void) { static char said; return left_out("po
 long posix_server_private_file(void) { static char said; return left_out("posix_server_private_file", "posix_server.c", &said); }
 long posix_server_quit_deadline(void) { static char said; return left_out("posix_server_quit_deadline", "posix_server.c", &said); }
 long posix_server_resident_bytes(void) { static char said; return left_out("posix_server_resident_bytes", "posix_server.c", &said); }
-long posix_server_unix_milliseconds(void) { static char said; return left_out("posix_server_unix_milliseconds", "posix_server.c", &said); }
+long long posix_server_unix_milliseconds(void) { static char said; return left_out("posix_server_unix_milliseconds", "posix_server.c", &said); }
 long posix_server_unix_seconds(void) { static char said; return left_out("posix_server_unix_seconds", "posix_server.c", &said); }
 long posix_server_write_file(void) { static char said; return left_out("posix_server_write_file", "posix_server.c", &said); }
 long server_console_capture_begin(void) { static char said; return left_out("server_console_capture_begin", "server_console.c", &said); }
@@ -177,7 +179,7 @@ long server_mode_set_idle(void) { static char said; return left_out("server_mode
 long server_mode_signals(void) { static char said; return left_out("server_mode_signals", "server_mode.c", &said); }
 long server_mode_start(void) { static char said; return left_out("server_mode_start", "server_mode.c", &said); }
 long server_mode_started(void) { static char said; return left_out("server_mode_started", "server_mode.c", &said); }
-long server_mode_uptime(void) { static char said; return left_out("server_mode_uptime", "server_mode.c", &said); }
+double server_mode_uptime(void) { static char said; return left_out("server_mode_uptime", "server_mode.c", &said); }
 long server_netlist_count_refusal(void) { static char said; return left_out("server_netlist_count_refusal", "server_netlist.c", &said); }
 long server_netlist_describe(void) { static char said; return left_out("server_netlist_describe", "server_netlist.c", &said); }
 long server_netlist_fetch_now(void) { static char said; return left_out("server_netlist_fetch_now", "server_netlist.c", &said); }
@@ -227,7 +229,7 @@ long updater_start(void) { static char said; return left_out("updater_start", "u
 long voice_audio_encode(void) { static char said; return left_out("voice_audio_encode", "voice_audio.c", &said); }
 long voice_audio_forget(void) { static char said; return left_out("voice_audio_forget", "voice_audio.c", &said); }
 long voice_audio_forget_all(void) { static char said; return left_out("voice_audio_forget_all", "voice_audio.c", &said); }
-long voice_audio_level(void) { static char said; return left_out("voice_audio_level", "voice_audio.c", &said); }
+float voice_audio_level(void) { static char said; return left_out("voice_audio_level", "voice_audio.c", &said); }
 long voice_audio_microphone(void) { static char said; return left_out("voice_audio_microphone", "voice_audio.c", &said); }
 long voice_audio_mix(void) { static char said; return left_out("voice_audio_mix", "voice_audio.c", &said); }
 long voice_audio_play(void) { static char said; return left_out("voice_audio_play", "voice_audio.c", &said); }

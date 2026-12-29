@@ -43,7 +43,7 @@ function sum(file) {
 const names = fs.readdirSync(maps).filter((name) => /\.map$|^loading\.tga$/.test(name));
 const wanted = Object.fromEntries(names.map((name) => [`maps/${name}`, sum(path.join(maps, name))]));
 for (const [, name, sha256] of fs.readFileSync(installer, 'utf8').matchAll(/class="program" data-name="([\w.]+)" data-size="\d+" data-sha256="(\w{64})"/g)) wanted[name] = sha256;
-assert.ok(wanted['default.xex'] && wanted['halo_shaders.bin']);
+assert.ok(wanted['default.xex'] && wanted['halo_shaders.bin'] && wanted.nxeart);
 
 function assertOnDrive() {
   const found = fs.readdirSync(halo, { recursive: true }).map(String).filter((name) => fs.statSync(path.join(halo, name)).isFile() && !OURS.test(name)).sort();
