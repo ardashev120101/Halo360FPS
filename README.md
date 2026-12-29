@@ -46,7 +46,7 @@ at least for the original game, porting OpenCE, the shaders were being read on t
 latter optimizations, once fine-grained multithreading is done:
 vector optimizations (only licensed dev kit had compiler necessary to optimize for the 4-wide vector instructions on 360) so designed (prompted) a script that looks for all instructions that can be safely vectorized without using official compiler - does 4 instructions at once instead of 1 by 1 so that's an easy 4x speedup in those instances, manual reordering of instructions post-compile to optimize for 360 architecture, gathering analytics high level then low level (code profiling first the high level stuff, then the functions, then actual CPU instructions and seeing what we're doing most frequently and prioritizing those for optimization)
 
-very grueling, very tedious to do all of this by hand, but now I can just point an LLM to build profiling, testing tools in Docker. I spent a few days just simulating Halo CE tick by tick across a Macbook Pro, Macbook Air, Mac Mini, generated 100GB in log files lmao
+very grueling, very tedious to do all of this by hand, but now I can just point an LLM to build profiling, testing tools in Docker. I spent a few days just simulating Halo CE tick by tick across a Macbook Pro, Macbook Air, Mac Mini, first had to design scripts that simulate the whole game (based on online videos), then simulated the heavy scenes, whole game run generated roughly 100GB in log files lmao
 
 The plan was (1) Make it correct (2) Make it fast (3) Make it efficient. Various techniques applied at each step. many to-dos still open for #3, still a lot of wins left to be hand / found / fun trade-offs to argue with LLMs about..
 
