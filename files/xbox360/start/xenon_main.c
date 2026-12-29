@@ -61,6 +61,8 @@ __attribute__((noinline)) static void ours(void)
 	words_crash_page();
 	xenon_floor_begins();
 	wire_begin();   /* (nobody waits for it: the console's address takes the system its time) */
+	/* (five of the game's functions by the vector unit, game/source/speed/vec_switch.h. Here and not among the settings that both backs share, for all of their tests ran inside the Xbox's own system) */
+	setenv("HALO_XENON_VEC", "all", 1);
 	xenon_run_settings();
 	xenon_memory_log_start();
 	xenon_run_prepare();

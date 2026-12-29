@@ -5,6 +5,7 @@ For each DOOR(name) of the page: door_name, which ours calls, puts a frame of Mi
 condition fields 2 to 4, in which our compiler keeps values; and while it runs, other threads of ours may have turns, so register 2, by which ours finds a thread's own variables, is kept here as well.
 For each name of the third file: a function that says once, by door_not_there, that it was called and is not there, and answers 0.
 door_enter(entry, argument, tls): the other way, once for each thread: from the system's side into ours. What Microsoft's rules want back and ours do not keep is kept."""
+import os
 import re
 import sys
 
@@ -71,6 +72,9 @@ NOT_THERE = """not_there:
 def doors(text):
     """every DOOR(name) with its arguments, refused when one could not go through the converter"""
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    # (what stands between "#ifdef <word>" and "#endif", with no other such line in it, is there for a program that is compiled with that word alone: FLAGS, of link.sh)
+    flags = os.environ.get("FLAGS", "").split()
+    text = re.sub(r"(?m)^#ifdef (\w+)\n((?:(?!#).*\n)*)#endif.*$", lambda found: found[2] if f"-D{found[1]}" in flags else "", text)
     text = "\n".join(line for line in text.split("\n") if not line.startswith("#"))
     found = []
     for result, name, arguments in re.findall(r"([\w \*]+?)\bDOOR\((\w+)\)\(((?:[^()]|\([^()]*\))*)\);", text):

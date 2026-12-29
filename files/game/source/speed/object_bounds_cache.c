@@ -34,25 +34,22 @@ jobs on several threads no reader sees an entry being written.
 #include "math/real_math.h"
 #include "objects/objects.h"
 #include "drawing/draw_hand_over.h"
+#include "structures/cluster_partitions.h"
+#include "vec_bounds.h"
+#include "vec_math.h"
+#include "vec_switch.h"
 
 int tick_job_semantics(void); /* tick_jobs.c */
 
-struct object_bounds
-{
-	long object_index;
-	long epoch;
-	real_point3d center;
-	real radius;
-	unsigned long type_flag;   /* FLAG(the object's type) */
-};
-
+/* (an entry, struct object_bounds: vec_bounds.h) */
 struct object_bounds_side
 {
 	struct object_bounds bounds[MAXIMUM_OBJECTS_PER_MAP];
 	long epoch;
+	long unused[7];
 };
 
-static struct object_bounds_side object_bounds_sides[2] = { { .epoch = 1 }, { .epoch = 1 } };
+static struct object_bounds_side object_bounds_sides[2] __attribute__((aligned(32))) = { { .epoch = 1 }, { .epoch = 1 } };
 
 /* (tick-mt) the entries written during the objects phase, put in at its end */
 volatile int object_bounds_phase_runs;
@@ -237,3 +234,41 @@ boolean object_bounds_cache_vector_passes_by(
 		(!(bounds->type_flag & types_asked) ||
 		!fast_vector_intersects_sphere(point, vector, &bounds->center, bounds->radius));
 }
+
+/* ---------- eight at a time (Halo 360 FPS vector code, 2026-12-28: vec_bounds.h) */
+
+#ifdef VEC_UNIT
+extern struct cluster_partition collideable_object_cluster_partition; /* objects.c */
+
+/* the next objects of a cluster's list that the vector is not shown to pass by, or that are not shown to be out of the ball's reach (vec_bounds.h
+says how the list is walked). Whoever asks then asks the test above for each of them */
+long object_bounds_cache_near_vector(
+	long *object_index,
+	long *reference_index,
+	unsigned long types_asked,
+	real_point3d const *point,
+	real_vector3d const *vector,
+	long near[VEC_BOUNDS_MOST],
+	long *looked_at)
+{
+	struct object_bounds_side const *side = &object_bounds_sides[halo_draw_side()];
+
+	return vec_bounds_near_ray(side->bounds, side->epoch, collideable_object_cluster_partition.data_reference_data, object_index, reference_index,
+		point, vector, types_asked, near, looked_at);
+}
+
+long object_bounds_cache_near_ball(
+	long *object_index,
+	long *reference_index,
+	real_point3d const *point,
+	real radius,
+	long near[VEC_BOUNDS_MOST],
+	long *looked_at)
+{
+	struct object_bounds_side const *side = &object_bounds_sides[halo_draw_side()];
+
+	return vec_bounds_near_ball(side->bounds, side->epoch, collideable_object_cluster_partition.data_reference_data, object_index, reference_index,
+		point, radius, near, looked_at);
+}
+
+#endif
