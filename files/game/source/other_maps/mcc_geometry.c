@@ -164,7 +164,7 @@ static int mg_model_tangents(struct mcc_runtime *r,struct model_vertex_uncompres
         if (!bad) continue;
         length=v[3]*v[3]+v[4]*v[4]+v[5]*v[5];
         if (!(length>0.000001f)) {free(heads);free(links);return mcc_diagnostic_fail(r,"vertices[%lu].normal is too short to reconstruct its tangent frame",(unsigned long)i);}
-        length=sqrtf(length);
+        length=(float)sqrt(length);
         for (j=0;j<3;j++) n[j]=v[j+3]/length;
         for (link=heads[i];link!=-1;link=links[link]) {
             float const *a,*c,*d;
@@ -184,7 +184,7 @@ static int mg_model_tangents(struct mcc_runtime *r,struct model_vertex_uncompres
             else {t[0]=0;t[1]=-n[2];t[2]=n[1];}
             length=t[0]*t[0]+t[1]*t[1]+t[2]*t[2];
         }
-        length=sqrtf(length);
+        length=(float)sqrt(length);
         for (j=0;j<3;j++) t[j]/=length;
         v[6]=n[1]*t[2]-n[2]*t[1];v[7]=n[2]*t[0]-n[0]*t[2];v[8]=n[0]*t[1]-n[1]*t[0];
         if (link!=-1 && v[6]*b[0]+v[7]*b[1]+v[8]*b[2]<0) hand=-1.0f;

@@ -210,8 +210,8 @@ static boolean pickups_position(long source_index, real_point3d const *origin, r
 
 	from.z += 0.75f;
 	above = from;
-	above.x += cosf(angle) * distance;
-	above.y += sinf(angle) * distance;
+	above.x += (real)cos(angle) * distance;
+	above.y += (real)sin(angle) * distance;
 	vector_from_points3d(&from, &above, &way);
 	if (collision_test_vector(PICKUPS_COLLISION_FLAGS, &from, &way, source_index, &collision) ||
 		!collision_test_vector(PICKUPS_COLLISION_FLAGS, &above, &down, source_index, &collision) ||
