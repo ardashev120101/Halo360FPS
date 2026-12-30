@@ -2073,6 +2073,9 @@ static void progress_bar_render(
 	progress= (real)((sin(wobble_phase)*0.05 + progress - last_t)*0.2 + last_t);
 	if (progress>1.0)
 		progress= 1.f;
+	/* port (Halo 360 FPS): nor below 0 (or no number at all). The light's brightness is a power of a sine, which is no number there, and the Xbox 360 draws that white */
+	if (!(progress>=0.0))
+		progress= 0.f;
 	last_t= progress;
 	color.red= color.green= color.blue= (real)pow(sin(progress*3.14159), 0.9f);
 	for (sound_index= 0; sound_index<NUMBER_OF_PROGRESS_BAR_SOUNDS; sound_index++)
