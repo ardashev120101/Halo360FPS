@@ -10,8 +10,7 @@ a30's fight. fctiw does both in one: it rounds in the processor's rounding
 mode (the one rint uses, to nearest, ties to even) and saturates as the
 conversion does (a NaN gives 0x80000000 either way), so the result is the
 same for every value; checked bit for bit on an emulated PowerPC over [-1, 2]
-scaled, the halves, NaN, the infinities and 3e9. Other builds, the Mac's reference among
-them, keep the C expression.
+scaled, the halves, NaN, the infinities and 3e9.
 */
 
 #ifndef __CHANNEL_ROUND_H
@@ -20,7 +19,6 @@ them, keep the C expression.
 static __inline__ long channel_round(
 	double value)
 {
-#if defined(HALO_XENON) && (defined(__PPC__) || defined(__powerpc__))
 	/* (the whole number is the register's low word) */
 	union
 	{
@@ -30,9 +28,6 @@ static __inline__ long channel_round(
 
 	__asm__("fctiw %0, %1" : "=f"(converted.register_bits) : "f"(value));
 	return (long)(int)converted.word;
-#else
-	return (long)__builtin_rint(value);
-#endif
 }
 
 #endif

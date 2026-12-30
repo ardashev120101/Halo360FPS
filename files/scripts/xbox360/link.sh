@@ -25,7 +25,7 @@ F="-isystem $KIT/include -iquote $KIT/src -iquote . -std=gnu17 -mcpu=cell -fno-p
 # (align.c: a fraction at an odd address, by hand)
 rm -f "$O"/behind_*.o
 for f in $BEHIND; do
-	${T}gcc $F -DALIGN_NO_VECTOR -DALIGN_SAY=line "-DALIGN_MEMORY(a)=((a) >= 0x70000000u && (a) < 0xE0000000u)" -c "xbox360/$f.c" -o "$O/behind_$(basename "$f").o" &
+	${T}gcc $F -DALIGN_SAY=line "-DALIGN_MEMORY(a)=((a) >= 0x70000000u && (a) < 0xE0000000u)" -c "xbox360/$f.c" -o "$O/behind_$(basename "$f").o" &
 done
 ${T}gcc -mcpu=cell -Wa,-mregnames -c "$O/doors.S" -o "$O/doors.o" & for j in $(jobs -p); do wait "$j"; done
 # (its name and its picture in Aurora and the dashboard)

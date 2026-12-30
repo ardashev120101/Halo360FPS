@@ -31,8 +31,8 @@ thread's own ranges and the drawn lookups' lists (draw_geometry_slots.c); withou
 Handed over in two (2026-12-22): the weather, the systems after it and the contrails at the window's beginning, as soon as its
 camera stands (the cameras copied then: draw_view.h): they read nothing that the window makes, and the weather is one long
 block (Two Betrayals' snow, 3.3 ms), at which the game's thread stood when it began last; the gather and the particle groups
-when the particles are where they belong (render_window_start_particles). So the blocks run beside first_person ..
-post_rasterize; the pass audit found what they share with those passes and
+when the particles are where they belong (render_window_start_particles). So the blocks run beside render_window's passes from
+the weapon in the player's hands to game_engine_post_rasterize_objects; the pass audit found what they share with those passes and
 draw_mt_particles.c's paths keep each apart. Run in place instead (counted):
 the profiler on, a first-person particle while the view-model projection would apply, blocks that came too late for their
 join (until their frame is closed: draw_mt_chunks_frame_end).

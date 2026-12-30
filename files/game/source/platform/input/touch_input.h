@@ -41,35 +41,4 @@ on-screen keyboard is up (game/source/online/network_chat.c), and where the
 latest was, 0 to 1 across and down the window */
 int touch_input_chat_taps(float *x, float *y);
 
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
-/* the on-screen touch controls (port/android/app/.../TouchControls.java; in
-a browser, port/web/site/touch.js),
-an Android view over the game: tells them whether a menu is up and
-input.touch_controls, and adds their stick and buttons to port 0's state */
-void touch_input_controls(XINPUT_GAMEPAD *pad, int menus);
-
-/* the touch controls' stick as the player's movement, -1..1 (forward, and
-strafe to the left); nonzero while it is pushed */
-int touch_input_move(float *forward, float *strafe);
-
-/* adds the touch controls' view swipe and gyroscope turn since the last
-call to yaw and pitch and to gyro_yaw and gyro_pitch, in radians at `scale`
-radians per pixel */
-void touch_input_look(float scale, float *yaw, float *pitch, float *gyro_yaw, float *gyro_pitch);
-
-/* whether the swipe gets the stick's aim assist (input.touch_aim_assist) */
-int touch_input_aim_assist(void);
-
-/* port 0's motors, for the phone's vibration while the touch controls show */
-void touch_input_rumble(unsigned int left, unsigned int right);
-#endif
-
-#ifdef HALO_ANDROID
-/* whether the game's own touchscreen buttons show (the carnage report's:
-game/source/menus/touch_postgame.c), as the touch controls would: on a
-touchscreen, with input.touch_controls "on", or "auto" while no controller
-is connected */
-int touch_input_screen_buttons(void);
-#endif
-
 #endif

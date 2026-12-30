@@ -250,9 +250,7 @@ void job_sched_frame_signal(int event)
 
 /* the caller has waited in vain: which blocks run, since when, and the calls they are inside of (Halo 360 FPS, 2026-12-22: a
 block that never ended was only seen by what its data did to it once the step had gone on without it, The Pillar of Autumn) */
-#ifdef HALO_XENON
 int xenon_thread_calls(const char *role, unsigned long *calls, int most, int *moves);   /* xbox360/system/xenon_threads.c */
-#endif
 #define HANG_PROCS 4
 static void (*hang_procs[HANG_PROCS])(const struct sched_block *block, int slot);
 
@@ -286,7 +284,6 @@ static void hang_lines(void)
 
 		if (!block)
 			continue;
-#ifdef HALO_XENON
 		{
 			unsigned long calls[22];
 			char role[16];
@@ -297,7 +294,6 @@ static void hang_lines(void)
 			for (index = 0; index < count && at < (int)sizeof(text) - 12; index++)
 				at += snprintf(text + at, sizeof(text) - (size_t)at, " %08lx", calls[index]);
 		}
-#endif
 		text[at] = 0;
 		platform_log("jobs: sched: thread %d is in a block of kind %d, items %d and %d more, data %p, for %.0f ms; its calls%s:%s", slot,
 			(int)block->kind, block->first, block->count, block->data,

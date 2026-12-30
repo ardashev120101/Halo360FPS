@@ -777,7 +777,7 @@ static void settings_menu_update_extended_description(
 
 	description_picture = list_widget->parameters.list.extended_description->child;
 	description_text = description_picture->next;
-	/* port: in the PC version's lists (game/assets/menus), the item's number
+	/* port: in the PC version's lists (port/assets/menus), the item's number
 	among those that take events, as its game counts them (past its labels) */
 	index = ui_widget_port_list_index(list_widget);
 
@@ -814,7 +814,7 @@ static void playlist_settings_menu_update_extended_description(
 		list_widget && list_widget->focused_child && list_widget->parameters.list.extended_description,
 		"invalid widget trying to update its extended list description");
 
-	/* port: in the PC version's lists (game/assets/menus), the item's number
+	/* port: in the PC version's lists (port/assets/menus), the item's number
 	among those that take events, as its game counts them (past its labels) */
 	index = ui_widget_port_list_index(list_widget);
 
@@ -849,7 +849,7 @@ static void playlist_gametype_select_menu_update_extended_description(
 		list_widget && list_widget->focused_child && list_widget->parameters.list.extended_description,
 		"invalid widget trying to update its extended list description");
 
-	/* port: in the PC version's lists (game/assets/menus), the item's number
+	/* port: in the PC version's lists (port/assets/menus), the item's number
 	among those that take events, as its game counts them (past its labels) */
 	index = ui_widget_port_list_index(list_widget);
 
@@ -885,7 +885,7 @@ static void multiplayer_type_menu_update_extended_description(
 			list_widget->parameters.list.extended_description->child->next,
 		"invalid widget trying to update its extended list description");
 
-	/* port: in the PC version's lists (game/assets/menus), the item's number
+	/* port: in the PC version's lists (port/assets/menus), the item's number
 	among those that take events, as its game counts them (past its labels) */
 	index = ui_widget_port_list_index(list_widget);
 
@@ -917,7 +917,7 @@ static void difficulty_select_menu_update_extended_description(
 	match_vassert(
 		"c:\\halo\\SOURCE\\interface\\ui_widget_game_data_input_functions.c",
 		0x238,
-		/* port: the PC version's (game/assets/menus) has the profile's name too */
+		/* port: the PC version's (port/assets/menus) has the profile's name too */
 		description_definition->child_count == 2 ||
 			(description_definition->child_count == 3 && pc_menu_tag(list_widget->definition_tag_index)),
 		"this doesn't look like the difficulty select widget to me");

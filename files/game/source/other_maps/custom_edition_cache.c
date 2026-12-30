@@ -107,13 +107,9 @@ found nothing wrong: no tag cache to load them into */
 static char const *custom_edition_unavailable_reason(
 	void)
 {
-#ifdef HALO_64BIT
-	return "Custom Edition maps are not supported on the 64-bit builds yet";
-#else
 	return config_boolean("game.custom_edition") ?
 		"the Custom Edition tag cache could not be reserved at startup (the log's first lines say why)" :
 		"Custom Edition maps are turned off (game.custom_edition)";
-#endif
 }
 
 static int custom_edition_file_read(

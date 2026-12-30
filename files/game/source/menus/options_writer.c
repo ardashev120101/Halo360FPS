@@ -17,9 +17,7 @@ there; a lock is held only while it is copied, never while the drive works.
 #include <string.h>
 
 void platform_log(char const *format, ...);
-#ifdef HALO_XENON
 void xenon_thread_next(char const *role); /* xbox360/system/xenon_threads.c: the next thread's name and place */
-#endif
 
 /* ---------- constants */
 
@@ -93,9 +91,7 @@ static boolean writer_there(void)
 		writer.begun = TRUE;
 		InitializeCriticalSection(&writer.lock);
 		writer.wake = CreateEvent(NULL, FALSE, FALSE, NULL);
-#ifdef HALO_XENON
 		xenon_thread_next("settings");
-#endif
 		writer.there = writer.wake && CreateThread(NULL, WRITER_STACK, writer_thread, NULL, 0, NULL);
 	}
 	return writer.there;

@@ -134,8 +134,7 @@ static void overlay_take(uint64_t at)
    98 to 100 % of the clocks, and 480 of 5,850 with nothing to do. Until 2026-12-24 the bar was the time the GPU had a frame in hand, from its first piece to its last;
    the last, the copy to the screen, waits until the display has taken the picture before, so on a menu that was all the time there is, and in
    a film the bar stood at 90 % while the GPU's own time stamps had it wait for 55 (a player: "are they really that busy?").
-   It is switched on when the counter is first shown: a game that never shows it leaves the GPU as it was. A measurement's marks and counters
-   (xgpu_marks.inl) use the same one for the same, and have it running already */
+   It is switched on when the counter is first shown: a game that never shows it leaves the GPU as it was */
 #define CHIP_COUNTERS 0x1F5       /* CP_PERFMON_CNTL: 0 sets them all back, 1 counts */
 #define CHIP_BUSY_SELECT 0x395
 #define CHIP_BUSY 0x397

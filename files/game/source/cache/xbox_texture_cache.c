@@ -125,10 +125,6 @@ symbols in this file:
 #include "other_maps/mcc_cache.h" /* port: game/source/other_maps/mcc_cache.h */
 #include "other_maps/mcc_texture_cache.h" /* port: game/source/other_maps/mcc_texture_cache.h */
 
-#ifdef HALO_ANDROID
-#include "android_ce_texture_cache.h" /* port: port/linux/game/android_ce_texture_cache.c */
-#include "../../port/android/include/android_render_policy.h" /* port: Android chip policy */
-#endif
 #include "drawing/draw_mt_particles.h" /* Halo 360 FPS: game/source/drawing/draw_mt_particles.c (HALO_XENON_DRAW_MT_PARTICLES) */
 #include "drawing/draw_geometry_slots.h" /* Halo 360 FPS draw-blocks bit 0x8 */
 #include "drawing/draw_parts.h" /* Halo 360 FPS: a texture missing while several threads draw */
@@ -139,10 +135,8 @@ symbols in this file:
 int tick_job_semantics(void); /* Halo 360 FPS: game/source/scheduler/tick_jobs.c (whether the step's jobs run) */
 void tick_shared_enter(void); void tick_shared_leave(void); /* (and their lock) */
 #include "levels/texture_ahead.h" /* Halo 360 FPS: game/source/levels/texture_ahead.c */
-#ifdef HALO_XENON
 #include "xbox360/graphics/xenon_stored_texture.h" /* Halo 360 FPS: textures in the GPU's form in the cache itself */
 #include "drawing/sprite_box.h" /* port: game/source/drawing/sprite_box.c (Halo 360 FPS: the part of a sprite that shows) */
-#endif
 
 /* ---------- constants */
 
@@ -261,10 +255,8 @@ typedef char verify_xbox_texture_cache_stolen_memory_offset[
 		stolen_memory) == 0xC ? 1 : -1];
 typedef char verify_xbox_texture_cache_globals_size[
 	sizeof(struct xbox_texture_cache_globals) == 0x10 ? 1 : -1];
-#ifdef HALO_XENON
 /* (defined with its explanation above texture_cache_start_loading_bitmap) */
 extern volatile unsigned long xenon_texture_cache_generation;
-#endif
 typedef char verify_xbox_texture_cache_texture_loaded_offset[
 	offsetof(
 		struct xbox_texture_cache_texture,
@@ -288,8 +280,6 @@ typedef char verify_xbox_texture_cache_texture_size[
 static boolean texture_cache_locked_block_proc(
 	long block_index);
 static void texture_cache_delete_block_proc(
-	long block_index);
-static const char *texture_cache_name_block_proc(
 	long block_index);
 long bitmap_format_to_d3d_format(
 	short format,
@@ -367,7 +357,6 @@ struct texture_cache_debug_options texture_cache_debug_options = {0};
 boolean debug_texture_cache = FALSE;
 static unsigned long texture_cache_last_failure_time = 0;
 
-#ifdef HALO_XENON
 /* Halo 360 FPS (2026-12-21): the GPU reads a texture where the cache holds it (xbox360/graphics/xenon_stored_texture.h). A block
 given up that was drawn lately may still be read by it: it is waited for before the memory is written again. In a level whose
 textures all fit, that is at the level's end only */
@@ -408,17 +397,12 @@ static void texture_cache_read_finished(
 
 	return;
 }
-#endif
 
 /* ---------- public code */
 
 void texture_cache_delete(
 	void)
 {
-#ifdef HALO_ANDROID
-	/* port: release CE heap pixels before their bitmap owners disappear. */
-	android_ce_texture_reset();
-#endif
 	data_dispose(xbox_texture_cache_globals.textures);
 	lruv_delete(xbox_texture_cache_globals.cache);
 
@@ -440,10 +424,6 @@ void texture_cache_idle(
 	merge's (texture_cache_drawn_merge) */
 	if (draw_reads_on(_draw_reads_texture_cache_bit) && draw_reads_in_drawing())
 		return;
-#ifdef HALO_ANDROID
-	/* port: release the preceding frame's CE residency locks. */
-	android_ce_texture_idle();
-#endif
 	lruv_idle(xbox_texture_cache_globals.cache);
 
 	return;
@@ -479,10 +459,6 @@ void texture_cache_bitmap_delete(
 {
 	long cache_block_index;
 
-#ifdef HALO_ANDROID
-	/* port: independent CE allocations have no Xbox LRU block index. */
-	android_ce_texture_delete(bitmap);
-#endif
 	if (TEST_FLAG(bitmap->flags, _bitmap_cached_bit))
 	{
 		cache_block_index = bitmap->cache_block_index;
@@ -526,9 +502,7 @@ void *texture_cache_steal_memory(
 	lruv_resize(
 		xbox_texture_cache_globals.cache,
 		remaining_page_count);
-#ifdef HALO_XENON
 	texture_cache_wait_for_gpu();
-#endif
 	XPhysicalProtect(
 		stolen_address,
 		stolen_size,
@@ -542,9 +516,7 @@ void *texture_cache_steal_memory(
 		XBOX_TEXTURE_CACHE_STEAL_GUARD_SIZE,
 		PAGE_READONLY);
 	xbox_texture_cache_globals.stolen_memory = TRUE;
-#ifdef HALO_XENON
 	xenon_texture_cache_generation++;
-#endif
 
 	return stolen_address;
 }
@@ -564,21 +536,9 @@ void texture_cache_return_memory(
 		XBOX_TEXTURE_CACHE_SIZE,
 		XBOX_TEXTURE_CACHE_PROTECTION);
 	xbox_texture_cache_globals.stolen_memory = FALSE;
-#ifdef HALO_XENON
 	xenon_texture_cache_generation++;
-#endif
 
 	return;
-}
-
-static const char *texture_cache_name_block_proc(
-	long block_index)
-{
-	struct xbox_texture_cache_texture *texture = datum_get(
-		xbox_texture_cache_globals.textures,
-		block_index);
-
-	return tag_get_name(texture->bitmap->tag_index);
 }
 
 long bitmap_format_to_d3d_format(
@@ -644,19 +604,13 @@ void texture_cache_flush(
 {
 	IDirect3DDevice8_KickPushBuffer(global_d3d_device);
 	IDirect3DDevice8_IsBusy(global_d3d_device);
-#ifdef HALO_ANDROID
-	/* port: include CE pixels in map unload, reload and explicit flush. */
-	android_ce_texture_reset();
-#endif
 	lruv_flush(xbox_texture_cache_globals.cache);
-#ifdef HALO_XENON
 	xenon_texture_cache_generation++;
 	{
 		extern void xenon_textures_level_gone(void);
 
 		xenon_textures_level_gone();
 	}
-#endif
 
 	return;
 }
@@ -695,14 +649,12 @@ static void texture_cache_delete_block_proc(
 		"c:\\halo\\SOURCE\\cache\\xbox_texture_cache.c",
 		0x187,
 		texture->bitmap->cache_block_index==block_index);
-#ifdef HALO_XENON
 	/* (Halo 360 FPS: the GPU reads it where it is, and is at most a few frames behind the drawing) */
 	if (XENON_TEXTURE_IS_PLACED(&texture->hardware_format) &&
 		lruv_block_touched_lately(xbox_texture_cache_globals.cache, block_index, FRAMES_THE_GPU_MAY_BE_BEHIND))
 	{
 		texture_cache_gpu_may_read = TRUE;
 	}
-#endif
 	texture->bitmap->cache_block_index = NONE;
 	texture->bitmap->base_address = NULL;
 	datum_delete(
@@ -920,22 +872,6 @@ static boolean texture_cache_bitmap_valid(
 	return valid;
 }
 
-#ifdef HALO_ANDROID
-/* port: CE/mod readers fill and convert pixels synchronously before the
- * independent hardware header is published to the renderer. */
-static void texture_cache_read_android_ce(struct bitmap_data *bitmap, void *header)
-{
-	extern boolean mod_bitmaps_read(struct bitmap_data *bitmap, void *buffer);
-	boolean loaded = FALSE;
-
-	texture_cache_initialize_hardware_format(bitmap, header);
-	if (!mod_bitmaps_read(bitmap, bitmap->base_address))
-		cache_file_read(bitmap->tag_index, bitmap->pixels_offset, bitmap->pixels_size,
-			bitmap->base_address, &loaded, TRUE);
-}
-#endif
-
-#ifdef HALO_XENON
 /* Halo 360 FPS, the Xbox 360's drawing hooks (xbox360/graphics/xenon_d3d.inl):
 they keep a copy of each texture on the console's GPU and must notice when a
 texture's pixels change. This number goes up whenever the pixels of any block
@@ -952,7 +888,6 @@ boolean xenon_texture_cache_holds(
 	return base && (const byte *)address >= base &&
 		(const byte *)address < base + ((unsigned long)XBOX_TEXTURE_CACHE_PAGE_COUNT << XBOX_TEXTURE_CACHE_PAGE_SIZE_BITS);
 }
-#endif
 
 /* port: the bytes the cache keeps for a bitmap: as the map stores it, or (Halo 360 FPS, the Xbox 360) in the GPU's form,
 which its reader's thread puts it into (xbox360/graphics/xenon_stored_texture.h) */
@@ -962,7 +897,6 @@ static long texture_cache_bitmap_get_block_size(
 	long size = rasterizer_xbox_bitmap_get_pixel_data_size(bitmap);
 
 	size = MAX(size, bitmap->pixels_size);
-#ifdef HALO_XENON
 	if (texture_cache_bitmap_is_placed(bitmap))
 	{
 		D3DBaseTexture hardware_format;
@@ -970,12 +904,10 @@ static long texture_cache_bitmap_get_block_size(
 		texture_cache_initialize_hardware_format(bitmap, &hardware_format);
 		size = MAX(size, (long)xenon_stored_texture_bytes(hardware_format.Format, hardware_format.Size));
 	}
-#endif
 
 	return size;
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS: where a texel of a cached bitmap lies when it is in the GPU's form (a compressed one's block of 4 by 4); NULL: it
 is as its map stores it (xbox360/graphics/xenon_stored_texture.h) */
 void const *texture_cache_bitmap_get_placed_texel(
@@ -1010,7 +942,6 @@ char const *xenon_texture_cache_name(
 
 	return "not found in the cache";
 }
-#endif
 
 static boolean texture_cache_start_loading_bitmap(
 	struct bitmap_data *bitmap,
@@ -1030,9 +961,7 @@ static boolean texture_cache_start_loading_bitmap(
 	cache_block_index = lruv_block_new(
 		xbox_texture_cache_globals.cache,
 		size);
-#ifdef HALO_XENON
 	texture_cache_wait_for_gpu();
-#endif
 	if (cache_block_index != NONE)
 	{
 		long new_texture_index;
@@ -1055,9 +984,7 @@ static boolean texture_cache_start_loading_bitmap(
 		bitmap->cache_block_index = cache_block_index;
 		bitmap->base_address = base_address;
 		texture->bitmap = bitmap;
-#ifdef HALO_XENON
 		xenon_texture_cache_generation++;
-#endif
 		texture_cache_initialize_hardware_format(bitmap, &texture->hardware_format);
 		/* port: or, the bitmap of a mod played over the map's, from its
 		file, at once (game/source/other_maps/mod_bitmaps.c) */
@@ -1071,10 +998,8 @@ static boolean texture_cache_start_loading_bitmap(
 			}
 			else
 			{
-#ifdef HALO_XENON
 				if (texture_cache_bitmap_is_placed(bitmap))
 					cache_file_next_read_finish(texture_cache_read_finished, &texture->hardware_format);
-#endif
 				texture->read_request_handle = cache_file_read(
 					bitmap->tag_index,
 					bitmap->pixels_offset,
@@ -1511,9 +1436,6 @@ void *_texture_cache_bitmap_get_hardware_format(
 	map's textures are their own caches' (not this one's) */
 	if (draw_reads_on(_draw_reads_texture_cache_bit) && draw_reads_in_drawing() &&
 		TEST_FLAG(bitmap->flags, _bitmap_cached_bit) && !mcc_cache_tags_loaded()
-#ifdef HALO_ANDROID
-		&& !(android_texture_fixes && custom_edition_cache_tags_loaded())
-#endif
 		)
 	{
 		/* (draw-blocks bit 0x8: no lock while the blocks are out; each slot notes into its own lists, the cache is only
@@ -1631,19 +1553,6 @@ static void *texture_cache_bitmap_get_hardware_format_locked(
 		"c:\\halo\\SOURCE\\cache\\xbox_texture_cache.c",
 		210,
 		load || !block);
-#ifdef HALO_ANDROID
-	/* port: CE's frame working set is not bounded by the Xbox texture arena.
-	 * Keep dynamic textures and both other map families on their own paths. */
-	if (android_texture_fixes && custom_edition_cache_tags_loaded() && !mcc_cache_tags_loaded() &&
-		TEST_FLAG(bitmap->flags, _bitmap_cached_bit))
-	{
-		if (texture_cache_bitmap_valid(bitmap))
-			hardware_format = android_ce_texture_get(bitmap,
-				MAX(rasterizer_xbox_bitmap_get_pixel_data_size(bitmap), bitmap->pixels_size),
-				load, texture_cache_read_android_ce);
-	}
-	else
-#endif
 	if (TEST_FLAG(bitmap->flags, _bitmap_cached_bit))
 	{
 		/* port: a cache block that isn't this bitmap's (a map's stale index)
@@ -1740,17 +1649,7 @@ static void *texture_cache_bitmap_get_hardware_format_locked(
 					global_real_argb_purple,
 					"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
 			}
-#ifdef HALO_XENON
 			cache_no_room_say(xbox_texture_cache_globals.cache, tag_get_name(bitmap->tag_index), bitmap->pixels_size);
-#else
-			lruv_debug_to_file(
-				"d:\\stabbed.txt",
-				tag_get_name(bitmap->tag_index),
-				bitmap->pixels_size,
-				xbox_texture_cache_globals.cache,
-				scenario_debug_to_file,
-				texture_cache_name_block_proc);
-#endif
 			texture_cache_last_failure_time = system_milliseconds();
 		}
 		hardware_format = rasterizer_get_bitmap_default_hardware_format(bitmap);

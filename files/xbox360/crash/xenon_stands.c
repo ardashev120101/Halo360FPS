@@ -9,9 +9,6 @@ XENON_STANDS.C: see xenon_stands.h.
 #include "xenon_stands.h"
 #include "xbox360/system/xenon_waits.h"
 
-#ifdef STANDS_TEST
-#include "stands_test.h"
-#else
 #include "xbox360/places.h"
 /* (xenon_threads.c) */
 extern unsigned int xenon_thread_self(void);
@@ -45,7 +42,6 @@ static inline uint32_t ticks_low(void)
 
 /* (the program's memory, seen through the caches) */
 #define STACK_ADDRESS(at) XENON_STACK_ADDRESS(at)
-#endif
 
 #define TICKS_PER_MS 49875u
 /* the same wait, once round more: a turn given away comes back within this (47 ms the longest seen, wait_near.h) */

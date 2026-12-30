@@ -203,7 +203,6 @@ symbols in this file:
 enum
 {
 	MAXIMUM_SIMULTANEOUS_CACHE_REQUESTS = 512,
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS, 2026-12-22): a place for every map the game has, ten of the campaign, the menu and thirteen for several
 	players, 3.6 GB in all; the Xbox's disk had room for two, one and three. A map that is in none is read packed and written out
 	first, 33 to 46 seconds for one of the campaign: every third campaign map threw one out. Each has its file from the first map
@@ -211,15 +210,8 @@ enum
 	NUMBER_OF_CACHED_MAP_FILES = 24,
 	FIRST_MORE_SOLO_MAP_FILE = 6,
 	FIRST_MORE_MULTIPLAYER_MAP_FILE = 14,
-#else
-	NUMBER_OF_CACHED_MAP_FILES = 6,
-#endif
 	CACHE_FILE_SECTOR_SIZE = 512,
-#ifdef HALO_XENON
 	MAXIMUM_CACHE_FILES = 32,        /* port: more than the places above */
-#else
-	MAXIMUM_CACHE_FILES = 20,
-#endif
 	CACHE_FILE_THREAD_STACK_SIZE = 0x4000,
 
 	SOLO_CACHE_FILE_MAXIMUM_SIZE = 0x11600000,
@@ -943,7 +935,6 @@ boolean cache_file_open(
 	return TRUE;
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS: how long the map's reads wait and take on the console (sounds and textures come
 through here from the USB drive), summed on the log every 10 seconds when there were reads */
 #include <time.h>
@@ -1007,7 +998,6 @@ static void cache_read_note(
 		memset(&cache_read_stats, 0, sizeof(cache_read_stats));
 	}
 }
-#endif
 
 short cache_file_read(
 	long tag_index,
@@ -1086,9 +1076,7 @@ short cache_file_read(
 	cache_file_finishes[request_index].finish = finish;
 	cache_file_finishes[request_index].argument = cache_file_finish_argument;
 	request->running = FALSE;
-#ifdef HALO_XENON
 	cache_read_issued_us[request_index] = cache_read_now_us();
-#endif
 	/* port (Halo 360 FPS, 2026-12-22): last of all, and seen after all the rest: from here on the request is the loader's. It was
 	set before half of the others: the loader, awake already for the request before, could take this one in between, have its
 	`running` taken back by the line above, and read it a second time. The second answer then came to a place that had been given
@@ -1201,7 +1189,6 @@ static void cache_files_verify_language(
 	return;
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS, 2026-12-22): a place has a file once a map has come to it (cached_map_file_make_place), as long as that map: the copy
 writes from the beginning to the end, and the header last. (The Xbox's six were as long as the longest map of their kind from the first start
 on. Until 2026-12-24 they were here, too, on a USB drive: 735 MB of zeros at a new player's first start, a minute before the menu came up, all
@@ -1282,12 +1269,10 @@ static boolean cached_map_file_make_place(
 
 	return FALSE;
 }
-#endif
 
 static void cache_files_open_cache_files(
 	void)
 {
-#ifdef HALO_XENON
 	short map_file_index;
 
 	cached_map_files_delete(NUMBER_OF_CACHED_MAP_FILES);
@@ -1295,113 +1280,6 @@ static void cache_files_open_cache_files(
 	{
 		cached_map_file_open_place(map_file_index);
 	}
-#else
-	struct cache_file_header blank_header;
-	struct cache_file_header dvd_header;
-	char path[256];
-	OVERLAPPED overlapped;
-	boolean deleted_stale_cache_files = FALSE;
-	volatile boolean completion_flag;
-	boolean valid;
-	short map_file_index;
-
-	cached_map_files_delete(NUMBER_OF_CACHED_MAP_FILES);
-	for (map_file_index = 0;
-		map_file_index < NUMBER_OF_CACHED_MAP_FILES;
-		map_file_index++)
-	{
-		struct cached_map_file *map_file = cached_map_file_get(map_file_index);
-		long size;
-		HANDLE file;
-
-		valid = FALSE;
-		cached_map_file_get_path(map_file_index, path);
-		size = cached_map_file_get_size(map_file_index);
-		file = CreateFileA(
-			path,
-			GENERIC_READ | GENERIC_WRITE,
-			0,
-			NULL,
-			OPEN_ALWAYS,
-			FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED,
-			NULL);
-		if (file != INVALID_HANDLE_VALUE)
-		{
-			if (GetLastError() == ERROR_ALREADY_EXISTS &&
-				GetFileSize(file, NULL) == (unsigned long)size)
-			{
-				valid = TRUE;
-			}
-			else
-			{
-				if (!deleted_stale_cache_files)
-				{
-					cached_map_files_delete(map_file_index);
-					deleted_stale_cache_files = TRUE;
-				}
-
-				completion_flag = FALSE;
-				cached_map_issue_async_write(
-					file,
-					&overlapped,
-					&blank_header,
-					sizeof(struct cache_file_header),
-					0,
-					&completion_flag,
-					cache_file_blocking_io_completion_routine);
-				cached_map_block_on_async_request(&completion_flag);
-				if (completion_flag &&
-					SetFilePointer(file, size, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER &&
-					SetEndOfFile(file))
-				{
-					valid = TRUE;
-				}
-				else
-				{
-					valid = FALSE;
-					match_vassert(
-						"c:\\halo\\SOURCE\\cache\\cache_files_windows.c",
-						811,
-						FALSE,
-						csprintf(temporary, "setup for new cache file failed (#%d)", GetLastError()));
-				}
-			}
-		}
-		else
-		{
-			match_vassert(
-				"c:\\halo\\SOURCE\\cache\\cache_files_windows.c",
-				823,
-				FALSE,
-				csprintf(temporary, "couldn't open or create new cache file (#%d)", GetLastError()));
-		}
-
-		if (!valid && file != INVALID_HANDLE_VALUE)
-		{
-			CloseHandle(file);
-			file = INVALID_HANDLE_VALUE;
-		}
-
-		map_file->file = file;
-		if (valid)
-		{
-			char *cache_map_name = cached_map_file_get(map_file_index)->header.name;
-
-			cached_map_file_read_header(map_file_index);
-			if (cache_file_read_header_from_dvd(cache_map_name, &dvd_header) &&
-				map_file->header.checksum == dvd_header.checksum &&
-				valid)
-			{
-				continue;
-			}
-		}
-
-		memset(
-			&map_file->header,
-			0,
-			sizeof(struct cache_file_header));
-	}
-#endif
 
 	return;
 }
@@ -1512,12 +1390,10 @@ static void cache_file_windows_thread_proc(
 				1327,
 				!best_request->running);
 			best_request->running = TRUE;
-#ifdef HALO_XENON
 			{
 				/* (the read is done before ReadFileEx returns on the console: game/source/platform/files/xbox_files.c) */
 				unsigned long long started_us = cache_read_now_us();
 				long size = best_request->size;
-#endif
 			cached_map_issue_async_read(
 				file,
 				&best_request->overlapped,
@@ -1526,26 +1402,13 @@ static void cache_file_windows_thread_proc(
 				best_request->overlapped.Offset,
 				(volatile boolean *)best_request->overlapped.hEvent,
 				cache_file_read_io_completion_routine);
-#ifdef HALO_XENON
 				cache_read_note((short)(best_request - cache_file_globals.requests), size, started_us, cache_read_now_us());
 			}
-#endif
 		}
 	}
 
 	return;
 }
-
-#ifdef HALO_WEB
-/* port: WebAssembly calls a function only through a pointer of its own type,
-so the thread starts here, with the type CreateThread calls */
-static DWORD WINAPI cache_file_windows_thread_start(
-	void *parameter)
-{
-	cache_file_windows_thread_proc();
-	return 0;
-}
-#endif
 
 static void cache_file_windows_thread_create(
 	void)
@@ -1555,17 +1418,11 @@ static void cache_file_windows_thread_create(
 		"c:\\halo\\SOURCE\\cache\\cache_files_windows.c",
 		1253,
 		cache_file_globals.sleep_event);
-#ifdef HALO_XENON
 	{ extern void xenon_thread_next(const char *); xenon_thread_next("loader"); }   /* port (Halo 360 FPS): its hardware thread, xenon_threads.c */
-#endif
 	cache_file_globals.thread = CreateThread(
 		NULL,
 		CACHE_FILE_THREAD_STACK_SIZE,
-#ifdef HALO_WEB
-		cache_file_windows_thread_start,
-#else
 		(LPTHREAD_START_ROUTINE)cache_file_windows_thread_proc,
-#endif
 		NULL,
 		0,
 		NULL);
@@ -1642,16 +1499,13 @@ static boolean cache_file_read_header_from_dvd(
 static short cached_map_file_get_scenario_type(
 	short map_file_index)
 {
-#ifdef HALO_XENON
 	if (map_file_index >= FIRST_MORE_SOLO_MAP_FILE)
 	{
 		return map_file_index < FIRST_MORE_MULTIPLAYER_MAP_FILE ? _scenario_type_solo : _scenario_type_multiplayer;
 	}
-#endif
 	return map_file_index <= 1 ? _scenario_type_solo : map_file_index <= 2 ? _scenario_type_main_menu : _scenario_type_multiplayer;
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS): (the choice, and only then the place's file, if it has none yet; where none can be made, one that has) */
 static short cached_map_files_find_place(
 	long file_length,
@@ -1672,11 +1526,6 @@ static short cached_map_files_find_place(
 	long file_length,
 	short scenario_type,
 	boolean with_a_file)
-#else
-static short cached_map_files_find_free_map(
-	long file_length,
-	short scenario_type)
-#endif
 {
 	short best_map_file_index = NONE;
 	struct cached_map_file *best_map_file;
@@ -1705,12 +1554,10 @@ static short cached_map_files_find_free_map(
 		{
 			struct cached_map_file *map_file = cached_map_file_get(map_file_index);
 
-#ifdef HALO_XENON
 			if (with_a_file && map_file->file == INVALID_HANDLE_VALUE)
 			{
 				continue;
 			}
-#endif
 			if (cached_map_file_get_size(map_file_index) > file_length)
 			{
 				if (best_map_file_index == NONE ||

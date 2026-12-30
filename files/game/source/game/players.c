@@ -4920,14 +4920,12 @@ void players_update_before_game(
 		/* port: the controls of a local game's bots this tick
 		(game/source/bots/bots.c), in place of what their queues held */
 		bots_update_actions(actions);
-#ifdef HALO_XENON
 		{
 			/* Halo 360 FPS: (the lag timers, xbox360/controllers/xenon_input.c) */
 			extern void xenon_lag_tick(void);
 
 			xenon_lag_tick();
 		}
-#endif
 		data_iterator_new(&iterator, player_data);
 		while (player = data_iterator_next(&iterator))
 		{

@@ -502,9 +502,7 @@ static void reverb_frame(float input, float fade, float *channels)
 		channels[index] += late_gain * (taps[index] + 0.5f * loops[index / 2]);
 }
 
-#ifdef MIX_BLOCKS
 #include "dsound_reverb_blocks.inl"
-#endif
 
 /* adds the reverberation of send to output, its level moving to
 target_level */
@@ -518,7 +516,6 @@ static void reverb_process(const float *send, float *output, unsigned long frame
 	{
 		const float *held = reverb.held;
 		float level = reverb.level;
-#ifdef MIX_BLOCKS
 		/* (whole stretches in which nothing fades in blocks) */
 		const unsigned long steady = reverb_steady(send + frame, output + frame * 2, frames - frame, target_level);
 
@@ -528,7 +525,6 @@ static void reverb_process(const float *send, float *output, unsigned long frame
 			frame += steady - 1;
 			continue;
 		}
-#endif
 
 		if (!reverb.odd)
 		{

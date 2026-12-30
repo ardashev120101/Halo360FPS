@@ -1083,13 +1083,9 @@ boolean collision_surface_test_line2d(
 			struct collision_vertex);
 		real_vector2d edge_vector;
 		real_vector2d point_vector;
-#ifdef HALO_XENON
 		/* port (Halo 360 FPS): (kept in memory for x86's wider registers; here each sum is a float's as it is, and a value
 		stored and loaded again at once waits for its store) */
 		real edge_cross;
-#else
-		volatile real edge_cross;
-#endif
 		real point_cross;
 
 		edge_vector.i = vertex1->point.x-vertex0->point.x;

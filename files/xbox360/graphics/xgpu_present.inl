@@ -6,8 +6,6 @@
 static void frame_resolve(int drawn)
 {
 	ring_before_resolve(drawn);   /* (the launcher's ring held, or the game's fade in: xgpu_ring.inl) */
-	mark_put(MARK_RESOLVE_IDLE, 6, 1, 0);
-	MARK_COUNT(14);
 	/* (drawn small: the layer draws on the screen after the picture is copied up, small_resolve) */
 	if (!small)
 		system_draw();
@@ -18,7 +16,6 @@ static void frame_resolve(int drawn)
 	else
 		Xe_Resolve(xe);
 	hiz_frame();
-	mark_put(MARK_RESOLVE_DONE, 6, 0, 0);
 	if (double_buffer)
 	{
 		screen_ready = ring_lets_show();
@@ -167,8 +164,6 @@ void xenon_gpu_present(int refreshes, const char *save_to)
 			(uint32_t)present_begin;
 		lag_timed_screen_wait(refreshes);
 		xenon_gpu_frame_before[2] = (uint32_t)screen_taken_at;
-		if (direct_on)
-			pass_mark("the present: the overlay, the picture to the screen, the clears");
 		/* (a frame with no draw of the game's, while a level loads, is black, and has no numbers over it) */
 		if (statistics.draws)
 			overlay_draw(save_to != NULL);
@@ -182,8 +177,6 @@ void xenon_gpu_present(int refreshes, const char *save_to)
 		   number coming back while pixels were still being drawn, so "the GPU has finished the
 		   frame" was said early, to the wait, to the numbers on the screen and to a saved frame) */
 		Xe_pBlockUntilIdle(xe);
-		mark_put(MARK_FRAME_IDLE, 0, 0, 1);
-		counters_frame_end((uint32_t)frame);
 		if (direct_on)
 			direct_present_mark();
 		Xe_pStep(xe, xe->frameidx);

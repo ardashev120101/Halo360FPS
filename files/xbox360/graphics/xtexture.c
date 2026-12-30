@@ -40,7 +40,6 @@ static void lines_copy(unsigned char *to, const unsigned char *from, unsigned in
 {
 	unsigned int at = 0;
 
-#ifdef XENON
 	if (!((uint32_t)to & (LINE - 1)) && !((uint32_t)from & 7))
 		for (; at + LINE <= bytes; at += LINE)
 		{
@@ -57,7 +56,6 @@ static void lines_copy(unsigned char *to, const unsigned char *from, unsigned in
 				"stfd 4,96(%1)\n\tstfd 5,104(%1)\n\tstfd 6,112(%1)\n\tstfd 7,120(%1)\n\t"
 				: : "b"(from + at), "b"(to + at) : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
 		}
-#endif
 	if (at < bytes)
 		memcpy(to + at, from + at, bytes - at);
 }
@@ -66,11 +64,9 @@ void xtexture_clear(void *memory, unsigned int bytes)
 {
 	unsigned int at = 0;
 
-#ifdef XENON
 	if (!((uint32_t)memory & (LINE - 1)))
 		for (; at + LINE <= bytes; at += LINE)
 			__asm__ volatile("dcbz 0,%0" : : "r"((unsigned char *)memory + at) : "memory");
-#endif
 	if (at < bytes)
 		memset((unsigned char *)memory + at, 0, bytes - at);
 }

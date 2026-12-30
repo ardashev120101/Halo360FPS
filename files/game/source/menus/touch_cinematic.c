@@ -48,9 +48,6 @@ enum
 
 /* cseries_windows.c's, touch_input.c's */
 unsigned long system_milliseconds(void);
-#ifdef HALO_ANDROID
-int touch_input_screen_buttons(void);
-#endif
 
 /* ---------- globals */
 
@@ -87,11 +84,7 @@ static wchar_t const *touch_cinematic_label(
 boolean touch_cinematic_button_enabled(
 	void)
 {
-#ifdef HALO_ANDROID
-	return touch_input_screen_buttons() != 0;
-#else
 	return FALSE;
-#endif
 }
 
 void touch_cinematic_draw(

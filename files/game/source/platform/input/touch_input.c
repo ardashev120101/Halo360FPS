@@ -18,20 +18,6 @@ finger down (host_gesture_insets).
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
-/* port/android/guest/runtime/guest_host.h (in a browser,
-port/web/src/web_touch.c) */
-void host_gesture_insets(int *insets);
-void host_touch_read(int *state);
-void host_touch_look_read(float *delta);
-void host_touch_rumble(unsigned int low, unsigned int high);
-void host_touch_scene(int scene);
-void host_touch_bindings(const int *controls);
-#endif
-#ifdef HALO_ANDROID
-int host_touch_devices(void);
-#endif
-
 /* the game's (game/source/menus/touch_game.c) */
 int touch_game_cinematic_skippable(void);
 int touch_game_cinematic_playing(void);
@@ -39,9 +25,6 @@ int touch_game_playing(void);
 void touch_game_button_controls(int *controls);
 /* ... and its skip button during a cinematic (game/source/menus/touch_cinematic.c) */
 int touch_cinematic_tap(float x, float y);
-
-/* the gamepad's buttons (input.h), which the touch controls are named by */
-#define TOUCH_BUTTONS 16
 
 /* a tap moves at most this far; a drag of this length is one wheel step */
 #define TOUCH_TAP_SLOP_DP 12.0f
@@ -99,15 +82,6 @@ static void menu_setup(void)
 and zones matter only at a down, so changing them between two fingers is safe */
 static void refresh_zones(int width, int height)
 {
-#ifdef HALO_ANDROID
-	int insets[4];
-
-	host_gesture_insets(insets);
-	menu.settings.edge_left = (float)insets[0];
-	menu.settings.edge_top = (float)insets[1];
-	menu.settings.edge_right = (float)insets[2];
-	menu.settings.edge_bottom = (float)insets[3];
-#endif
 	menu.settings.width = (float)width;
 	menu.settings.height = (float)height;
 }
@@ -236,186 +210,3 @@ void touch_input_gamepad(XINPUT_GAMEPAD *pad)
 	}
 }
 
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
-/* ---------- the on-screen touch controls
-
-The overlay (port/android/app/.../TouchControls.java) draws and reads its
-own fingers on Android's UI thread; port/android/host/host_touch.c hands
-its state over. In a browser the page's overlay (port/web/site/touch.js)
-does, through port/web/src/web_touch.c. These bits tell it when to show: */
-enum
-{
-	/* the game has read its controller: the other bits are known */
-	_touch_scene_known = 1 << 0,
-	/* a menu or a cinematic is up: the overlay hides and lets the fingers
-	through to the menus' pointer above */
-	_touch_scene_menus = 1 << 1,
-	/* input.touch_controls: "on" and "off" (none: "auto", shown when the
-	device has a touchscreen and no controller) */
-	_touch_scene_on = 1 << 2,
-	_touch_scene_off = 1 << 3,
-};
-
-/* the touch controls' stick at port 0's last read, -1..1, y down */
-static float move_x, move_y;
-
-/* input.touch_controls as _touch_scene_on, _touch_scene_off or 0 */
-static int touch_controls_setting(void)
-{
-	static int setting;
-	static unsigned long read_at = (unsigned long)-1;
-
-	if (read_at != config_changes())
-	{
-		const char *value = config_string("input.touch_controls");
-
-		read_at = config_changes();
-		setting = 0;
-		if (value && !strcmp(value, "on"))
-			setting = _touch_scene_on;
-		else if (value && !strcmp(value, "off"))
-			setting = _touch_scene_off;
-	}
-	return setting;
-}
-
-#ifdef HALO_ANDROID
-/* the overlay's devices (port/android/host/host_touch.c's
-HOST_TOUCH_DEVICE_*) */
-#define TOUCH_DEVICE_TOUCHSCREEN 1
-#define TOUCH_DEVICE_CONTROLLER 2
-
-int touch_input_screen_buttons(void)
-{
-	int devices = host_touch_devices();
-	int setting = touch_controls_setting();
-
-	/* (TouchControls.java's shown(), but for the scene) */
-	if (setting == _touch_scene_off || !(devices & TOUCH_DEVICE_TOUCHSCREEN))
-		return FALSE;
-	return setting == _touch_scene_on || !(devices & TOUCH_DEVICE_CONTROLLER);
-}
-#endif
-
-void touch_input_controls(XINPUT_GAMEPAD *pad, int menus)
-{
-	/* SDL's gamepad buttons, in order (SDL_GamepadButton); the first four
-	are the analog A, B, X and Y */
-	static const WORD digital[] =
-	{
-		0, 0, 0, 0, XINPUT_GAMEPAD_BACK, 0, XINPUT_GAMEPAD_START,
-		XINPUT_GAMEPAD_LEFT_THUMB, XINPUT_GAMEPAD_RIGHT_THUMB,
-		0, 0, XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_DPAD_DOWN,
-		XINPUT_GAMEPAD_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_RIGHT
-	};
-	static const int analog[] =
-	{
-		XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y
-	};
-	static int bindings_sent[TOUCH_BUTTONS];
-	static int bindings_known;
-	int bindings[TOUCH_BUTTONS];
-	int state[7];
-	int index;
-
-	/* (the controls show only in a game: not while it starts, at the main
-	menu, in a menu or during a cinematic; nor while the text chat's
-	on-screen keyboard is up, whose keys the fingers then tap) */
-	host_touch_scene(_touch_scene_known | touch_controls_setting() |
-		(menus || !touch_game_playing() || touch_game_cinematic_playing() || (network_chat_controller() == 0) ?
-			_touch_scene_menus : 0));
-	/* (the profile's mapping, for the buttons' names; only when it changes) */
-	touch_game_button_controls(bindings);
-	if (!bindings_known || memcmp(bindings, bindings_sent, sizeof(bindings)))
-	{
-		memcpy(bindings_sent, bindings, sizeof(bindings));
-		bindings_known = TRUE;
-		host_touch_bindings(bindings);
-	}
-	host_touch_read(state);
-	/* Touch retains native prompts while automatic detection is enabled. */
-	for (index = 0; index < 7; index++)
-		if (state[index]) { keyboard_prompt_touch(); break; }
-	/* the stick moves the player through the game's input state, whatever
-	the profile's sticks do (touch_input_move), not as the left stick */
-	move_x = state[0] / 32767.0f;
-	move_y = state[1] / 32767.0f;
-	for (index = 0; index < 4; index++)
-	{
-		if (state[6] & (1 << index))
-			pad->bAnalogButtons[analog[index]] = 0xff;
-	}
-	for (index = 0; index < (int)(sizeof(digital) / sizeof(digital[0])); index++)
-	{
-		if (state[6] & (1 << index))
-			pad->wButtons |= digital[index];
-	}
-	/* the shoulders are white and black, as a DualSense's L1 and R1 */
-	if (state[6] & (1 << 9))
-		pad->bAnalogButtons[XINPUT_GAMEPAD_WHITE] = 0xff;
-	if (state[6] & (1 << 10))
-		pad->bAnalogButtons[XINPUT_GAMEPAD_BLACK] = 0xff;
-	if (state[4])
-		pad->bAnalogButtons[XINPUT_GAMEPAD_LEFT_TRIGGER] = 0xff;
-	if (state[5])
-		pad->bAnalogButtons[XINPUT_GAMEPAD_RIGHT_TRIGGER] = 0xff;
-}
-
-int touch_input_move(float *forward, float *strafe)
-{
-	float x = move_x;
-	float y = move_y;
-	float largest = fabsf(x) > fabsf(y) ? fabsf(x) : fabsf(y);
-
-	if (largest == 0.0f)
-	{
-		*forward = 0.0f;
-		*strafe = 0.0f;
-		return FALSE;
-	}
-	/* the overlay's circle onto the square a controller's stick gives
-	(input_abstraction_update): a full diagonal is full on both axes */
-	{
-		float scale = sqrtf(x * x + y * y) / largest;
-
-		x *= scale;
-		y *= scale;
-		x = x < -1.0f ? -1.0f : x > 1.0f ? 1.0f : x;
-		y = y < -1.0f ? -1.0f : y > 1.0f ? 1.0f : y;
-	}
-	/* (SDL's y runs down; strafe is positive to the left) */
-	*forward = -y;
-	*strafe = -x;
-	return TRUE;
-}
-
-void touch_input_look(float scale, float *yaw, float *pitch, float *gyro_yaw, float *gyro_pitch)
-{
-	float delta[4];
-
-	host_touch_look_read(delta);
-	if (delta[0] || delta[1]) keyboard_prompt_touch();
-	*yaw -= delta[0] * scale;
-	*pitch -= delta[1] * scale;
-	*gyro_yaw -= delta[2] * scale;
-	*gyro_pitch -= delta[3] * scale;
-}
-
-int touch_input_aim_assist(void)
-{
-	static int assisted;
-	static unsigned long read_at = (unsigned long)-1;
-
-	if (read_at != config_changes())
-	{
-		read_at = config_changes();
-		assisted = config_boolean("input.touch_aim_assist") != 0;
-	}
-	return assisted;
-}
-
-void touch_input_rumble(unsigned int left, unsigned int right)
-{
-	host_touch_rumble(left, right);
-}
-#endif

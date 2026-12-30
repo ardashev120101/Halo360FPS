@@ -3,8 +3,7 @@
 tools/hud_assets.py), the menus' titles (game/assets/titles, made by
 tools/title_assets.py), their controller button icons (game/assets/buttons,
 made by tools/button_assets.py), the fonts the text is drawn with
-(game/assets/fonts), the menus' files (game/assets/menus, made by
-tools/ce_menus.py) and SMAA's shader and lookup textures
+(game/assets/fonts) and SMAA's shader and lookup textures
 (libraries/smaa) in the game as C data:
 
     python scripts/game/embed_assets.py OUTPUT.c
@@ -12,22 +11,12 @@ tools/ce_menus.py) and SMAA's shader and lookup textures
 writes OUTPUT.c with each PNG and the bitmap it stands for (its tag, index
 and checksum of its pixels, from game/assets/hud/layout.json,
 game/assets/titles/titles.json and game/assets/buttons/buttons.json), the
-fonts and their tags from game/assets/fonts/fonts.json, the menu files
-listed in game/assets/menus/menus.json, and SMAA's shader and lookup
-textures, as game/source/platform/graphics/hud_hires.h, text_hires.h, menu_files.h and
-xgpu_post.c declare them. The builds generate it
-(hud_assets_build, called by scripts/game/game.py, windows_build.py and
-android_build.py), so the assets are the committed source and Android needs
-no files beside its guest image.
+fonts and their tags from game/assets/fonts/fonts.json, and SMAA's shader and
+lookup textures, as game/source/platform/graphics/hud_hires.h, text_hires.h,
+menu_files.h and xgpu_post.c declare them.
 
-The data are 32-bit words, not bytes: the Android build passes the guest's
-assembly through tools/android_asm_convert.py, which rewrites identifiers in
-operands (it keeps .ascii strings as they are, but once garbled them). Each
-word is written as EMBED_WORD(its little-endian value), which a big-endian
-build (the Xbox 360's) turns round as it compiles, so that on every byte
-order the words hold the files' bytes in order: until 2026-12-05 the console
-read every four bytes reversed (no font could be read there, and the HUD's
-PNGs were turned round at load).
+The data are 32-bit words, each as the console has it, its large end first, so
+that the words hold the files' bytes in order.
 """
 
 import json
@@ -35,7 +24,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
-from typing import Any, List
+from typing import List
 
 ROOT = Path(__file__).resolve().parents[2]
 HUD_ASSETS = Path("game/assets/hud")
@@ -69,8 +58,6 @@ PADS_ASSETS = Path("game/assets/controllers")
 PADS_LIST = PADS_ASSETS / "controllers.json"
 FONT_ASSETS = Path("game/assets/fonts")
 FONT_LIST = FONT_ASSETS / "fonts.json"
-MENU_ASSETS = Path("game/assets/menus")
-MENU_LIST = MENU_ASSETS / "menus.json"
 # SMAA's files and the names game/source/platform/graphics/xgpu_post.c declares them by
 SMAA_ASSETS = Path("libraries/smaa")
 SMAA_FILES = (("SMAA.hlsl", "xgpu_smaa_shader"), ("area_tex.zlib", "xgpu_smaa_area_texture"),
@@ -105,97 +92,17 @@ def textures() -> List[tuple]:
     return result
 
 
-def menu_files() -> List[str]:
-    """The menus' files menus.json lists, relative to their folder."""
-    if not (ROOT / MENU_LIST).is_file():
-        return []
-    return json.loads((ROOT / MENU_LIST).read_text())["files"]
-
-
 def smaa_files() -> List[tuple]:
     """SMAA's files that the checkout has, with their symbols."""
     return [(name, symbol) for name, symbol in SMAA_FILES if (ROOT / SMAA_ASSETS / name).is_file()]
 
 
-def hud_asset_inputs() -> List[Path]:
-    """The files the generated source is made from."""
-    inputs = [listing for listing in (LAYOUT, CE_LAYOUT, MCC_LAYOUT, CE_STOCK, CUSTOM_EDITION_HUD, TITLE_LIST, BUTTON_LIST, CONTROLLER_LIST, OPTIONS_LIST, PADS_LIST, FONT_LIST, MENU_LIST,
-                                      CONSOLE_LEVELS, FINISHED, FINISHED.parent / "pictures.bin")
-              if (ROOT / listing).is_file()]
-    if (ROOT / CONSOLE_LEVELS).is_file():
-        inputs += [CONSOLE_LEVELS.parent / f"{name}.png"
-                   for name in json.loads((ROOT / CONSOLE_LEVELS).read_text())["sheets"]]
-    return [*inputs, *(folder / f"{asset['name']}.png" for folder, asset, _ in textures()),
-            *(FONT_ASSETS / name for name in font_files()), *(MENU_ASSETS / name for name in menu_files()),
-            *(SMAA_ASSETS / name for name, _ in smaa_files()),
-            *([WINDOW_ICON] if (ROOT / WINDOW_ICON).is_file() else []),
-            *([MENU_CURSOR] if (ROOT / MENU_CURSOR).is_file() else [])]
-
-
-def hud_configure_inputs() -> List[Path]:
-    """What scripts/game/game.py is run again for: the lists of assets (and the
-    folders, for files added or removed), not each file, which a change of a
-    list may rename or remove."""
-    inputs = []
-    for folder, listing in ((HUD_ASSETS, LAYOUT), (HUD_ASSETS, CE_LAYOUT), (HUD_ASSETS, MCC_LAYOUT), (TITLE_ASSETS, TITLE_LIST), (BUTTON_ASSETS, BUTTON_LIST),
-                            (CONTROLLER_ASSETS, CONTROLLER_LIST), (OPTIONS_ASSETS, OPTIONS_LIST), (PADS_ASSETS, PADS_LIST),
-                            (FONT_ASSETS, FONT_LIST), (MENU_ASSETS, MENU_LIST)):
-        if (ROOT / listing).is_file():
-            inputs += [folder, listing]
-    if (ROOT / SMAA_ASSETS).is_dir():
-        inputs.append(SMAA_ASSETS)
-    return inputs
-
-
 def words(data: bytes) -> List[str]:
     """data as lines of 32-bit words (padded with zeros)."""
     padded = data + b"\0" * (-len(data) % 4)
-    values = struct.unpack(f"<{len(padded) // 4}I", padded)
-    return ["\t" + ", ".join(f"EMBED_WORD(0x{word:08x}u)" for word in values[start:start + 8]) + ","
+    values = struct.unpack(f">{len(padded) // 4}I", padded)
+    return ["\t" + ", ".join(f"0x{word:08x}u" for word in values[start:start + 8]) + ","
             for start in range(0, len(values), 8)]
-
-
-# (at the generated file's top: the words in the byte order of the machine compiled for, words())
-EMBED_WORD_DEFINITION = [
-    "/* each word's bytes as they are in the file, on either byte order */",
-    "#if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__",
-    # (Halo 360 FPS, 2026-12-23: the compiler's own; as shifts and masks these five million words took it over 4 GB, now 1.2)
-    "#define EMBED_WORD(w) __builtin_bswap32(w)",
-    "#else",
-    "#define EMBED_WORD(w) (w)",
-    "#endif",
-    "",
-]
-
-
-def hud_assets_build(n: Any, prefix: str, output: Path) -> List[Path]:
-    """Emits the rule that generates output; returns [output]. It is made
-    whatever assets the checkout has (with none, its tables are empty), so
-    that the symbols the platform layer refers to are always defined."""
-    inputs = hud_asset_inputs()
-    n.rule(
-        name=f"{prefix}_embed_assets",
-        command="$python scripts/game/embed_assets.py $out",
-        description=f"{prefix.upper()} EMBED $out",
-    )
-    n.build(outputs=output, rule=f"{prefix}_embed_assets", implicit=[Path("scripts/game/embed_assets.py"), *inputs])
-    return [output]
-
-
-def server_ui_build(n: Any, prefix: str, output: Path) -> List[Path]:
-    """Emits the rule that generates a dedicated server's admin page as C
-    (scripts/game/server_ui_embed.py, game/assets/server_ui); returns [output]"""
-    ui = Path("game/assets/server_ui")
-    inputs = sorted(path for path in (ROOT / ui).glob("*") if path.is_file())
-    n.rule(
-        name=f"{prefix}_server_ui",
-        command="$python scripts/game/server_ui_embed.py $out",
-        description=f"{prefix.upper()} EMBED $out",
-    )
-    n.build(outputs=output, rule=f"{prefix}_server_ui",
-            implicit=[Path("scripts/game/server_ui_embed.py"), Path("scripts/game/server_sim.py"),
-                      *(ui / path.name for path in inputs)])
-    return [output]
 
 
 def png_size(data: bytes, name: str) -> tuple:
@@ -210,7 +117,7 @@ def png_size(data: bytes, name: str) -> tuple:
 
 
 def not_on_the_console() -> set:
-    """(Halo 360 FPS) the pictures, by folder and name, whose PNG the Xbox 360 never opens, so that its program goes without them: those that lie
+    """The pictures, by folder and name, whose PNG the Xbox 360 never opens, so that the program goes without them: those that lie
     finished in it (FINISHED: the drawing takes them from there and asks for nothing else; no PNG of theirs was opened in 630 logged scenes), and
     the buttons of other makers' controllers, which no Xbox 360 has."""
     left_out = set()
@@ -222,8 +129,8 @@ def not_on_the_console() -> set:
 
 
 def finished_pictures() -> List[str]:
-    """(Halo 360 FPS, the console only) the HUD's pictures finished ahead, as C (hud_hires.h, hud_hires_finished)."""
-    lines, table = ["#ifdef HALO_XENON"], []
+    """The HUD's pictures finished ahead, as C (hud_hires.h, hud_hires_finished)."""
+    lines, table = [], []
     packed = b""
     if (ROOT / FINISHED).is_file():
         packed = (ROOT / FINISHED.parent / "pictures.bin").read_bytes()
@@ -253,7 +160,6 @@ def finished_pictures() -> List[str]:
     lines.extend(table or ["\t{ -1 },"])
     lines.append("};")
     lines.append(f"const unsigned int hud_hires_finished_count = {len(table)};")
-    lines.append("#endif")
     lines.append("")
     return lines
 
@@ -264,7 +170,6 @@ def main() -> None:
     lines = [
         "/* generated by scripts/game/embed_assets.py from game/assets: do not edit */",
         "",
-        *EMBED_WORD_DEFINITION,
         '#include "hud_hires.h"',
         "",
     ]
@@ -281,14 +186,14 @@ def main() -> None:
         scale = asset["scale"]
         if (width, height) != (asset["width"] * scale, asset["height"] * scale):
             sys.exit(f"{name}: {width}x{height}, not {scale}x its bitmap's {asset['width']}x{asset['height']}")
-        # (Halo 360 FPS: not in the console's program: not_on_the_console, and those whose list says that the finished one has every colour as it is)
+        # (not in the program: not_on_the_console, and those whose list says that the finished one has every colour as it is)
         without = asset.get("exact") or (folder, asset["name"]) in left_out
         if without:
-            lines += ["#ifdef HALO_XENON", f"static const unsigned int asset{index}[] = {{ 0 }};", f"#define ASSET{index}_SIZE 0", "#else", f"#define ASSET{index}_SIZE {len(data)}"]
+            data = b""
         lines.append(f"static const unsigned int asset{index}[] = {{")
-        lines.extend(words(data))
+        lines.extend(words(data) or ["\t0"])
         lines.append("};")
-        lines.append("#endif\n" if without else "")
+        lines.append("")
         tag = asset["tag"].replace("\\", "\\\\")
         coverage = int(asset.get("coverage", False) or any(cell.get("kind") == "meter" for cell in asset.get("cells", [])))
         point_threshold = int(asset.get("point_threshold", False) or any(cell.get("thresholds") for cell in asset.get("cells", [])))
@@ -303,13 +208,12 @@ def main() -> None:
         table.append(f'\t{{ "{tag}", {asset["bitmap"]}, {width}, {height}, 0x{asset["crc"]:08x}u, {coverage}, '
                      f'{point_threshold}, {int(title)}, 0x{sprites:x}u, '
                      f'{int(bool(ce))}, {int(asset.get("ce_only", False))}, {ce.get("width", 0)}, {ce.get("height", 0)}, '
-                     f'{ce.get("size", 0)}, 0x{ce.get("crc", 0):08x}u, asset{index}, {f"ASSET{index}_SIZE" if without else len(data)} }},')
-    # (Halo 360 FPS, the console only) each HUD texture's mip levels as the Xbox 360 build keeps them,
+                     f'{ce.get("size", 0)}, 0x{ce.get("crc", 0):08x}u, asset{index}, {len(data)} }},')
+    # each HUD texture's mip levels as the Xbox 360 keeps them,
     # stacked in one PNG: decoded instead of the texture's own PNG
     console = []
     if (ROOT / CONSOLE_LEVELS).is_file():
         sheets = json.loads((ROOT / CONSOLE_LEVELS).read_text())["sheets"]
-        lines.append("#ifdef HALO_XENON")
         for index, (folder, asset, title) in enumerate(textures()):
             sheet = sheets.get(asset["name"])
             if title or folder != HUD_ASSETS or not sheet or (folder, asset["name"]) in left_out or \
@@ -333,7 +237,6 @@ def main() -> None:
         lines.extend(console or ["\t{ 0 },"])
         lines.append("};")
         lines.append(f"const unsigned int hud_hires_console_sheet_count = {len(console)};")
-        lines.append("#endif")
         lines.append("")
     lines.extend(finished_pictures())
     lines.append("const struct hud_hires_embedded hud_hires_embedded[] =")
@@ -374,35 +277,13 @@ def main() -> None:
     lines.append("};")
     lines.append(f"const unsigned int text_hires_embedded_count = {len(fonts)};")
     lines.append("")
-    # the menus' files (menu_files.h). (Halo 360 FPS: 5.6 MB, and the Xbox 360 shows the game's own menus: none of them in its program)
+    # (Halo 360 FPS: the menus' files, menu_files.h: none, for the Xbox 360 shows the game's own menus)
     lines.append('#include "menu_files.h"')
     lines.append("")
-    lines += ["#ifdef HALO_XENON", "const struct menu_file_embedded menu_files_embedded[] = { { 0 } };",
-              "const unsigned int menu_files_embedded_count = 0;", "#else"]
-    menus = menu_files()
-    for index, name in enumerate(menus):
-        data = (ROOT / MENU_ASSETS / name).read_bytes()
-        if name.endswith(".png"):
-            png_size(data, name)
-        lines.append(f"static const unsigned int menu{index}[] = {{")
-        lines.extend(words(data))
-        lines.append("};")
-        lines.append("")
-    lines.append("const struct menu_file_embedded menu_files_embedded[] =")
-    lines.append("{")
-    for index, name in enumerate(menus):
-        size = (ROOT / MENU_ASSETS / name).stat().st_size
-        lines.append(f'\t{{ "{name}", menu{index}, {size} }},')
-    if not menus:
-        lines.append("\t{ 0 },")
-    lines.append("};")
-    lines.append(f"const unsigned int menu_files_embedded_count = {len(menus)};")
-    lines.append("#endif")
-    lines.append("")
+    lines += ["const struct menu_file_embedded menu_files_embedded[] = { { 0 } };", "const unsigned int menu_files_embedded_count = 0;", ""]
     # SMAA's shader, as text a GLSL compiler takes (ASCII, ending in a NUL),
     # and its lookup textures (xgpu_post.c); each of size 0 that the
-    # checkout does not have. The OpenGL ES renderer has no SMAA.
-    lines.append("#ifndef HALO_GLES")
+    # checkout does not have
     present = dict(smaa_files())
     for name, symbol in SMAA_FILES:
         data = (ROOT / SMAA_ASSETS / name).read_bytes() if name in present else b""
@@ -427,8 +308,6 @@ def main() -> None:
     lines.extend(words(data) if data else ["\t0,"])
     lines.append("};")
     lines.append(f"const unsigned long platform_menu_cursor_size = {len(data)};")
-    lines.append("")
-    lines.append("#endif")
     output = Path(sys.argv[1])
     output.parent.mkdir(parents=True, exist_ok=True)
     text = "\n".join(lines) + "\n"

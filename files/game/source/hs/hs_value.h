@@ -4,11 +4,7 @@
 #ifndef __HS_VALUE_H
 #define __HS_VALUE_H
 
-#if defined(__BIG_ENDIAN__) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
 #define HS_SLOT_FIELD(type, name, padding) unsigned char hs_pad_##name[padding]; type name
-#else
-#define HS_SLOT_FIELD(type, name, padding) type name; unsigned char hs_pad_##name[padding]
-#endif
 #define HS_SHORT_SLOT(name) HS_SLOT_FIELD(short, name, 2)
 #define HS_WORD_SLOT(name) HS_SLOT_FIELD(unsigned short, name, 2)
 #define HS_BOOLEAN_SLOT(name) HS_SLOT_FIELD(unsigned char, name, 3)
@@ -30,23 +26,15 @@ static __inline__ void hs_slot_store_boolean(long *slot, unsigned char value)
  * of four: read and written as the whole number that its bits are. */
 static __inline__ float hs_real_get(void const *address)
 {
-#ifdef HALO_XENON
     union { unsigned long bits; float value; } word;
     __asm__("lwz%U1%X1 %0, %1" : "=r"(word.bits) : "m"(*(unsigned long const *)address));
     return word.value;
-#else
-    return *(float const *)address;
-#endif
 }
 static __inline__ void hs_real_set(void *address, float value)
 {
-#ifdef HALO_XENON
     union { float value; unsigned long bits; } word;
     word.value = value;
     __asm__("stw%U0%X0 %1, %0" : "=m"(*(unsigned long *)address) : "r"(word.bits));
-#else
-    *(float *)address = value;
-#endif
 }
 static __inline__ int hs_slot_equal(long left, long right, short size)
 {

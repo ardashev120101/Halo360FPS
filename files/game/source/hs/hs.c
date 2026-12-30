@@ -2845,9 +2845,6 @@ symbols in this file:
 #include "units/units.h"
 #include "units/vehicles.h"
 #include "online/coop_scripts.h" /* port: game/source/online/coop_scripts.c */
-#ifdef HALO_PROFILE
-#include "profile_console.h" /* port: port/linux/game/profile_console.c */
-#endif
 #include "drawing/structure_culling.h" /* port: game/source/drawing/structure_culling.c */
 #include "other_maps/mcc_script_parameters.h" /* port: game/source/other_maps/mcc_script_parameters.h */
 #include "other_maps/mcc_syntax.h" /* port: game/source/other_maps/mcc_syntax.h */
@@ -14844,11 +14841,7 @@ static void player_effect_screen_fade_in_evaluate(
 		double value1 = arguments->value1;
 		double value2 = arguments->value2;
 
-#ifdef HALO_ARM64_GUEST
-		player_effect_screen_fade_in(*(real const *)&arguments->value0, (real)value1, (real)value2, arguments->value3);
-#else
 		player_effect_screen_fade_in(arguments->value0, value1, value2, arguments->value3);
-#endif
 		hs_return(thread_index, 0);
 	}
 
@@ -14867,11 +14860,7 @@ static void player_effect_screen_fade_out_evaluate(
 		double value1 = arguments->value1;
 		double value2 = arguments->value2;
 
-#ifdef HALO_ARM64_GUEST
-		player_effect_screen_fade_out(*(real const *)&arguments->value0, (real)value1, (real)value2, arguments->value3);
-#else
 		player_effect_screen_fade_out(arguments->value0, value1, value2, arguments->value3);
-#endif
 		hs_return(thread_index, 0);
 	}
 
@@ -15703,12 +15692,6 @@ static boolean hs_compile_and_evaluate_command(
 	char buffer[1024];
 	char expanded[1024];
 
-#ifdef HALO_PROFILE
-	/* port: the profiling build's commands change nothing of the game: a client
-	may give them, and they are no scripts */
-	if (profile_console_command(expression))
-		return TRUE;
-#endif
 	/* port: a dedicated server's commands (sv_*, say, kick, ban...), with the
 	role the line came with (game/source/online/server_commands.c) */
 	{

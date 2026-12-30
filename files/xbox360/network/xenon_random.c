@@ -34,10 +34,6 @@ static struct
 	volatile int lock;
 } pool;
 
-#ifdef XENON_RANDOM_CLOCK          
-extern uint64_t XENON_RANDOM_CLOCK(void);
-static uint64_t clock_ticks(void) { return XENON_RANDOM_CLOCK(); }
-#else
 static uint64_t clock_ticks(void)
 {
 	uint32_t upper, lower, again;
@@ -51,7 +47,6 @@ static uint64_t clock_ticks(void)
 	while (upper != again);
 	return (uint64_t)upper << 32 | lower;
 }
-#endif
 
 void xenon_random_stir(void)
 {

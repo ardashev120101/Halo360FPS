@@ -150,7 +150,6 @@ static void target_switch(int handle, unsigned int level)
 		surface.ptr = chip_address(surface.base);
 		resolve_into(&surface, XE_SOURCE_COLOR, 0, 1);
 	}
-	MARK_COUNT(15);
 	target_now = handle;
 	target_now_level = level;
 	if (handle)

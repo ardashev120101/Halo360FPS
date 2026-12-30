@@ -57,9 +57,7 @@ void platform_log(char const *format, ...);
 #include "draw_reads.h"
 #include "scheduler/job_sched.h"
 #include "camera_early.h"
-#ifdef HALO_XENON
 #include "cull_fast_game.h"
-#endif
 
 /* the walk's view (camera_early.h) */
 struct render_globals render_walk_early __attribute__((aligned(128)));
@@ -116,7 +114,6 @@ static unsigned long handed, skipped[REASONS], taken, differ[DIFFS], checked, ch
 static unsigned long cache_writes, cache_writes_logged;
 static double run_us_sum, lead_us_sum;
 
-#ifdef HALO_XENON
 static volatile int camera_early_thread = -1;
 
 static inline int hardware_thread(void)
@@ -136,19 +133,6 @@ static void mark_here(int on)
 {
 	camera_early_thread = on ? hardware_thread() : -1;
 }
-#else
-static __thread int camera_early_mark;
-
-int camera_early_here(void)
-{
-	return camera_early_mark;
-}
-
-static void mark_here(int on)
-{
-	camera_early_mark = on;
-}
-#endif
 
 void camera_early_cache_write(const char *what)
 {

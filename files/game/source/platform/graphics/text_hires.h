@@ -61,7 +61,6 @@ void text_hires_register_atlas(const unsigned long *texture, unsigned long width
 placeholder's, its rasterized glyphs uploaded; 0 otherwise */
 unsigned int text_hires_atlas_texture(unsigned long data);
 
-#ifdef HALO_XENON
 /* Halo 360 FPS (the Xbox 360, whose GPU code has no OpenGL): the atlas's 8-bit texels, *size rows of
 *size, when data (a D3D texture's Data) is its placeholder's; NULL otherwise. Rows *from to *to (not
 included) changed since the last call (all of them, and *whole set, after the atlas was emptied).
@@ -74,7 +73,6 @@ void text_hires_make(long font);
 /* a picture is done, for the log's count of the glyphs made in one; and that line (nothing when there were none) */
 void text_hires_picture_done(void);
 void text_hires_times_line(void);
-#endif
 
 /* a function called before the atlas is emptied, which draws what has been
 batched from it (rasterizer_xbox_text.c's rasterizer_text_flush) */

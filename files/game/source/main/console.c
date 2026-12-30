@@ -130,10 +130,7 @@ void console_open(
 	{
 		console_globals.input_state.result[0] = '\0';
 		console_globals.active = terminal_gets_begin(&console_globals.input_state);
-		/* port: not in the profiling build (as in console_update) */
-#ifndef HALO_PROFILE
 		profile_global_enable = FALSE;
-#endif
 	}
 
 	return;
@@ -427,19 +424,15 @@ void console_startup(
 			console_globals.previous_command_count = MIN(console_globals.previous_command_count + 1, MAXIMUM_NUMBER_OF_PREVIOUS_COMMANDS);
 
 			console_globals.selected_previous_command_index = NONE;
-#ifdef HALO_XENON
 			/* port (Halo 360 FPS, 2026-12-04): on the Xbox 360 init.txt holds only the commands the
 			test and play scripts write: their answers and
 			what they log go to the log, not the screen (terminal.h, terminal_printf_to_log) */
 			terminal_printf_to_log = TRUE;
-#endif
 			if (hs_compile_and_evaluate(buffer))
 			{
 				error(_error_log, "init: %s", buffer);
 			}
-#ifdef HALO_XENON
 			terminal_printf_to_log = FALSE;
-#endif
 		}
 
 		fclose(file);
@@ -527,12 +520,7 @@ boolean console_update(
 	{
 		console_globals.input_state.result[0] = '\0';
 		console_globals.active = terminal_gets_begin(&console_globals.input_state);
-		/* port: the profiling build: cleared mid-frame, a section already entered
-		would never exit, and its next enter assert; and opening the console
-		to type profile_stop would end the recording's timing */
-#ifndef HALO_PROFILE
 		profile_global_enable = FALSE;
-#endif
 	}
 
 	return console_globals.active;

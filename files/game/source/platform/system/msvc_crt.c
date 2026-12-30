@@ -236,127 +236,9 @@ char *_fullpath(char *absolute_path, const char *relative_path, size_t maximum_l
 
 /* ---------- x87 floating point control */
 
-/* MSVC abstract control bits <-> x87 control word bits */
-static const struct
-{
-	unsigned int msvc;
-	unsigned short x87;
-} exception_masks[] =
-{
-	{ _EM_INVALID, 0x0001 },
-	{ _EM_DENORMAL, 0x0002 },
-	{ _EM_ZERODIVIDE, 0x0004 },
-	{ _EM_OVERFLOW, 0x0008 },
-	{ _EM_UNDERFLOW, 0x0010 },
-	{ _EM_INEXACT, 0x0020 },
-};
-
-static unsigned int control_word_to_msvc(unsigned short word)
-{
-	unsigned int result = 0;
-	unsigned int index;
-
-	for (index = 0; index < sizeof(exception_masks) / sizeof(exception_masks[0]); index++)
-	{
-		if (word & exception_masks[index].x87)
-			result |= exception_masks[index].msvc;
-	}
-	switch ((word >> 8) & 3)
-	{
-	case 0: result |= _PC_24; break;
-	case 2: result |= _PC_53; break;
-	default: result |= _PC_64; break;
-	}
-	result |= (unsigned int)((word >> 10) & 3) << 8; /* _RC_* share the encoding */
-	if (word & 0x1000)
-		result |= _IC_AFFINE;
-	return result;
-}
-
-static unsigned short msvc_to_control_word(unsigned int value, unsigned short word)
-{
-	unsigned int index;
-
-	word &= (unsigned short)~0x1f3f;
-	for (index = 0; index < sizeof(exception_masks) / sizeof(exception_masks[0]); index++)
-	{
-		if (value & exception_masks[index].msvc)
-			word |= exception_masks[index].x87;
-	}
-	switch (value & _MCW_PC)
-	{
-	case _PC_24: break;
-	case _PC_53: word |= 2 << 8; break;
-	default: word |= 3 << 8; break;
-	}
-	word |= (unsigned short)(((value & _MCW_RC) >> 8) << 10);
-	if (value & _IC_AFFINE)
-		word |= 0x1000;
-	return word;
-}
-
-#ifdef HALO_ARM64_GUEST
-/* AArch64: the rounding mode lives in FPCR.RMode, the sticky exception
-flags in FPSR. Precision control and exception unmasking have no
-equivalent; the rest of the MSVC control word is only remembered. */
-static unsigned int msvc_control_word = CW_DEFAULT;
-
-unsigned int _control87(unsigned int new_value, unsigned int mask)
-{
-	unsigned long long fpcr;
-
-	if (mask)
-	{
-		msvc_control_word = (msvc_control_word & ~mask) | (new_value & mask);
-		fpcr = __builtin_arm_rsr64("fpcr");
-		fpcr &= ~(3ULL << 22);
-		switch (msvc_control_word & _MCW_RC)
-		{
-		case _RC_UP: fpcr |= 1ULL << 22; break;
-		case _RC_DOWN: fpcr |= 2ULL << 22; break;
-		case _RC_CHOP: fpcr |= 3ULL << 22; break;
-		default: break;
-		}
-		__builtin_arm_wsr64("fpcr", fpcr);
-	}
-	return msvc_control_word;
-}
-
-unsigned int _controlfp(unsigned int new_value, unsigned int mask)
-{
-	/* _controlfp ignores the denormal mask */
-	return _control87(new_value, mask & ~_EM_DENORMAL);
-}
-
-unsigned int _statusfp(void)
-{
-	unsigned long long fpsr = __builtin_arm_rsr64("fpsr");
-	unsigned int result = 0;
-
-	/* as the x87 status word's low bits: invalid, denormal, zero divide,
-	overflow, underflow, precision */
-	if (fpsr & 0x01) result |= 0x01;
-	if (fpsr & 0x80) result |= 0x02;
-	if (fpsr & 0x02) result |= 0x04;
-	if (fpsr & 0x04) result |= 0x08;
-	if (fpsr & 0x08) result |= 0x10;
-	if (fpsr & 0x10) result |= 0x20;
-	return result;
-}
-
-unsigned int _clearfp(void)
-{
-	unsigned int status = _statusfp();
-
-	__builtin_arm_wsr64("fpsr", __builtin_arm_rsr64("fpsr") & ~0x9fULL);
-	return status;
-}
-#elif defined(HALO_WEB) || defined(__powerpc__)
-/* WebAssembly: rounding to nearest and no exception flags, always. The MSVC
-control word is only remembered, so that the game reads back what it set.
-Halo 360 FPS: 32-bit PowerPC the same way (the web build already plays in step
-with the native ones like this); its floating-point unit keeps its defaults,
-round to nearest with exceptions masked. */
+/* Rounding to nearest and no exception flags, always, as the floating-point
+unit does by its defaults. The MSVC control word is only remembered, so that
+the game reads back what it set. */
 static unsigned int msvc_control_word = CW_DEFAULT;
 
 unsigned int _control87(unsigned int new_value, unsigned int mask)
@@ -381,63 +263,13 @@ unsigned int _clearfp(void)
 {
 	return 0;
 }
-#else
-/* x87: glibc's floating-point environment holds the control and status
-words (fegetenv and fesetenv save and load the whole x87 environment, and
-keep the SSE unit's rounding and masks in step) */
-unsigned int _control87(unsigned int new_value, unsigned int mask)
-{
-	fenv_t environment;
-	unsigned int current;
 
-	fegetenv(&environment);
-	current = control_word_to_msvc(environment.__control_word);
-	if (mask)
-	{
-		current = (current & ~mask) | (new_value & mask);
-		environment.__control_word = msvc_to_control_word(current, environment.__control_word);
-		fesetenv(&environment);
-	}
-	return current;
-}
-
-unsigned int _controlfp(unsigned int new_value, unsigned int mask)
-{
-	/* _controlfp ignores the denormal mask */
-	return _control87(new_value, mask & ~_EM_DENORMAL);
-}
-
-unsigned int _statusfp(void)
-{
-	fenv_t environment;
-
-	fegetenv(&environment);
-	return environment.__status_word & 0x3f;
-}
-
-unsigned int _clearfp(void)
-{
-	fenv_t environment;
-	unsigned int status;
-
-	fegetenv(&environment);
-	status = environment.__status_word & 0x3f;
-	/* the exception flags, and the summary and stack fault bits with them */
-	environment.__status_word &= (unsigned short)~0xff;
-	fesetenv(&environment);
-	return status;
-}
-
-#endif
-
-#ifdef __powerpc__
 /* Halo 360 FPS: MSVC's compiler barrier (scenario.c), an intrinsic clang knows
 only on x86 and ARM; as the web build defines it (port/web/src/web_stubs.c) */
 void _ReadWriteBarrier(void)
 {
 	__atomic_signal_fence(__ATOMIC_SEQ_CST);
 }
-#endif
 
 int _isnan(double value)
 {

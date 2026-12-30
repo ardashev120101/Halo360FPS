@@ -210,12 +210,10 @@ void transport_push_key(
 XNADDR *transport_get_xnaddr(
 	XNADDR *address)
 {
-#ifdef HALO_XENON
 	/* Halo 360 FPS: the console's address may come after the game has started
 	(xenon_main.c, network_begin): asked for again until it is there */
 	if (!global_address.ina.s_addr)
 		XNetGetTitleXnAddr(&global_address);
-#endif
 	*address = global_address;
 	return address;
 }
@@ -323,14 +321,12 @@ long transport_initialize(
 				do
 				{
 					address_status = XNetGetTitleXnAddr(&global_address);
-#ifdef HALO_XENON
 					/* Halo 360 FPS: on the console the answer is there at once, or
 					there is none. In a build without the network the stand-in's 0
 					reads as "still looking", and every start stood here for the
 					whole ten seconds (found 2026-12-22) */
 					if (address_status == XNET_GET_XNADDR_PENDING)
 						address_status = XNET_GET_XNADDR_NONE;
-#endif
 					if (system_milliseconds() > deadline)
 					{
 						address_status = XNET_GET_XNADDR_NONE;

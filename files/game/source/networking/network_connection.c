@@ -843,7 +843,6 @@ boolean network_connection_write(
 		GET_MESSAGE_SIZE(*header) == buffer_size,
 		"bad message or buffer_size parameter");
 
-#ifdef __BIG_ENDIAN__
 	/* Halo 360 FPS: (a message in play goes out in a PC's order of bytes,
 	network_wire.h: as a copy, for whoever sends it to several machines) */
 	if (GET_MESSAGE_TYPE(*header) == NETWORK_WIRE_IN_PLAY)
@@ -858,7 +857,6 @@ boolean network_connection_write(
 			header = message;
 		}
 	}
-#endif
 	byte_swap_message_header(header, _byte_order_network);
 
 	if (TEST_FLAG(connection->flags, _connection_create_server_bit))

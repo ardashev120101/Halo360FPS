@@ -23,8 +23,6 @@ denormal and nothing is flushed. The test is on the bits (integer compares),
 which a non-Java mode does not change.
 */
 
-#if defined(__powerpc__) || defined(__PPC__)
-
 #include "cull_fast.h"
 
 typedef float cull_v4 __attribute__((vector_size(16)));
@@ -136,4 +134,3 @@ CULL_VMX int cull_fast_vmx(float const *planes, int plane_count, float const *bo
 	return 2;
 }
 
-#endif

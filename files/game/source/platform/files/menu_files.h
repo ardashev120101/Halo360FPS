@@ -1,15 +1,15 @@
 /*
 MENU_FILES.H
 
-The menus' files (game/assets/menus: their XML, and the PNGs of their
-bitmaps), embedded by scripts/game/embed_assets.py; menu_files.c reads them, and
-those in a menus folder beside config.toml, for the game (halo_menus.h).
+The menus' files and the textures made of their pictures (menu_files.c).
 */
 
 #ifndef MENU_FILES_H
 #define MENU_FILES_H
 
-/* an embedded file, by its path in game/assets/menus */
+/* an embedded file (scripts/game/embed_assets.py). On the PC the menus are in them:
+their XML, and the PNGs of their bitmaps (port/assets/menus; Halo 360 FPS: the
+Xbox 360 has none of them) */
 struct menu_file_embedded
 {
 	const char *path;

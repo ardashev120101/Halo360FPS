@@ -43,8 +43,6 @@ left) and given the name maps only when every file is complete.
 #include "platform/system/platform.h"
 #include "xiso.h"
 
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
-
 #include "platform/system/posix.h"
 
 #include <errno.h>
@@ -770,4 +768,3 @@ done:
 	return succeeded;
 }
 
-#endif

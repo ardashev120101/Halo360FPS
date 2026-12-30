@@ -689,14 +689,10 @@ struct rasterizer_debug_options rasterizer_debug_options =
 	{ 0 }, /* pad8A[2] */
 };
 /* No PDB name survives for this target-owned BSS symbol. */
-#ifndef HALO_ARM64_GUEST /* Mach-O section names differ; the default is .bss anyway */
 #pragma bss_seg(".bss")
-#endif
 RECORDER_LOCAL struct rasterizer_recorder_globals rasterizer_recorder_globals;
 real_argb_color *global_rasterizer_model_ambient_reflection_tint;
-#ifndef HALO_ARM64_GUEST
 #pragma bss_seg()
-#endif
 
 /* ---------- public code */
 

@@ -8,8 +8,6 @@ changes distributed_unit_state_write or distributed_relayed_action_write
 changes these, too.
 */
 
-#if defined(__BIG_ENDIAN__) || defined(HALO_WIRE_TEST)
-
 /* a player's unit, as distributed_unit_state_write has it: its first three
 bytes say what follows */
 byte *network_wire_unit(byte *at, byte const *end)
@@ -77,4 +75,3 @@ byte *network_wire_action(byte *at, byte const *end)
 	return at;
 }
 
-#endif

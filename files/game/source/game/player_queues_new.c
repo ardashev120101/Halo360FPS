@@ -644,12 +644,8 @@ static boolean press_again_enabled(
 	{
 		char const *setting = getenv("HALO_PRESS_AGAIN");
 
-#ifdef HALO_XENON
 		/* (on by default on the Xbox 360, where it was measured; the other ports keep the old rule unless set) */
 		update_client_press_again_on = !(setting && setting[0] == '0');
-#else
-		update_client_press_again_on = setting && setting[0] == '1';
-#endif
 		platform_log("player queues: a one-shot button let go and pressed again between two ticks %s (HALO_PRESS_AGAIN=%d)",
 			update_client_press_again_on ? "fires on the next" : "is lost", update_client_press_again_on);
 	}

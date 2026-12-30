@@ -153,57 +153,9 @@ uint32_t xenon_gpu_frame_before[3];
 void xenon_profile_frame(uint32_t frame, uint64_t begin, uint64_t end, const uint32_t *values) __attribute__((weak));
 static uint64_t draw_ticks;   /* time base ticks inside xenon_gpu_draw since the last report */
 
-/* GPU marks (2026-12-04; HALO_XENON_GPU_MARKS=<n>, off unless set). What the GPU is doing
-   inside a frame, measured by the GPU itself: at chosen places in the command stream the command
-   processor copies its clock (RBBM_PERFCOUNTER1, 498.75 MHz, ten times the time base; libraries/xsdk/
-   docs/HARDWARE.md, "A clock the GPU and the CPU both read" and "Queries and events") into memory
-   with PM4_REG_TO_MEM: the time it reached that place. Where pixels must be finished first it is
-   told to wait until idle before (the resolves wait so anyway). Every n-th frame each draw gets
-   one too, and a PM4_EVENT_WRITE_SHD time stamp (PS_DONE_TS with bit 31: the time its pixels
-   were done, on a clock of the same rate from another start, set against the first at the
-   frame's end, where both are written once the GPU is idle). The marks come back when the frame
-   is waited for (gpu_finish_frame) and go, with the frame's numbers (command words, constants
-   uploaded, shader changes, resolves), to the profiler (xenon_profile_gpu)
-   and so to ./calls.bin. Off,
-   every place below costs one test of a variable. Not with HALO_XENON_EMIT_THREAD. */
-#define MARK_ROOM 4096u
-#define MARK_FRAME_WORDS 32u
-enum
-{
-	MARK_START = 1,         /* the first commands after the frame before was handed over */
-	MARK_FLUSH = 2,         /* a batch of noted draws begins */
-	MARK_UNLOCKED = 3,      /* its vertices and indices made visible to the GPU */
-	MARK_DRAW = 4,          /* after a draw (every n-th frame); arg: its index in the batch */
-	MARK_DRAWS_DONE = 5,    /* a batch's draws all handed on */
-	MARK_RESOLVE_IDLE = 6,  /* before a copy out of the GPU's fast memory, everything before it finished; arg: which */
-	MARK_RESOLVE_DONE = 7,  /* the copy done */
-	MARK_FRAME_IDLE = 8,    /* the frame's last command, the GPU idle */
-	MARK_TEST = 9
-};
-/* (which copy: 1 drawing into a texture ends, 2 the screen copied for an effect, 3 depth copied for
-   visibility tests, 4 a texture filled, 5 the small picture, 6 the frame to the screen) */
-extern int stat_alu_uploaded;   /* (libxenon, xe.c: words of constants put in the commands) */
-void xenon_profile_gpu(const uint32_t *frame, const uint32_t *marks, unsigned int count) __attribute__((weak));
 void Xe_pStep(struct XenosDevice *xe, int x);
 void Xe_pBlockUntilIdle(struct XenosDevice *xe);
 #include <ppc/cache.h>
-
-/* the frame's own counts (words of mark_frame) */
-#define MARK_COUNT(word) ((void)0)
-#define MARK_ADD(word, value) ((void)0)
-
-/* GPU counters (2026-12-04, helper gpucounters; HALO_XENON_GPU_COUNTERS=1, off unless set). What
-   share of the GPU's time goes to vertex work and what to pixel work, counted by the GPU's own
-   performance counters (register numbers from Xenia's
-   register_table.inc, select values from the 360's GPUPERFEVENT_* names). At each frame's end, once the GPU is
-   idle (Xe_pBlockUntilIdle above it), the command processor copies every counter into memory
-   (PM4_REG_TO_MEM, as the GPU marks copy the clock); the processor reads them when the frame has
-   been waited for (gpu_finish_frame) and logs the change since the frame before:
-       xgpu: gc <frame> <set> <draws> <value> ...
-   The four shader-unit counters take turns between counter sets, one set a frame (written after the
-   frame's copies, with the GPU idle). In timed batches (HALO_XENON_DRAW_TIMES) each draw's counts
-   are read too, by the processor after each draw's wait: "xgpu: tc <batch>.<index> <set> <values>".
-   Off, every place below costs one test of a variable. */
 
 /* which inputs a vertex shader reads, from its list of vertex fetches (as
    libxenon's Xe_ShaderApplyVFetchPatches reads it), and the vertex format
@@ -264,14 +216,6 @@ static struct XenosSurface *screen, *small;
 #define UPDATE_PENDING 4u
 #define UPDATE_LOCK 0x10000u
 static int double_buffer;
-/* (HALO_XENON_FLIP_CHECK, debug, off by default; 2026-12-07, the top-of-screen band.
-   1: the display line at which each new screen address is seen taken; one taken before line 700 (the
-   blank begins at 720) is said, and counted in the 10-second line. 2: also a sum of one word in every
-   2 KB of a screen buffer, read from memory, when it is given to the display, once the display has
-   taken it, and at the next frame's end, while it is still shown; a sum that changed means the buffer
-   was written after the GPU was seen finished, or while it was being shown. Each sum costs about a
-   millisecond. On a10's fast turns: none of about 9,000 flips taken before line 700, none of about
-   4,800 buffers changed) */
 static uint32_t screen_address[2];   /* libxenon's, then the second */
 static int screen_ready;             /* the GPU has a picture in screen->ptr not yet shown */
 /* the time base's rate, a hardware fact: the processor's clock, 3.192 GHz, over 64 */
@@ -440,26 +384,6 @@ static uint32_t present_thread = 0xFFFFFFFFu;   /* the hardware thread of the la
 /* (draws that were put off go to the GPU first: further down, with xenon_gpu_draw) */
 static void flush_deferred(void);
 
-/* (2026-12-04, speed12 D: HALO_XENON_TEXTURE_LOG=1 says every handle made and given back, with the
-   caller's address and the frame, to find why two runs number their textures differently) */
-
-/* ---------- a shader the file does not have, from the Mac
-
-   The game generated a shader text whose compiled form is not in the shader
-   file. With HALO_XENON_SHADER_SERVER set (to anything but 0), the console
-   says so on the network (a broadcast, UDP port 7364, twice a second) and a server on the Mac connects
-   to the console (TCP port 7363),
-   takes the text, compiles it and answers on the same connection with the
-   shader; the Mac keeps the text for the next shader file. The Mac connects
-   to the console and not the other way round because on this network only
-   connections the Mac starts get through (its address has a mask that sends
-   its answers by way of the router; seen 2026-11-30). The wait is bounded
-   (15 seconds), and after two failures in a row no more are tried in this
-   run. Runs on the first hardware thread, as all the network does. With the
-   game's hooks on another thread (HALO_XENON_HOOK_THREAD, the default) it is
-   never asked; the game saves a missing shader's text to the data drive
-   instead (OpenCE xenon_d3d.inl, xenon_shader_save_offer). */
-
 /* (2026-12-04) HUD memory techniques: a high-res HUD sheet in a
    smaller format, encoded here (xbox360/graphics/hudformat.h, the same encoder as on the Mac).
    HALO_XENON_HUD_FORMAT is a list of format names (hudformat.h,
@@ -521,10 +445,6 @@ struct deferred_constant { unsigned char pixel, reg; float value[4]; };
 static struct deferred_draw *deferred_sets[2], *deferred;
 static struct deferred_constant *deferred_constant_sets[2], *deferred_constants;
 static unsigned int deferred_count, deferred_constant_count;
-/* (2026-12-04, HUD memory techniques) which of a batch's deferred draws are the HUD's: OpenCE's
-   xenon_hud_time (HALO_XENON_HUD_TIME=1, off unless set) notes the count at hud_draw_screen's start
-   and end; a batch timed draw by draw (HALO_XENON_DRAW_TIMES) says them in an "xgpu: thud" line, so
-   tools' sums can take the HUD's GPU time apart */
 
 /* what a draw being handed to the GPU reads its buffers and noted constants from (the current ones, or a frame job's) */
 static struct XenosVertexBuffer *emit_vertices;
@@ -679,16 +599,6 @@ static volatile int job_state;   /* 0 none, 1 posted, 2 being done */
    HALO_XENON_EMIT_THREAD), and only while the hierarchical test is on. */
 static float depth_first_start[256][4];   /* the vertex constants as given when the batch's first draw was noted */
 
-/* What the GPU spends on each draw of a frame (2026-12-01, HALO_XENON_DRAW_TIMES=<n>: every
-   n-th batch of draws; a measuring tool, off unless set). The GPU is handed one draw at a time
-   and waited for, as libxenon's Xe_Sync does in the middle of a frame, so the frame itself is
-   slow; what is learned is which draws its time goes to. The lines come out four a frame over
-   the next frames (the log loses lines sent in a burst). */
-
-/* Which draw changes a pixel (2026-12-03, HALO_XENON_PROBE=x,y,x,y...; a looking tool, off unless
-   set). In a frame that is saved the GPU is handed one draw at a time, and after each the colour,
-   depth and stencil at each place are read back; a draw that changed one is said in the log. */
-
 static void flush_deferred_body(void);
 
 /* (HALO_XENON_LAG, xenon_input.c: told when a frame's end begins (0), when it has been
@@ -725,15 +635,8 @@ static int emit_began;   /* (a frame's first draw handed on has set up libxenon'
 /* ---- functions of the included files (console/xgpu/xgpu_<job>.inl) ---- */
 static int frame_wrap_on(void);
 static uint32_t red_low(uint32_t argb);
-static __attribute__((no_instrument_function)) uint32_t mark_now(void);
-static __attribute__((no_instrument_function)) void mark_put(unsigned int kind, unsigned int arg, int idle, int event);
-static __attribute__((no_instrument_function)) void mark_calibrate(uint32_t *tb, uint32_t *gpu, uint32_t *gpu_high);
-static void marks_start(void);
 static void marks_handed_over(unsigned int frame, uint32_t present_begin, uint32_t kick_begin, uint32_t kick_end, uint32_t dwords);
 static void marks_finished(uint32_t wait_begin, uint32_t wait_end, int finished);
-static void counters_start(void);
-static void counters_frame_end(uint32_t frame);
-static void counters_finished(int finished);
 static void resolve_into(struct XenosSurface *surface, int source, int clear, int why);
 static uint32_t be32(const unsigned char *p);
 static int read_pack(const char *path);
@@ -1169,8 +1072,6 @@ static int start(void)
 		/* (the black stays in libxenon's buffer, shown; frames go to the other first) */
 		screen_setup();
 	}
-	marks_start();
-	counters_start();
 	printf("xgpu: drawing at %dx%d\n", framebuffer->width, framebuffer->height);
 	return 1;
 }

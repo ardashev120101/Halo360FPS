@@ -779,7 +779,6 @@ static struct
 	unsigned long ns[NUMBER_OF_TRANSPARENT_COSTS], groups[NUMBER_OF_TRANSPARENT_COSTS];
 } transparent_costs;
 
-#ifdef HALO_XENON
 /* (HALO_XENON_PASS_TIMES=2, a measurement switch) the GPU's time on each group goes to the log under its shader's name */
 static void transparent_geometry_group_timed(
 	struct transparent_geometry_group const *group)
@@ -830,7 +829,6 @@ static void transparent_geometry_group_timed(
 
 	return;
 }
-#endif
 
 /* groups first to first + count - 1 of the sorted queue, on whichever thread */
 static void transparent_geometry_draw_slice(
@@ -851,10 +849,8 @@ static void transparent_geometry_draw_slice(
 		unsigned long now;
 
 		transparent_geometry_group_prepare(group, FALSE, &first_person_flag);
-#ifdef HALO_XENON
 		if (xenon_d3d_pass_level() > 1)
 			transparent_geometry_group_timed(group);
-#endif
 		rasterizer_transparent_geometry_group_draw(group, FALSE);
 		now = draw_parts_now_ns();
 		ns[cost] += now - before;

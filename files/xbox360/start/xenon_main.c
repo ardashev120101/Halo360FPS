@@ -53,16 +53,9 @@ __attribute__((noinline)) static void ours(void)
 		(*each)();
 	printf("halo for the Xbox 360, inside its own system\n");
 	printf("halo: version %s\n", halo_version_long());
-#ifdef HALO_NAMED   /* (a try's name: here, and not in the version's words, for which the whole game would be merged again) */
-#define WORDS_OF(name) #name
-#define NAMED(name) WORDS_OF(name)
-	printf("halo: this one is %s\n", NAMED(HALO_NAMED));
-#endif
 	words_crash_page();
 	xenon_floor_begins();
 	wire_begin();   /* (nobody waits for it: the console's address takes the system its time) */
-	/* (five of the game's functions by the vector unit, game/source/speed/vec_switch.h. Here and not among the settings that both backs share, for all of their tests ran inside the Xbox's own system) */
-	setenv("HALO_XENON_VEC", "all", 1);
 	xenon_run_settings();
 	xenon_memory_log_start();
 	xenon_run_prepare();
@@ -136,21 +129,18 @@ int xenon_television_wide(void)
 	return wide;
 }
 
-#define planted(thread) (void)(thread)
-
-#define network_told() (void)0
-
 void xenon_back_turn(void)
 {
-	planted(0);
 	words_crash_turn();
 	network_poll();
-	network_told();
 	guide_looked_at();
 	if (words_way_out())
 		xenon_back_quit(1);
 }
-void xenon_back_spare_work(unsigned int thread) { planted(thread); }
+void xenon_back_spare_work(unsigned int thread)
+{
+	(void)thread;
+}
 void xenon_back_logs_end(void)
 {
 }

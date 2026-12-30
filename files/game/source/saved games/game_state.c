@@ -320,12 +320,8 @@ static long game_state_last_event_time = NONE;
 
 /* Halo 360 FPS: what became of a checkpoint and of a revert, on the console's log (a skip of a
 cinematic that started the map over left no line anywhere, 2026-12-01) */
-#ifdef HALO_XENON
 #include <stdio.h>
 #define CHECKPOINT_SAY(...) printf("halo: checkpoint: " __VA_ARGS__)
-#else
-#define CHECKPOINT_SAY(...) ((void)0)
-#endif
 
 static void game_state_note_event(
 	char const *event)
@@ -405,13 +401,9 @@ void game_state_save(
 		unsigned long save_started = system_milliseconds();
 
 		saved = game_state_write_to_file() != FALSE;
-#ifdef HALO_XENON
 		/* (one that finds no memory leaves the one before as it was: that stays the one to go back to) */
 		if (saved)
 			game_state_globals.saved_game_valid = TRUE;
-#else
-		game_state_globals.saved_game_valid = saved;
-#endif
 		(void)save_started;
 		CHECKPOINT_SAY("%s (%lu ms)\n", saved ? "saved" : "NOT SAVED: no memory for it; the one before stays",
 			system_milliseconds() - save_started);
@@ -1362,14 +1354,12 @@ void game_state_initialize(
 	/* port (Halo 360 FPS): and addresses into the map's tags and into itself: a
 	state saved where these lay elsewhere is refused as well. (Only where they
 	are not the usual ones, so that all saves of before stay good) */
-#ifdef HALO_XENON
 	if (XENON_TAG_CACHE_FIRST != 0x803A6000UL || XENON_GAME_STATE_FIRST != 0x96000000UL)
 	{
 		unsigned long places[2] = { XENON_TAG_CACHE_FIRST, XENON_GAME_STATE_FIRST };
 
 		crc_checksum_buffer((unsigned long *)&game_state_globals.allocation_size_checksum, places, sizeof(places));
 	}
-#endif
 	/* the native builds place their larger game state above the tag cache
 	(halo_port_capacity.h, cache/physical_memory_map.c) */
 	game_state_globals.base_address = game_state_allocate_buffer(HALO_PORT_GAME_STATE_BASE_ADDRESS, GAME_STATE_CPU_SIZE, GAME_STATE_GPU_SIZE);

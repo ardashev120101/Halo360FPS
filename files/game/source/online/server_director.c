@@ -78,8 +78,6 @@ long updater_server_available_network_version(void);
 int updater_server_install_start(void);
 int updater_server_install_poll(char *error, int size);
 
-#if HALO_SERVER_BUILD
-
 enum
 {
 	/* the network game server's states (network_server_manager.c's) */
@@ -2393,45 +2391,3 @@ void server_update(
 	}
 }
 
-#else
-
-void server_update(boolean main_menu_loaded, real seconds)
-{
-}
-
-char const *server_director_first_level(void)
-{
-	return NULL;
-}
-
-boolean server_director_ok_to_countdown(long player_count, boolean needs_more_teams)
-{
-	return FALSE;
-}
-
-void server_fatal(char const *text)
-{
-}
-
-boolean server_director_refuses_joins(void)
-{
-	return FALSE;
-}
-
-/* (the players' votes and the AFK kick ask these only of a dedicated
-server: network_votekick.c, network_afk.c) */
-boolean server_director_playing(void)
-{
-	return FALSE;
-}
-
-boolean server_director_end_game(short reason, boolean skip_postgame)
-{
-	return FALSE;
-}
-
-void server_director_player_removed(long machine_index, char const *reason)
-{
-}
-
-#endif

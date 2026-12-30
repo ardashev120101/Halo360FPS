@@ -14,16 +14,8 @@ threads, asynchronous procedure calls, time, memory and debug output.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-/* (Halo 360 FPS: the Xbox 360 build has no memory mapping, no processes and
-no system configuration to ask: xbox360) */
-#ifndef HALO_XENON
-#include <sys/mman.h>
-#endif
 #include <time.h>
 #include <unistd.h>
-#ifdef HALO_WEB
-#include <emscripten.h>
-#endif
 
 #define PLATFORM_HANDLE_SIGNATURE 0x686e646cUL /* 'hndl' */
 
@@ -630,11 +622,7 @@ DWORD WINAPI SleepEx(DWORD milliseconds, BOOL alertable)
 	if (milliseconds == INFINITE)
 	{
 		for (;;)
-#ifdef HALO_XENON
 			sched_yield(); /* (no signals to wait for: the thread idles for good) */
-#else
-			pause();
-#endif
 	}
 	duration.tv_sec = milliseconds / 1000;
 	duration.tv_nsec = (long)(milliseconds % 1000) * 1000000L;
@@ -661,16 +649,10 @@ static unsigned long long platform_clock_nanoseconds(void)
 {
 	static unsigned long long start;
 	unsigned long long value, expected = 0;
-#ifdef HALO_WEB
-	/* (the browser's clock, in milliseconds, which clock_gettime reads too,
-	without the 64-bit conversions of its way there) */
-	value = (unsigned long long)(emscripten_get_now() * 1000000.0);
-#else
 	struct timespec now;
 
 	clock_gettime(CLOCK_MONOTONIC, &now);
 	value = (unsigned long long)now.tv_sec * 1000000000ULL + (unsigned long long)now.tv_nsec;
-#endif
 	__atomic_compare_exchange_n(&start, &expected, value - 10000000000ULL, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED);
 	return value - __atomic_load_n(&start, __ATOMIC_RELAXED);
 }
@@ -858,14 +840,8 @@ SIZE_T WINAPI LocalSize(HLOCAL memory)
 
 VOID WINAPI GlobalMemoryStatus(LPMEMORYSTATUS status)
 {
-#ifdef HALO_XENON
 	/* (the console has 512 MB; the 64 MB below is what the game is told) */
 	long pages = 0, available = 0, page_size = 0;
-#else
-	long pages = sysconf(_SC_PHYS_PAGES);
-	long available = sysconf(_SC_AVPHYS_PAGES);
-	long page_size = sysconf(_SC_PAGESIZE);
-#endif
 	/* report at most an Xbox-sized 64 MB so size arithmetic in the game
 	cannot overflow 32 bits */
 	SIZE_T total = (SIZE_T)64 * 1024 * 1024;

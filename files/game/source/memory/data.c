@@ -77,9 +77,7 @@ void tick_shared_enter(void); void tick_shared_leave(void); /* port: game/source
 
 static void datum_initialize(struct data_array *data, struct datum_header *header);
 static boolean data_usable(struct data_array *data, void const *caller);
-#ifdef HALO_XENON
 static void *datum_missing(struct data_array *data, long index, void const *caller);
-#endif
 void platform_log(const char *format, ...);
 boolean game_state_holds(void const *address); /* port: saved games/game_state.c */
 
@@ -186,40 +184,8 @@ void *datum_get(
 		}
 	}
 
-#ifdef HALO_XENON
-	/* port (Halo 360 FPS): the same for the console, whose build has no asserts */
+	/* port (Halo 360 FPS): the console's build has no asserts: its log tells the array and the caller */
 	return datum_missing(data, index, __builtin_return_address(0));
-#elif defined(HALO_RELEASE)
-	/* port: a release build's message too, and where it was asked from
-	(debug.txt's reference address places it in the build): the caller
-	goes on with the NULL and crashes, with nothing else to say which
-	array and which caller it was */
-	{
-		char message[128];
-
-		csprintf(
-			message,
-			"%.32s index #%d (0x%x) is unused or changed (asked from %p)",
-			data->name,
-			index&0xFFFF,
-			index,
-			__builtin_return_address(0));
-		release_assert_failed(message, "c:\\halo\\SOURCE\\memory\\data.c", 412, TRUE);
-	}
-#else
-	match_vassert(
-		"c:\\halo\\SOURCE\\memory\\data.c",
-		412,
-		FALSE,
-		csprintf(
-			temporary,
-			"%s index #%d (0x%x) is unused or changed",
-			data->name,
-			index&0xFFFF,
-			index));
-#endif
-
-	return NULL;
 }
 
 void data_verify(
@@ -685,7 +651,6 @@ static boolean data_usable(
 	return FALSE;
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS): datum_get finds nothing. Says which array, what it holds there and who asked; the caller
 goes on with the NULL, and crashes. (Until 2026-12-16 the drawing's thread with its own copy of the game state,
 HALO_XENON_SPLIT_DRAW=3/4, also looked in the state itself; that copy is gone) */
@@ -710,7 +675,6 @@ __attribute__((noinline, cold)) static void *datum_missing(
 
 	return NULL;
 }
-#endif
 
 static void datum_initialize(
 	struct data_array *data,

@@ -20,7 +20,6 @@ static void copy_lines(unsigned char *to, unsigned char const *from, unsigned lo
 {
 	unsigned long at = 0;
 
-#ifdef HALO_XENON
 	if (!(((unsigned long)to | (unsigned long)from) & (LINE - 1)))
 	{
 		for (; at < 16 * LINE && at < bytes; at += LINE)
@@ -45,7 +44,6 @@ static void copy_lines(unsigned char *to, unsigned char const *from, unsigned lo
 				: : "b"(in), "b"(out) : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
 		}
 	}
-#endif
 	if (at < bytes)
 		memcpy(to + at, from + at, bytes - at);
 }

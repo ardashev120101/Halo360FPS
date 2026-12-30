@@ -147,14 +147,6 @@ symbols in this file:
 #include "other_maps/mcc_share.h" /* port: game/source/other_maps/mcc_share.c */
 #include "levels/xbox_endian.h" /* port (Halo 360 FPS): game/source/levels/xbox_endian.c, big-endian builds */
 #include "levels/tag_reference_hint.h" /* Halo 360 FPS: game/source/levels/tag_reference_hint.c */
-#ifdef HALO_ANDROID
-/* port: geometry the map holds and does not write, drawn on Android from
-GL buffers of its own (game/source/platform/graphics/d3d8_gl.c) */
-void xgpu_static_buffers_add(const void *buffers, long count, unsigned long stride, int indices, const void *end);
-void xgpu_static_buffers_remove(const void *buffers, long count, unsigned long stride, int indices);
-void xgpu_static_range_add(const void *start, unsigned long size, int indices);
-void xgpu_static_range_remove(const void *start, int indices);
-#endif
 
 /* ---------- constants */
 
@@ -661,12 +653,6 @@ void scenario_tags_unload(
 		custom_edition_cache_tags_unload();
 	else
 	{
-#ifdef HALO_ANDROID
-		struct cache_file_tag_header *tags = cache_file_globals.tag_header;
-
-		xgpu_static_buffers_remove(tags->vertex_buffers, tags->vertex_buffer_count, CACHE_FILE_BUFFER_SIZE, 0);
-		xgpu_static_buffers_remove(tags->index_buffers, tags->index_buffer_count, CACHE_FILE_BUFFER_SIZE, 1);
-#endif
 		model_vertices_gone(); /* port (Halo 360 FPS) */
 		tags_header_deregister_vertex_and_index_buffers(cache_file_globals.tag_header);
 	}
@@ -1459,17 +1445,6 @@ long scenario_tags_load(
 			/* port (Halo 360 FPS): the models' vertices drawn as they are (the console) */
 			model_vertices_loaded(cache_file_globals.tag_header->vertex_buffers, cache_file_globals.tag_header->vertex_buffer_count,
 				cache_file_globals.tag_header->index_buffers, cache_file_globals.tag_header->index_buffer_count);
-#ifdef HALO_ANDROID
-			/* port: (an Xbox map's model vertices and indices, in its tags
-			from the first buffer to their end) */
-			{
-				struct cache_file_tag_header *tags = cache_file_globals.tag_header;
-				const void *end = (const byte *)tag_cache_base_address + cache_file_globals.header.tag_data_size;
-
-				xgpu_static_buffers_add(tags->vertex_buffers, tags->vertex_buffer_count, CACHE_FILE_BUFFER_SIZE, 0, end);
-				xgpu_static_buffers_add(tags->index_buffers, tags->index_buffer_count, CACHE_FILE_BUFFER_SIZE, 1, end);
-			}
-#endif
 			cache_file_globals.tags_loaded = TRUE;
 			tag_get_fast_table_update();
 			/* port: a PAL map played as the NTSC maps are (game/source/levels/pal_tags.c) */
@@ -1673,20 +1648,6 @@ boolean scenario_structure_bsp_load(
 			structure_bsp_header->base_address);
 		level_part_times_mark("vertices");
 	}
-#ifdef HALO_ANDROID
-	/* port: (an Xbox bsp's vertices and lightmap vertices, from the first
-	buffer to the bsp's end, and the indices its surfaces draw: a Custom
-	Edition bsp's too, whose vertices custom_edition_geometry.c gave buffers) */
-	{
-		const void *end = (const byte *)reference->base_address + reference->file_size;
-
-		xgpu_static_buffers_add(structure_bsp_header->vertex_buffers, structure_bsp_header->vertex_buffer_count,
-			CACHE_FILE_BUFFER_SIZE, 0, end);
-		xgpu_static_buffers_add(structure_bsp_header->index_buffers, structure_bsp_header->index_buffer_count,
-			CACHE_FILE_BUFFER_SIZE, 0, end);
-		xgpu_static_range_add(reference->base_address, (unsigned long)reference->file_size, 1);
-	}
-#endif
 	tag_instance = cache_get_tag_instance(reference->structure_bsp.index);
 	match_assert(
 		"c:\\halo\\SOURCE\\cache\\cache_files.c",
@@ -1715,15 +1676,6 @@ void scenario_structure_bsp_unload(
 		return;
 	}
 
-#ifdef HALO_ANDROID
-	{
-		struct cache_file_structure_bsp_header *bsp = cache_file_globals.structure_bsp_header;
-
-		xgpu_static_buffers_remove(bsp->vertex_buffers, bsp->vertex_buffer_count, CACHE_FILE_BUFFER_SIZE, 0);
-		xgpu_static_buffers_remove(bsp->index_buffers, bsp->index_buffer_count, CACHE_FILE_BUFFER_SIZE, 0);
-		xgpu_static_range_remove(reference->base_address, 1);
-	}
-#endif
 	level_vertices_gone(); /* port (Halo 360 FPS) */
 	structure_bsp_header_deregister_vertex_buffers(cache_file_globals.structure_bsp_header);
 	/* port: the buffers a Halo Custom Edition bsp was given

@@ -890,7 +890,6 @@ static long hires_text_font_get(
 	return hires_font;
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS): a level's load: the letters of its fonts, drawn into the atlas now. Until 2026-12-21 the picture that
 first showed a letter waited for it, and a message such as "hold X to swap for ..." (walking over a gun) brings some twenty */
 void rasterizer_text_prepare_for_new_map(
@@ -912,7 +911,6 @@ void rasterizer_text_prepare_for_new_map(
 
 	return;
 }
-#endif
 
 /* port: the font tag's character's ink in its bitmap's columns x0 to x1 and
 rows y0 to y1 (its pixels' coverage, added) */
@@ -1178,7 +1176,6 @@ cache_hardware_format_character(
 		match_assert("c:\\halo\\SOURCE\\rasterizer\\rasterizer_text.c", 646, font_character->bitmap_height<=HARDWARE_CHARACTER_CACHE_BITMAP_HEIGHT);
 
 		font_character->pad = magic_number;
-#ifdef HALO_XENON
 		/* port (the Xbox 360 build): a character is about to be written into the cache's texture.
 		The console keeps its own copy of each texture and looks for changes by reading a few
 		words of it, which a new character between them escapes: "G os " for "Ghost", seen on
@@ -1188,7 +1185,6 @@ cache_hardware_format_character(
 
 			xenon_texture_write_serial++;
 		}
-#endif
 
 		if (cell_width + hardware_character_cache.x0 > HARDWARE_CHARACTER_CACHE_BITMAP_WIDTH)
 		{

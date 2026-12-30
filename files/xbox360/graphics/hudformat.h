@@ -21,13 +21,8 @@
 #include <string.h>
 
 /* (not every user calls every function) */
-#if defined(__GNUC__)
 #define HUDFMT_FN static __attribute__((unused))
 #define HUDFMT_DATA __attribute__((unused))
-#else
-#define HUDFMT_FN static
-#define HUDFMT_DATA
-#endif
 
 enum
 {

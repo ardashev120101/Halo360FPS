@@ -37,8 +37,6 @@ owner, or with server.log_addresses; the invite only for admins.
 #include <stdlib.h>
 #include <string.h>
 
-#if HALO_SERVER_BUILD
-
 /* server_director.c's */
 long long server_director_joined_time(long slot);
 /* port/linux/src/updater.c's */
@@ -697,24 +695,3 @@ void server_event_map_share(
 	server_json_free(&json);
 }
 
-#else
-
-void server_event_player_killed(long killing_player_index, long killing_object_index, long dead_player_index,
-	boolean friendly_fire)
-{
-}
-
-void server_event_chat(short player_index, short channel, char const *text)
-{
-}
-
-void server_event_speed_hack(long machine_index, char const *names, real rate, long ahead_ticks, char const *action)
-{
-}
-
-void server_event_map_share(long machine_index, char const *map, char const *state, unsigned long done,
-	unsigned long total)
-{
-}
-
-#endif

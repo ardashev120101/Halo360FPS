@@ -16,15 +16,12 @@
 
    Inside the Xbox's own system (2026-12-25, xbox360/crash/fault.c, which hands
    over the kernel's copy of the registers in the order used here) the vector is
-   the kernel's: ALIGN_NO_VECTOR, and memory lies at other addresses:
+   the kernel's, and memory lies at other addresses:
    ALIGN_MEMORY(address), whether a program's own may be there. ALIGN_SAY: who
    takes the report's lines, as printf takes them. */
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
-#ifndef ALIGN_NO_VECTOR
-#include <ppc/cache.h>
-#endif
 #ifndef ALIGN_MEMORY
 #define ALIGN_MEMORY(address) ((address) >= 0x80000000u && (address) < 0xA0000000u)
 #endif
@@ -161,22 +158,6 @@ int xenon_alignment_emulate(uint64_t *context)
 	}
 	DONE(1);
 }
-
-#ifndef ALIGN_NO_VECTOR
-extern unsigned char xenon_alignment_stub[], xenon_alignment_stub_end[];
-
-/* puts the handler in the place of libxenon's entry for vector 0x600 */
-void xenon_alignment_install(void)
-{
-	unsigned char *vector = (unsigned char *)0x80000600;
-	unsigned int bytes = (unsigned int)(xenon_alignment_stub_end - xenon_alignment_stub);
-
-	memcpy(vector, xenon_alignment_stub, bytes);
-	memdcbst(vector, (int)bytes);
-	memicbi(vector, (int)bytes);
-	printf("align: unaligned floating-point loads and stores are handled (%u bytes at the vector)\n", bytes);
-}
-#endif
 
 /* the places that trapped, the busiest first, to the log */
 void xenon_alignment_report(void)

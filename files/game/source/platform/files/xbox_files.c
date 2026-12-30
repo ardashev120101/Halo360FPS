@@ -23,9 +23,7 @@ matched case-insensitively, like the Xbox's FATX volumes.
 #include "platform/network/server_mode.h"
 #include "steam_workshop.h"
 #include "mcc_local_package.h"
-#ifdef HALO_XENON
 #include "xbox360/layer.h" /* Halo 360 FPS */
-#endif
 
 #include <ctype.h>
 #include <errno.h>
@@ -118,7 +116,6 @@ const char *platform_data_root(void)
 						snprintf(root, sizeof(root), "%s", executable);
 				}
 			}
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 			/* (a dedicated server asks nobody: it says what is missing and
 			stops, server_mode.c) */
 			if (!has_maps(root) && executable_directory[0] && !halo_server_mode() &&
@@ -127,7 +124,6 @@ const char *platform_data_root(void)
 			{
 				snprintf(root, sizeof(root), "%s", executable_directory);
 			}
-#endif
 			if (!has_maps(root))
 				platform_log("no maps/ folder found; set paths.data in config.toml to the folder that holds maps/");
 		}
@@ -172,12 +168,6 @@ const char *platform_save_root(void)
 
 		if (*environment)
 			snprintf(root, sizeof(root), "%s", environment);
-#ifdef _WIN32
-		/* the Windows build (port/windows) keeps saves in the roaming
-		application data folder */
-		else if (getenv("APPDATA") && *getenv("APPDATA"))
-			snprintf(root, sizeof(root), "%s/halo", getenv("APPDATA"));
-#endif
 		else if (data_home && *data_home)
 			snprintf(root, sizeof(root), "%s/halo-linux", data_home);
 		else if (home && *home)
@@ -363,7 +353,6 @@ void platform_translate_path(const char *xbox_path, char *host_path, unsigned lo
 
 			snprintf(resolved, sizeof(resolved), "%s/%c", platform_save_root(), drive);
 			/* every Xbox drive always exists; create its directory on first use */
-#ifdef HALO_XENON
 			{
 				static unsigned long there;   /* Halo 360 FPS: a bit a letter; asked of the drive once, not for every file */
 				const unsigned long letter = 1ul << (drive - 'a');
@@ -375,10 +364,6 @@ void platform_translate_path(const char *xbox_path, char *host_path, unsigned lo
 					__atomic_or_fetch(&there, letter, __ATOMIC_RELAXED);
 				}
 			}
-#else
-			if (posix_stat(resolved, &information) != 0)
-				posix_make_directory(resolved);
-#endif
 		}
 		cursor += 2;
 	}
@@ -405,28 +390,11 @@ void platform_translate_path(const char *xbox_path, char *host_path, unsigned lo
 		if (!component_length || strspn(component, ". ") == component_length)
 			continue;
 
-#ifdef HALO_XENON
 		/* Halo 360 FPS (2026-12-22): as it is spelled. The console's drives are FAT, where a name is the same in any case
 		(libfat, _FAT_directory_entryFromPath), so the drive finds the file itself. Looking through every folder on the way for the
 		right spelling, for every file asked for, was most of the 4 s (10 s on a slow stick) in which the main menu took no
 		button (a player: "took about 10 seconds for campaign to get selected") */
 		snprintf(on_disk, sizeof(on_disk), "%s", component);
-#else
-		if (posix_find_entry_case_insensitive(resolved, component, on_disk, sizeof(on_disk)))
-		{
-			/* prefer an exact match when several spellings exist */
-			char exact[1100];
-			struct posix_file_information information;
-
-			snprintf(exact, sizeof(exact), "%s/%s", resolved, component);
-			if (posix_stat(exact, &information) == 0)
-				snprintf(on_disk, sizeof(on_disk), "%s", component);
-		}
-		else
-		{
-			snprintf(on_disk, sizeof(on_disk), "%s", component);
-		}
-#endif
 		length = strlen(resolved);
 		snprintf(resolved + length, sizeof(resolved) - length, "/%s", on_disk);
 	}
@@ -525,7 +493,6 @@ void platform_maps_folder_check(struct platform_maps_folder *maps)
 	memset(maps, 0, sizeof(*maps));
 	/* the data root as the player finds it (whole: Windows' is the
 	executable's folder's, or paths.data's) */
-#ifndef _WIN32
 	if (root[0] != '/' && getcwd(maps->root, sizeof(maps->root)))
 	{
 		size_t length = strlen(maps->root);
@@ -534,7 +501,6 @@ void platform_maps_folder_check(struct platform_maps_folder *maps)
 			snprintf(maps->root + length, sizeof(maps->root) - length, "/%s", root);
 	}
 	else
-#endif
 	{
 		snprintf(maps->root, sizeof(maps->root), "%s", root);
 	}
@@ -633,11 +599,9 @@ HANDLE WINAPI CreateFileA(LPCSTR file_name, DWORD desired_access, DWORD share_mo
 	descriptor = open(path, flags | O_CLOEXEC, 0644);
 	if (descriptor < 0)
 	{
-#ifdef HALO_XENON
 		/* (Halo 360 FPS, while the console's first level is brought up) */
 		platform_log("xenon: cannot open '%s' (from '%s', flags 0x%x): error %d%s", path, file_name, (unsigned int)flags,
 			errno, existed ? "; it is there" : "; no such file");
-#endif
 		platform_set_last_error_from_errno(errno);
 		if (errno == ENOENT && !existed && (flags & O_CREAT))
 			SetLastError(ERROR_PATH_NOT_FOUND);
@@ -890,14 +854,11 @@ DWORD WINAPI GetFileSize(HANDLE handle, LPDWORD size_high)
 
 	if (!file)
 	{
-#ifdef HALO_XENON
 		platform_log("xenon: GetFileSize: %p is not a file handle", (void *)handle);
-#endif
 		return INVALID_FILE_SIZE;
 	}
 	if (posix_fstat(file->descriptor, &information) != 0)
 	{
-#ifdef HALO_XENON
 		/* (Halo 360 FPS: libxenon's fstat has been seen to fail on a file that
 		is open and readable, the level's map on the data drive, 2026-11-30;
 		the size is then taken by seeking to the end and back) */
@@ -915,7 +876,6 @@ DWORD WINAPI GetFileSize(HANDLE handle, LPDWORD size_high)
 			return (DWORD)end;
 		}
 		errno = fstat_error;
-#endif
 		platform_set_last_error_from_errno(errno);
 		return INVALID_FILE_SIZE;
 	}
@@ -1165,9 +1125,7 @@ long halo_read_file(const char *file_name, void *bytes, unsigned long size)
 	long done = -1;
 
 	platform_translate_path(file_name, path, sizeof(path));
-#ifdef HALO_XENON
 	xenon_files_enter();
-#endif
 	source = open(path, O_RDONLY | O_CLOEXEC);
 	if (source >= 0)
 	{
@@ -1183,9 +1141,7 @@ long halo_read_file(const char *file_name, void *bytes, unsigned long size)
 		}
 		close(source);
 	}
-#ifdef HALO_XENON
 	xenon_files_leave();
-#endif
 	return done;
 }
 

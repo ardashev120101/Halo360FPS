@@ -31,13 +31,10 @@ Plain C, no console calls.sh). */
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#if defined(__ALTIVEC__) && defined(__powerpc__)
 #include <altivec.h>
-#define XD_VECTORS 1
 #undef bool
 #undef vector
 #undef pixel
-#endif
 
 #define XD_REGISTERS 512u            /* shader constants: 256 of the vertex shader's, then 256 of the pixel shader's */
 #define XD_GROUPS (XD_REGISTERS / 4u)
@@ -205,7 +202,6 @@ static inline void xd_constant(struct xd_writer *w, unsigned int reg, const void
 {
 	uint32_t *held = w->constants[reg];
 	unsigned int group = reg >> 2;
-#ifdef XD_VECTORS
 	/* (any address: two loads and a permute; one compare) */
 	__vector unsigned int a = vec_ld(0, (const unsigned int *)value), b = vec_ld(15, (const unsigned int *)value);
 	__vector unsigned int want = vec_perm(a, b, vec_lvsl(0, (const unsigned char *)value));
@@ -213,11 +209,6 @@ static inline void xd_constant(struct xd_writer *w, unsigned int reg, const void
 	if (vec_all_eq(want, vec_ld(0, (const unsigned int *)held)) && (w->used[group >> 5] >> (group & 31u) & 1u))
 		return;
 	vec_st(want, 0, (unsigned int *)held);
-#else
-	if (!memcmp(held, value, 16) && (w->used[group >> 5] >> (group & 31u) & 1u))
-		return;
-	memcpy(held, value, 16);
-#endif
 	w->used[group >> 5] |= 1u << (group & 31u);
 	w->behind[group >> 5] |= 1u << (group & 31u);
 }
@@ -292,7 +283,6 @@ static inline void xd_constants_write(struct xd_writer *w)
 			to = w->at;
 			for (i = 0; i < count; i++, from += 16, to += 16)
 			{
-#ifdef XD_VECTORS
 				const __vector unsigned int a = vec_ld(0, (const unsigned int *)from), b = vec_ld(16, (const unsigned int *)from);
 				const __vector unsigned int c = vec_ld(32, (const unsigned int *)from), d = vec_ld(48, (const unsigned int *)from);
 
@@ -300,9 +290,6 @@ static inline void xd_constants_write(struct xd_writer *w)
 				vec_st(b, 16, (unsigned int *)to);
 				vec_st(c, 32, (unsigned int *)to);
 				vec_st(d, 48, (unsigned int *)to);
-#else
-				memcpy(to, from, 64);
-#endif
 			}
 			w->at = to;
 		}

@@ -64,7 +64,6 @@ static void gpu_finish_frame(void)
 		frame_path_note(mftb());
 	xe->frameidx++;
 	marks_finished((uint32_t)before, (uint32_t)mftb(), finished);
-	counters_finished(finished);
 	visibility_finished(finished);
 	if (xenon_lag_frame)
 		xenon_lag_frame(2);

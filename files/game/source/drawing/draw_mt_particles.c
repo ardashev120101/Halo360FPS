@@ -35,25 +35,10 @@ void platform_log(char const *format, ...);   /* (the game's log: a whole line a
 #include "scheduler/job_sched.h"
 #include "scheduler/wait_near.h"
 
-#ifdef HALO_XENON
 #include "xbox360/graphics/xenon_split_draw_asm.h"
 /* the time base's lower half, 49.875 MHz (it wraps every 86 s: only differences are used) */
 static unsigned long now_ticks(void) { return ticks_now(); }
 static unsigned long ticks_to_us(unsigned long ticks) { return (unsigned long)((unsigned long long)ticks * 1000ull / 49875ull); }
-#else
-#include <sched.h>
-#ifndef CLOCK_MONOTONIC
-#define CLOCK_MONOTONIC 1   /* (the x86 reference build compiles with __STRICT_ANSI__, which hides it; Linux's value) */
-#endif
-static unsigned long now_ticks(void)
-{
-	struct timespec t;
-
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (unsigned long)t.tv_sec * 1000000ul + (unsigned long)t.tv_nsec / 1000ul;
-}
-static unsigned long ticks_to_us(unsigned long ticks) { return ticks; }
-#endif
 
 int draw_mt_particles_on_helper(void)
 {

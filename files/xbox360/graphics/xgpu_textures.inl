@@ -212,7 +212,6 @@ static void texture_memory_changed(void *start, unsigned int bytes)
 	   the test build that first made this call, is the one
 	   after which the console went quiet, 2026-12-01 00:11.) */
 	Xe_pInvalidateGpuCache(xe, (int)chip_address(start), (int)((bytes + 4095) & ~4095u));
-	MARK_COUNT(16);
 }
 
 int xenon_gpu_texture_native(int handle, const struct xenon_gpu_native_texture *texture)

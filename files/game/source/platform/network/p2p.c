@@ -67,9 +67,6 @@ only look up and create stand-ins.
 #include "log_address.h"
 #include "network_address_bytes.h"
 #include "ikcp.h"
-#ifdef HALO_PROFILE
-#include "profile_trace.h"
-#endif
 
 #include <stddef.h>
 #include <stdio.h>
@@ -92,19 +89,10 @@ enum
 	/* a host needs a UDP stand-in for two or three ports of every other
 	machine, and a stream for each one's connection; one peer can have no
 	more than these */
-#ifdef P2P_GUEST_ONLY
 	MAXIMUM_PROXIES = 16,
-#else
-	MAXIMUM_PROXIES = 512,
-#endif
 	MAXIMUM_PEER_PROXIES = 4,
-#ifdef P2P_GUEST_ONLY
 	MAXIMUM_LISTENERS = 8,
 	MAXIMUM_STREAMS = 4,
-#else
-	MAXIMUM_LISTENERS = 64,
-	MAXIMUM_STREAMS = 160,
-#endif
 	MAXIMUM_PEER_STREAMS = 4,
 	MAXIMUM_PEER_OPENING_STREAMS = 2,
 	/* the game's sockets' ports (xnet.c), and the ports it sent peers
@@ -321,32 +309,6 @@ struct stun_server
 };
 
 pthread_mutex_t p2p_lock = PTHREAD_MUTEX_INITIALIZER;
-
-#ifdef HALO_PROFILE
-/* the p2p thread's own track of the profiling build's recording
-(profile_trace.c): profile.c's sections are the game thread's alone */
-static struct
-{
-	int pass;
-	int tunnel_receive;
-	int kcp_update;
-	int streams;
-} p2p_profile_names;
-
-/* the recording's track lock: the game thread flips the recording and its
-arenas under it, and this thread records under it, so each record lands in
-one arena; a pass that drops the lock (DNS, key exchange) can straddle a
-cut, and profile_trace_end drops that scope */
-void p2p_profile_lock(void)
-{
-	pthread_mutex_lock(&p2p_lock);
-}
-
-void p2p_profile_unlock(void)
-{
-	pthread_mutex_unlock(&p2p_lock);
-}
-#endif
 
 static struct
 {
@@ -704,34 +666,16 @@ static struct peer *find_peer_by_address(unsigned long address)
 
 /* ---------- this machine's hardware id */
 
-#ifdef _WIN32
-/* win32_p2p.c's: the SMBIOS system UUID, else the registry's MachineGuid */
-int posix_hardware_id_source(char *text, int size);
-#endif
-
-/* what this machine is known by, as text (none: 0): Windows' SMBIOS UUID or
-MachineGuid (win32_p2p.c); Linux's /etc/machine-id; Android's ANDROID_ID,
-which only the app's Java can read and puts in hardware_id.txt
-(LauncherActivity.java) */
+/* what this machine is known by, as text (none: 0) */
 static int hardware_id_source(char *text, int size)
 {
-#ifdef _WIN32
-	return posix_hardware_id_source(text, size);
-#else
 	static const char *const linux_paths[] = { "/etc/machine-id", "/var/lib/dbus/machine-id" };
-	char android_path[1024];
 	const char *paths[2];
 	int path_count = 0;
 	int index;
 
-#ifdef HALO_ANDROID
-	snprintf(android_path, sizeof(android_path), "%s/hardware_id.txt", platform_data_root());
-	paths[path_count++] = android_path;
-#else
-	(void)android_path;
 	paths[path_count++] = linux_paths[0];
 	paths[path_count++] = linux_paths[1];
-#endif
 	for (index = 0; index < path_count; index++)
 	{
 		FILE *file = fopen(paths[index], "rb");
@@ -748,7 +692,6 @@ static int hardware_id_source(char *text, int size)
 			return 1;
 	}
 	return 0;
-#endif
 }
 
 /* this machine's hardware id, as hex (empty if it has none to tell): a hash
@@ -1327,10 +1270,6 @@ static void stun_setup(void)
 {
 	const char *text = config_string("network.stun_servers");
 
-#ifdef HALO_WEB
-	/* (a page's addresses are its WebRTC connections' own: web_p2p.c) */
-	text = "";
-#endif
 	while (*text && p2p.stun_count < MAXIMUM_STUN_SERVERS)
 	{
 		const char *end = text + strcspn(text, ",");
@@ -2636,10 +2575,6 @@ static void probe_end(int index)
 
 int p2p_probe_start(const unsigned char *host_hash, const unsigned char *token)
 {
-#ifdef HALO_WEB
-	/* (a browser reaches a host only by a WebRTC connection of its own) */
-	return 0;
-#else
 	unsigned char host[P2P_IDENTIFIER_SIZE];
 	struct peer *peer;
 	int free_index = -1;
@@ -2677,7 +2612,6 @@ int p2p_probe_start(const unsigned char *host_hash, const unsigned char *token)
 	memcpy(p2p.probes[free_index].identifier, host, P2P_IDENTIFIER_SIZE);
 	p2p.probes[free_index].time = p2p_now();
 	return 1;
-#endif
 }
 
 /* the probes timed (PROBE_PINGS answered) end, as do those not reached in
@@ -3320,13 +3254,7 @@ int p2p_peer_reached(const unsigned char *peer_identifier, unsigned long *addres
 
 void p2p_set_hosting_allowed(int allowed)
 {
-#ifdef P2P_GUEST_ONLY
 	(void)allowed;
-#else
-	pthread_mutex_lock(&p2p_lock);
-	p2p.hosting_lan_only = !allowed;
-	pthread_mutex_unlock(&p2p_lock);
-#endif
 }
 
 int p2p_invite_link(char *link, int size)
@@ -3471,10 +3399,6 @@ static void update_upnp(void)
 
 	if (allowed < 0)
 		allowed = config_boolean("network.allow_upnp") ? 1 : 0;
-#ifdef HALO_WEB
-	/* (a page cannot reach the router) */
-	allowed = 0;
-#endif
 	if (!allowed || p2p.upnp_working || p2p.stopping)
 		return;
 	if (p2p.upnp_forwarded)
@@ -3569,9 +3493,6 @@ static void handoff_answer(const unsigned char *key, const unsigned char *messag
 
 int p2p_hand_off_invite(void)
 {
-#ifdef HALO_ANDROID
-	return 0;
-#else
 	char invite[256];
 	unsigned char key[P2P_SHA256_SIZE];
 	unsigned char message[12 + sizeof(invite) + P2P_SEAL_OVERHEAD];
@@ -3609,7 +3530,6 @@ int p2p_hand_off_invite(void)
 	if (result)
 		platform_log("Internet play: passed the invite to the copy of the game already running");
 	return result;
-#endif
 }
 
 static void handoff_readable(void)
@@ -3633,43 +3553,12 @@ static void handoff_readable(void)
 	p2p_invite_received(invite);
 }
 
-#ifdef HALO_ANDROID
-/* the app's activity writes a link it was opened with here */
-static void poll_invite_file(void)
-{
-	static unsigned long checked_time;
-	char path[512];
-	char taken[512];
-	char text[256];
-	FILE *file;
-	size_t size;
-
-	if (!elapsed(checked_time, 1000))
-		return;
-	checked_time = p2p_now();
-	snprintf(path, sizeof(path), "%s/join_link.txt", platform_data_root());
-	snprintf(taken, sizeof(taken), "%s/join_link.taken", platform_data_root());
-	/* (taken first: a link the launcher writes while this reads is left for
-	the next look, not removed unread) */
-	if (rename(path, taken) != 0)
-		return;
-	file = fopen(taken, "rb");
-	if (!file)
-		return;
-	size = fread(text, 1, sizeof(text) - 1, file);
-	fclose(file);
-	remove(taken);
-	text[size] = 0;
-	p2p_invite_received(text);
-}
-#endif
-
 /* ---------- the thread */
 
 /* (Halo 360 FPS) one look at everything, under p2p_lock, which is let go of
 while it waits: what has come is taken, what is due is done. may_wait: until
-something comes, as the thread does; else what is there already
-(p2p_service) */
+something comes, for a tunnel with a thread of its own; else what is there
+already (p2p_service) */
 static void p2p_turn(int may_wait)
 {
 	enum
@@ -3773,9 +3662,6 @@ static void p2p_turn(int may_wait)
 		pthread_mutex_lock(&p2p_lock);
 		if (p2p.stopping)
 			return;
-#ifdef HALO_PROFILE
-		profile_trace_begin(p2p_profile_names.pass);
-#endif
 		/* the wait lasted far longer than asked (the process was suspended
 		or the machine slept): what the sockets report is stale */
 		if (elapsed(waited, (unsigned long)wait + PEER_TIMEOUT))
@@ -3801,13 +3687,7 @@ static void p2p_turn(int may_wait)
 			switch (owner & 255)
 			{
 			case _owner_tunnel:
-#ifdef HALO_PROFILE
-				profile_trace_begin(p2p_profile_names.tunnel_receive);
-#endif
 				tunnel_readable();
-#ifdef HALO_PROFILE
-				profile_trace_end(p2p_profile_names.tunnel_receive);
-#endif
 				break;
 			case _owner_handoff:
 				if (socket == p2p.handoff_socket)
@@ -3827,9 +3707,6 @@ static void p2p_turn(int may_wait)
 				break;
 			}
 		}
-#ifdef HALO_PROFILE
-		profile_trace_begin(p2p_profile_names.streams);
-#endif
 		for (index = 0, asked = 0; index < write_count; index++)
 		{
 			int socket = write[index];
@@ -3854,22 +3731,13 @@ static void p2p_turn(int may_wait)
 			if (stream->used && stream->state == _stream_connecting && elapsed(stream->created_time, 5000))
 				stream_local_closed(stream);
 		}
-#ifdef HALO_PROFILE
-		profile_trace_end(p2p_profile_names.streams);
-#endif
 		p2p_signal_update(read, read_count, write, write_count);
 
-#ifdef HALO_PROFILE
-		profile_trace_begin(p2p_profile_names.kcp_update);
-#endif
 		for (index = 0; index < MAXIMUM_STREAMS; index++)
 		{
 			if (p2p.streams[index].used)
 				stream_update(&p2p.streams[index]);
 		}
-#ifdef HALO_PROFILE
-		profile_trace_end(p2p_profile_names.kcp_update);
-#endif
 		update_peers();
 		update_probes();
 		webrtc_busy = p2p_webrtc_update();
@@ -3895,38 +3763,9 @@ static void p2p_turn(int may_wait)
 		update_reaching();
 		update_upnp();
 		p2p_discord_update();
-#ifdef HALO_ANDROID
-		poll_invite_file();
-#endif
-#ifdef HALO_PROFILE
-		profile_trace_end(p2p_profile_names.pass);
-#endif
 		turned = p2p_now();
 	}
 }
-
-#ifndef P2P_GUEST_ONLY
-static DWORD WINAPI p2p_thread(void *unused)
-{
-	(void)unused;
-#ifdef HALO_PROFILE
-	profile_trace_thread_register(_profile_track_p2p);
-	p2p_profile_names.pass = profile_trace_name("p2p.pass");
-	p2p_profile_names.tunnel_receive = profile_trace_name("p2p.tunnel_receive");
-	p2p_profile_names.kcp_update = profile_trace_name("p2p.kcp_update");
-	p2p_profile_names.streams = profile_trace_name("p2p.streams");
-#endif
-	pthread_mutex_lock(&p2p_lock);
-#ifndef HALO_ANDROID
-	/* (here: it may wait for a program) */
-	p2p_register_url_scheme("halo", "Halo: Combat Evolved invite");
-#endif
-	while (!p2p.stopping)
-		p2p_turn(1);
-	pthread_mutex_unlock(&p2p_lock);
-	return 0;
-}
-#endif
 
 /* (Halo 360 FPS) a machine whose network belongs to one thread, the Xbox 360:
 there is no thread here, and whoever looks at the network calls this as well,
@@ -3982,13 +3821,11 @@ void p2p_initialize(unsigned long local_address)
 		posix_socket_setsockopt(p2p.tunnel_socket, SOL_SOCKET, SO_SNDBUF, &size, sizeof(size));
 		posix_socket_setsockopt(p2p.tunnel_socket, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size));
 	}
-#ifndef HALO_ANDROID
 	/* the first copy of the game takes the invites later ones are opened
 	with */
 	p2p.has_handoff_key = handoff_key(p2p.handoff_key);
 	if (p2p.has_handoff_key)
 		p2p.handoff_socket = open_socket(SOCK_DGRAM, network_long(0x7F000001), network_short(HANDOFF_PORT), NULL);
-#endif
 	stun_setup();
 	pthread_mutex_lock(&p2p_lock);
 	/* Install ownership before a worker can start, including an immediate
@@ -4005,20 +3842,9 @@ void p2p_initialize(unsigned long local_address)
 		}
 		p2p.exit_registered = 1;
 	}
-#ifdef P2P_GUEST_ONLY
 	/* (a game that this machine hosts for its own network is not offered to
 	the internet; nobody lets it: p2p_set_hosting_allowed) */
 	p2p.hosting_lan_only = 1;
-#else
-	p2p.thread = CreateThread(NULL, 0, p2p_thread, NULL, 0, NULL);
-	if (!p2p.thread)
-	{
-		close_socket(&p2p.tunnel_socket);
-		close_socket(&p2p.handoff_socket);
-		pthread_mutex_unlock(&p2p_lock);
-		return;
-	}
-#endif
 	p2p.running = 1;
 	pthread_mutex_unlock(&p2p_lock);
 	if (command_line_invite(invite, sizeof(invite)))

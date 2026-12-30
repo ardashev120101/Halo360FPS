@@ -95,7 +95,6 @@ machine (their datum identifiers need not be).
 #include "network_afk.h"
 #include "network_map_vote.h"
 #include "menus/latency_meter.h"
-#include "profile_sections.h"
 #include "server_director.h"
 
 #include <limits.h>
@@ -543,28 +542,6 @@ struct distributed_packer
 /* ---------- globals */
 
 static long distributed_last_sent_time = NONE;
-
-/* the tick's steps, timed in the profiling build */
-PROFILE_SECTION(distributed_tick_apply_predictions_section, "network_distributed_tick.apply_predictions")
-PROFILE_SECTION(distributed_tick_apply_vehicle_predictions_section, "network_distributed_tick.apply_vehicle_predictions")
-PROFILE_SECTION(distributed_tick_objects_host_tick_section, "network_distributed_tick.objects_host_tick")
-PROFILE_SECTION(distributed_tick_plan_players_section, "network_distributed_tick.plan_players")
-PROFILE_SECTION(distributed_tick_damage_host_tick_section, "network_distributed_tick.damage_host_tick")
-PROFILE_SECTION(distributed_tick_send_statistics_section, "network_distributed_tick.send_statistics")
-PROFILE_SECTION(distributed_tick_send_pings_section, "network_distributed_tick.send_pings")
-PROFILE_SECTION(distributed_tick_send_structure_bsp_section, "network_distributed_tick.send_structure_bsp")
-PROFILE_SECTION(distributed_tick_send_players_section, "network_distributed_tick.send_players")
-PROFILE_SECTION(distributed_tick_actors_host_tick_section, "network_distributed_tick.actors_host_tick")
-PROFILE_SECTION(distributed_tick_coop_host_tick_section, "network_distributed_tick.coop_host_tick")
-PROFILE_SECTION(distributed_tick_send_pickups_section, "network_distributed_tick.send_pickups")
-PROFILE_SECTION(distributed_tick_send_game_state_section, "network_distributed_tick.send_game_state")
-PROFILE_SECTION(distributed_tick_note_own_positions_section, "network_distributed_tick.note_own_positions")
-PROFILE_SECTION(distributed_tick_send_inputs_section, "network_distributed_tick.send_inputs")
-PROFILE_SECTION(distributed_tick_send_predictions_section, "network_distributed_tick.send_predictions")
-PROFILE_SECTION(distributed_tick_objects_client_tick_section, "network_distributed_tick.objects_client_tick")
-PROFILE_SECTION(distributed_tick_damage_client_tick_section, "network_distributed_tick.damage_client_tick")
-PROFILE_SECTION(distributed_tick_coop_client_tick_section, "network_distributed_tick.coop_client_tick")
-PROFILE_SECTION(distributed_tick_batches_flush_section, "network_distributed_tick.batches_flush")
 
 /* how each player last died, by absolute index: the host's own, which it
 sends its clients, and a client's copy of the host's */
@@ -5031,18 +5008,17 @@ void network_distributed_tick(
 					distributed_living_unit(distributed_player(player_index)));
 			}
 		}
-		profile_scope(distributed_tick_apply_predictions_section, distributed_apply_predictions(FALSE);)
-		profile_scope(distributed_tick_apply_vehicle_predictions_section, network_objects_apply_vehicle_predictions();)
-		profile_scope(distributed_tick_apply_predictions_section, distributed_apply_predictions(TRUE);)
-		profile_scope(distributed_tick_objects_host_tick_section, network_objects_host_tick();)
-		profile_scope(distributed_tick_plan_players_section, distributed_host_plan_players();)
-		profile_scope(distributed_tick_damage_host_tick_section, network_damage_host_tick();)
+		distributed_apply_predictions(FALSE);
+		network_objects_apply_vehicle_predictions();
+		distributed_apply_predictions(TRUE);
+		network_objects_host_tick();
+		distributed_host_plan_players();
+		network_damage_host_tick();
 		if (distributed_statistics_due || game_time_get() % STATISTICS_INTERVAL_TICKS == 0)
-			profile_scope(distributed_tick_send_statistics_section,
-				distributed_send_statistics(game_time_get() % STATISTICS_REFRESH_TICKS == 0);)
+			distributed_send_statistics(game_time_get() % STATISTICS_REFRESH_TICKS == 0);
 		distributed_statistics_due = FALSE;
 		if (game_time_get() % PING_INTERVAL_TICKS == 0)
-			profile_scope(distributed_tick_send_pings_section, distributed_send_pings();)
+			distributed_send_pings();
 		if (game_time_get() % PING_REFRESH_TICKS == 0 && latency_meter_enabled())
 			distributed_refresh_pings();
 		/* (before the players, so clients load a new BSP before they hear
@@ -5050,33 +5026,33 @@ void network_distributed_tick(
 		if (network_coop_active() && (global_structure_bsp_index_get() != distributed_sent_structure_bsp_index ||
 			game_time_get() % STRUCTURE_BSP_INTERVAL_TICKS == 0))
 		{
-			profile_scope(distributed_tick_send_structure_bsp_section, distributed_send_structure_bsp();)
+			distributed_send_structure_bsp();
 		}
-		profile_scope(distributed_tick_send_players_section, distributed_host_send_players();)
-		profile_scope(distributed_tick_actors_host_tick_section, network_actors_host_tick();)
-		profile_scope(distributed_tick_coop_host_tick_section, network_coop_host_tick();)
-		profile_scope(distributed_tick_send_pickups_section, distributed_send_pickups();)
+		distributed_host_send_players();
+		network_actors_host_tick();
+		network_coop_host_tick();
+		distributed_send_pickups();
 		if (game_time_get() % GAME_STATE_INTERVAL_TICKS == 0)
-			profile_scope(distributed_tick_send_game_state_section, distributed_send_game_state(NONE);)
+			distributed_send_game_state(NONE);
 		network_votekick_host_tick();
 		network_afk_host_tick();
 	}
 	else if (connection == _game_connection_network_client)
 	{
-		profile_scope(distributed_tick_note_own_positions_section, distributed_note_own_positions();)
+		distributed_note_own_positions();
 		if (game_time_get() % PING_REFRESH_TICKS == 0 && latency_meter_enabled())
 			distributed_refresh_pings();
-		profile_scope(distributed_tick_send_inputs_section, distributed_client_send_inputs();)
-		profile_scope(distributed_tick_send_predictions_section, distributed_client_send_predictions();)
-		profile_scope(distributed_tick_objects_client_tick_section, network_objects_client_tick();)
-		profile_scope(distributed_tick_damage_client_tick_section, network_damage_client_tick();)
-		profile_scope(distributed_tick_coop_client_tick_section, network_coop_client_tick();)
+		distributed_client_send_inputs();
+		distributed_client_send_predictions();
+		network_objects_client_tick();
+		network_damage_client_tick();
+		network_coop_client_tick();
 	}
 	/* (when this tick's messages were sent: the round trips that name it
 	are timed by it) */
 	distributed_tick_sent_times[game_time_get() & (TICK_SENT_TIMES - 1)].time = game_time_get();
 	distributed_tick_sent_times[game_time_get() & (TICK_SENT_TIMES - 1)].milliseconds = system_milliseconds();
-	profile_scope(distributed_tick_batches_flush_section, distributed_batches_flush();)
+	distributed_batches_flush();
 	distributed_machines.in_tick = FALSE;
 	distributed_machines.valid = FALSE;
 }

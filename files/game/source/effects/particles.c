@@ -104,7 +104,6 @@ symbols in this file:
 #include "drawing/draw_blocks.h" /* Halo 360 FPS: game/source (the check mode) */
 #include "scheduler/frame_loops.h" /* Halo 360 FPS: game/source (the particles' movement on several threads) */
 #include "drawing/draw_parts.h" /* Halo 360 FPS: game/source (whether other threads draw now) */
-#include "profile_sections.h" /* port: game/include/profile_sections.h */
 void tick_shared_enter(void); void tick_shared_leave(void); /* port: game/source/scheduler/tick_jobs.c */
 void platform_log(char const *format, ...);
 
@@ -231,8 +230,6 @@ static boolean particle_update_physics(
 static real const particle_collision_effect_scale_bounds[2] = {1.5f, 0.5f};
 
 static struct profile_section particles_update_section = {"particles_update", NONE, TRUE};
-PROFILE_SECTION(particles_wait_section, "particles.wait")
-PROFILE_SECTION(particles_left_section, "particles.left")
 /* A frame was a tick on the Xbox. The native builds draw several frames per
 tick (game/source/drawing/render_interpolation.c), so what counted frames counts
 30 Hz ticks of game time instead: particles that animate once a frame step
@@ -1598,8 +1595,7 @@ void particles_update_finish(
 	log = !collision_log_in_period();
 	if (log)
 		collision_log_continue_period(1);
-	profile_scope(particles_wait_section, frame_loop_finish(_frame_loop_particles);)
-	profile_scope_enter(particles_left_section)
+	frame_loop_finish(_frame_loop_particles);
 	for (particle_index = data_next_index(particle_data, NONE);
 		particle_index != NONE;
 		particle_index = data_next_index(particle_data, particle_index))
@@ -1616,7 +1612,6 @@ void particles_update_finish(
 	}
 	if (draw_reads_on(_draw_reads_particles_drawn_bit | _draw_reads_particles_delete_bit))
 		particles_marks_clear();
-	profile_scope_exit(particles_left_section)
 	if (log)
 		collision_log_end_period();
 

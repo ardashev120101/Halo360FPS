@@ -20,13 +20,10 @@
 #define XVISIBLE_H
 #include <stdint.h>
 #include <string.h>
-#if defined(__ALTIVEC__) && defined(__powerpc__)
 #include <altivec.h>
-#define XVISIBLE_VECTORS 1
 #undef bool
 #undef vector
 #undef pixel
-#endif
 
 #define XVISIBLE_ACROSS 1280u
 #define XVISIBLE_DOWN 720u
@@ -110,7 +107,6 @@ static inline unsigned int xvisible_within(int from, int to)
 }
 
 /* one line, whose first pixel is x, y, into the sums */
-#ifdef XVISIBLE_VECTORS
 struct xvisible_rule { __vector unsigned int depth, reference, mask, less, equal, more, greater; };
 
 /* a word from memory in every lane (never one just written: the processor would wait for it) */
@@ -140,15 +136,6 @@ static inline __vector unsigned int xvisible_passes(const struct xvisible_rule *
 
 	return vec_andc(stencil, hidden);
 }
-#else
-static inline int xvisible_pass(const struct xvisible_test *t, uint32_t word, int greater)
-{
-	const uint32_t there = word & 0xFFFFFF00u, value = word & t->mask;
-
-	return (greater ? t->depth >= there : t->depth <= there) &&
-		(t->function >> (value > t->reference ? 0 : value == t->reference ? 1 : 2) & 1u);
-}
-#endif
 
 /* the lines noted since the last time, counted */
 static void xvisible_look(const unsigned char *copy, const struct xvisible_test *tests, struct xvisible_sum *sums, const uint32_t *noted,
@@ -161,12 +148,10 @@ static void xvisible_look(const unsigned char *copy, const struct xvisible_test 
 		const unsigned int number = noted[at] >> 16;
 		const struct xvisible_test *const t = &tests[number];
 		struct xvisible_sum *const sum = &sums[number];
-#ifdef XVISIBLE_VECTORS
 		const struct xvisible_rule rule = { xvisible_all(&t->depth), xvisible_all(&t->reference), xvisible_all(&t->mask),
 			vec_ld(0, xvisible_yes[t->function & 1u]), vec_ld(0, xvisible_yes[t->function >> 1 & 1u]),
 			vec_ld(0, xvisible_yes[t->function >> 2 & 1u]), vec_ld(0, xvisible_yes[greater != 0]) };
 		__vector unsigned int seen = vec_ld(0, sum->seen), looked = vec_ld(0, sum->looked);
-#endif
 
 		for (; at < count && noted[at] >> 16 == number; at++)
 		{
@@ -175,7 +160,6 @@ static void xvisible_look(const unsigned char *copy, const struct xvisible_test 
 			const int x = (int)across * 16, y = (int)down * 2;
 			unsigned int word;
 
-#ifdef XVISIBLE_VECTORS
 			if (at + XVISIBLE_AHEAD < count)
 				__asm__ volatile("dcbt 0,%0" : : "r"(copy + xvisible_line(noted[at + XVISIBLE_AHEAD] & 127u,
 					noted[at + XVISIBLE_AHEAD] >> 7 & 511u) * XVISIBLE_LINE));
@@ -196,32 +180,15 @@ static void xvisible_look(const unsigned char *copy, const struct xvisible_test 
 				seen = vec_sub(seen, vec_and(xvisible_passes(&rule, vec_ld((int)word * 4, (const unsigned int *)line)), inside));
 				looked = vec_sub(looked, inside);
 			}
-#else
-			for (word = 0; word < 32; word++)
-			{
-				const int column = x + (int)(word >> 3) * 4 + (int)(word & 3u), row = y + (int)(word >> 2 & 1u);
-
-				if (column < t->x0 || column >= t->x1 || row < t->y0 || row >= t->y1)
-					continue;
-				sum->looked[word & 3u]++;
-				sum->seen[word & 3u] += (uint32_t)xvisible_pass(t, line[word], greater);
-			}
-#endif
 		}
-#ifdef XVISIBLE_VECTORS
 		vec_st(seen, 0, sum->seen);
 		vec_st(looked, 0, sum->looked);
-#endif
 	}
 }
 
 static inline void xvisible_forget(const unsigned char *line)
 {
-#if defined(__powerpc__)
 	__asm__ volatile("dcbf 0,%0" : : "r"(line));
-#else
-	(void)line;
-#endif
 }
 
 /* all tests of a frame: how many pixels of each can be seen. fresh: a bit a line, all 0 (which of the copy's lines the processor
@@ -247,9 +214,7 @@ static void xvisible_count(const unsigned char *copy, const struct xvisible_test
 
 				if (count == XVISIBLE_NOTED)
 				{
-#if defined(__powerpc__)
 					__asm__ volatile("sync");
-#endif
 					xvisible_look(copy, tests, sums, noted, count, greater);
 					count = 0;
 				}
@@ -261,9 +226,7 @@ static void xvisible_count(const unsigned char *copy, const struct xvisible_test
 				noted[count++] = number << 16 | down << 7 | across;
 			}
 	}
-#if defined(__powerpc__)
 	__asm__ volatile("sync");
-#endif
 	xvisible_look(copy, tests, sums, noted, count, greater);
 	for (number = 0; number < test_count; number++)
 	{

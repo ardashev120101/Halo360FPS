@@ -94,19 +94,11 @@ enum
 	push out (one each UNPROVEN_ANSWER_INTERVAL at most, after the first
 	few: about 11 seconds), so a joiner's proof, which follows its answer at
 	once, finds its own */
-#ifdef P2P_GUEST_ONLY
 	MAXIMUM_ASKERS = 1,
-#else
-	MAXIMUM_ASKERS = 256,
-#endif
 	/* the requests a session was made from, which make none again (a
 	host takes at most a few new players a minute: this is hours of them;
 	one is not forgotten while its host nonce lasts: USED_REQUEST_TIME) */
-#ifdef P2P_GUEST_ONLY
 	MAXIMUM_USED_REQUESTS = 1,
-#else
-	MAXIMUM_USED_REQUESTS = 1024,
-#endif
 	/* (a slot's: hceu/3/lobby/s/ and a key hash in hex) */
 	TOPIC_SIZE = 64,
 	NONCE_SIZE = 8,
@@ -1783,19 +1775,6 @@ static void brokers_list(char *text, size_t size)
 	int comment = 0;
 
 	text[0] = 0;
-#ifdef HALO_WEB
-	{
-		/* a page reaches brokers over WebSockets alone (web_net.c): the
-		WebSocket URLs of brokers.txt's that have them, or those the page
-		names (?brokers=, for tests) */
-		const char *page = getenv("HALO_WEB_BROKERS");
-
-		(void)name, (void)path, (void)file, (void)file_size, (void)index, (void)length, (void)comment;
-		snprintf(text, size, "%s", page && *page ? page :
-			"wss://broker.emqx.io:8084/mqtt,wss://broker.hivemq.com:8884/mqtt,wss://test.mosquitto.org:8081/mqtt");
-		return;
-	}
-#endif
 	/* (Halo 360 FPS: "./": the current folder, on the console the Halo drive's) */
 	if (name[0] == '/' || name[0] == '\\' || (name[0] && name[1] == ':') || !strncmp(name, "./", 2))
 		snprintf(path, sizeof(path), "%s", name);

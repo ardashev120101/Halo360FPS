@@ -46,21 +46,15 @@ password's command is never logged nor answered with the password.
 void platform_log(char const *format, ...);
 void platform_translate_path(char const *xbox_path, char *host_path, unsigned long host_path_size);
 
-#if HALO_SERVER_BUILD
-
 enum
 {
 	MAXIMUM_WORDS = 8,
 	/* a moderator's ban's longest (an admin's has none) */
 	MODERATOR_BAN_SECONDS = 24 * 60 * 60,
 	/* bans.txt's lines the ban commands read */
-#ifdef HALO_XENON
 	/* (a line is kept twice, 1 KB in all, and the console's loader takes no
 	image past 0x05FE0000: 2048 lines were 2 MB of it) */
 	MAXIMUM_BAN_LINES = 256,
-#else
-	MAXIMUM_BAN_LINES = 2048,
-#endif
 	BAN_LINE_SIZE = 512,
 	/* say's lines a minute from the web (the owner's are not counted) */
 	SAY_PER_MINUTE = 20,
@@ -2200,22 +2194,3 @@ char *server_commands_run(
 	return captured ? server_console_capture_end() : NULL;
 }
 
-#else
-
-boolean server_command_try(char const *expression, boolean *result)
-{
-	return FALSE;
-}
-
-char *server_commands_run(char const *line, int role, int origin, boolean *succeeded)
-{
-	*succeeded = FALSE;
-	return NULL;
-}
-
-int server_commands_role(void)
-{
-	return 0;
-}
-
-#endif

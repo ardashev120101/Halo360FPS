@@ -263,8 +263,6 @@ short structure_visibility_find_objects(
 extern boolean debug_objects;
 extern short debug_rasterizer_light_count;
 
-#define RO(part, on, ...) { __VA_ARGS__ }
-
 /* ---------- globals */
 
 boolean render_shadows = TRUE;
@@ -364,7 +362,7 @@ void render_objects(
 		game_state_check_drawing_data_array(cached_object_render_states);
 
 	rasterizer_models_begin(FALSE);
-	RO(find, TRUE, find_rendered_objects();)
+	find_rendered_objects();
 
 	data.shadow = FALSE;
 
@@ -417,7 +415,7 @@ void render_objects_prepare(
 	if (draw_reads_on(_draw_reads_render_states_bit))
 		game_state_check_drawing_data_array(cached_object_render_states);
 	rasterizer_models_find_obscurer();
-	RO(find, TRUE, find_rendered_objects();)
+	find_rendered_objects();
 	render_state_ages_begin(&render_state_ages);
 	for (index = 0; index < render_object_globals.rendered_object_count; index++)
 	{
@@ -425,8 +423,7 @@ void render_objects_prepare(
 
 		if (render_object_needs_lighting(object_index))
 		{
-			RO(lighting, TRUE,
-				object_get_cached_render_lighting(object_index, object_get_level_of_detail_pixels(object_index));)
+			object_get_cached_render_lighting(object_index, object_get_level_of_detail_pixels(object_index));
 		}
 	}
 	render_state_ages_end(&render_state_ages);
@@ -656,10 +653,9 @@ static void render_object_list(
 			object_is_first_person_camera(object_index) && first_person_legs_wanted(object_index);
 		real_matrix4x3 const *node_matrices;
 
-		RO(nodes, !data->shadow,
-			node_matrices = legs ?
-				first_person_legs_node_matrices(object_index, object_get_node_matrices(object_index)) :
-				object_get_node_matrices(object_index);)
+		node_matrices = legs ?
+			first_person_legs_node_matrices(object_index, object_get_node_matrices(object_index)) :
+			object_get_node_matrices(object_index);
 		/* port: the function values the picture shows
 		(object_function_values_for_render), kept in the rasterizer's memory
 		for the frame: a modifier's group, a queued transparent part and a
@@ -1409,10 +1405,9 @@ static void render_object(
 
 			if (needs_lighting)
 			{
-				RO(lighting, TRUE,
-					data->lighting = object_get_cached_render_lighting(
-						data->object_index,
-						object_get_level_of_detail_pixels(data->object_index));)
+				data->lighting = object_get_cached_render_lighting(
+					data->object_index,
+					object_get_level_of_detail_pixels(data->object_index));
 			}
 			else
 			{

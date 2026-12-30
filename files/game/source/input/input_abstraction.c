@@ -835,14 +835,12 @@ void input_abstraction_update(
 					error_code = _error_controller_unplugged_start_to_continue;
 					show_error = local_player_exists(controller_index);
 				}
-#ifdef HALO_XENON
 				/* port (Halo 360 FPS): with one player every controller is
 				theirs, as the first (pc_menu_split_players): the other places
 				go because nobody plays there any more, not because a
 				controller was unplugged */
 				if (controller_index > 0 && !pc_menu_split_players())
 					show_error = FALSE;
-#endif
 				if (show_error == TRUE)
 				{
 					if (virtual_keyboard_active())

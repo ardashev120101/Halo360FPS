@@ -121,10 +121,6 @@ static int claim_place(short claim, long owner_index, short number, long actor_i
 	return 1;
 }
 
-/* an answer that hangs on who came first goes through a play's record (play_inputs.h), by its number among the questions of this think. alone: what he is told when nobody else
-thinks in the same step */
-#define told(answer, alone) (answer)
-
 static int counted(short claim, int his)
 {
 	__sync_fetch_and_add(&asked[claim], 1);
@@ -135,7 +131,7 @@ static int counted(short claim, int his)
 
 int ai_claim(short claim, long owner_index, short number, long actor_index)
 {
-	return !claiming() || (int)told(counted(claim, claim_place(claim, owner_index, number, actor_index)), 1);
+	return !claiming() || (int)counted(claim, claim_place(claim, owner_index, number, actor_index));
 }
 
 void ai_claim_give_back(short claim, long owner_index, short number, long actor_index)
@@ -164,8 +160,8 @@ int ai_claim_one_of(short claim, long owner_index, short from, short below, long
 		return 1;
 	for (number = from; number < below; number++)
 		if (claim_place(claim, owner_index, number, actor_index))
-			return (int)told(counted(claim, 1), 1);
-	return (int)told(counted(claim, 0), 1);
+			return (int)counted(claim, 1);
+	return (int)counted(claim, 0);
 }
 
 static int claim_left_now(short claim, long owner_index, short from, short below, long actor_index)
@@ -197,14 +193,14 @@ int ai_claim_left(short claim, long owner_index, short from, short below, long a
 	/* (=2: nobody is told beforehand, so that the place is lost in the last moment) */
 	if (!claiming() || claims_wanted == 2)
 		return from < below;
-	return (int)told(claim_left_now(claim, owner_index, from, below, actor_index), from < below);
+	return (int)claim_left_now(claim, owner_index, from, below, actor_index);
 }
 
 int ai_has_set_out(long actor_index)
 {
 	if (!running || (claims_wanted == 2 && !setting_out) || tick_job_actor() == actor_index)
 		return 0;
-	return (int)told(__atomic_load_n(&set_out[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)], __ATOMIC_ACQUIRE), 0);
+	return (int)__atomic_load_n(&set_out[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)], __ATOMIC_ACQUIRE);
 }
 
 void ai_set_out(long actor_index)
@@ -232,7 +228,7 @@ short ai_claimed_firing_position(long actor_index)
 	if (!running || tick_job_actor() == actor_index || claims_wanted == 2)
 		return NONE;
 	/* (0 is none: NONE) */
-	return (short)told((short)((int)__atomic_load_n(&claimed_positions[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)], __ATOMIC_ACQUIRE) - 1), NONE);
+	return (short)((short)((int)__atomic_load_n(&claimed_positions[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)], __ATOMIC_ACQUIRE) - 1));
 }
 
 void ai_claims_line(void)

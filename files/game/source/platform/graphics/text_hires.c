@@ -70,7 +70,6 @@ static int pack_x, pack_y, pack_row_height;
 static int dirty_top = ATLAS_SIZE, dirty_bottom;
 static unsigned long placeholder_data, placeholder_width, placeholder_height;
 static GLuint atlas_texture;
-#ifdef HALO_XENON
 /* Halo 360 FPS: the Xbox 360's GPU code (xbox360/graphics/xenon_d3d.inl) has no OpenGL; it keeps an 8-bit
 texture of the atlas and copies into it the rows that changed (text_hires_atlas_rows). The glyphs are
 rasterized on the game's thread and the copy may be made on another (HALO_XENON_HOOK_THREAD), so what
@@ -80,7 +79,6 @@ atlas_resets. Rows above the band's top never change until a reset. */
 static volatile unsigned long atlas_serial, atlas_resets;
 static volatile long atlas_band_top, atlas_rows_used;
 #define ATLAS_BARRIER() __asm__ volatile("lwsync" : : : "memory")
-#endif
 
 /* tag names compared as the game does, ignoring case (and without the POSIX
 strcasecmp, which the Windows build has not) */
@@ -132,13 +130,11 @@ static void atlas_reset(float scale)
 	pack_x = pack_y = pack_row_height = 0;
 	dirty_top = 0;
 	dirty_bottom = ATLAS_SIZE;
-#ifdef HALO_XENON
 	atlas_band_top = 0;
 	atlas_rows_used = 0;
 	ATLAS_BARRIER();
 	atlas_resets++;
 	atlas_serial++;
-#endif
 }
 
 long text_hires_font(char const *tag_name, float cap_height, short const *letter_widths, float oversample)
@@ -220,7 +216,6 @@ int text_hires_covers(long font, unsigned long code)
 	return code < 32 || code == ' ' || stbtt_FindGlyphIndex(&fonts[font].info, (int)code) != 0;
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS (2026-12-21): what the glyphs made in the pictures cost them, for the log; the game's thread's */
 static struct { unsigned long count, ticks, in_picture, most; } late_glyphs;
 
@@ -261,7 +256,6 @@ void text_hires_make(long font)
 			fonts[font].tag, (glyph_clock() - from) / 49875.0);
 	memset(&late_glyphs, 0, sizeof(late_glyphs));
 }
-#endif
 
 int text_hires_glyph(long font, unsigned long code, struct text_hires_glyph *glyph)
 {
@@ -295,9 +289,7 @@ int text_hires_glyph(long font, unsigned long code, struct text_hires_glyph *gly
 		int index = stbtt_FindGlyphIndex(&fonts[font].info, (int)code);
 		int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 		int width, height, advance = 0, bearing = 0;
-#ifdef HALO_XENON
 		unsigned long from = glyph_clock();
-#endif
 
 		if (index)
 		{
@@ -340,23 +332,19 @@ int text_hires_glyph(long font, unsigned long code, struct text_hires_glyph *gly
 		glyphs[slot].advance = advance * fonts[font].scale * fonts[font].narrowing;
 		if (width > 0 && height > 0)
 		{
-#ifdef HALO_XENON
 			if (pack_y + height + 2 * ATLAS_PADDING > atlas_rows_used)
 				atlas_rows_used = pack_y + height + 2 * ATLAS_PADDING;
 			atlas_band_top = pack_y;
 			ATLAS_BARRIER();
 			atlas_serial++;
-#endif
 			pack_x += width + 2 * ATLAS_PADDING;
 			if (height + 2 * ATLAS_PADDING > pack_row_height)
 				pack_row_height = height + 2 * ATLAS_PADDING;
 		}
-#ifdef HALO_XENON
 		from = glyph_clock() - from;
 		late_glyphs.count++;
 		late_glyphs.ticks += from;
 		late_glyphs.in_picture += from;
-#endif
 	}
 	if (!glyphs[slot].width || !glyphs[slot].height)
 		return 0;
@@ -380,7 +368,6 @@ void text_hires_register_atlas(const unsigned long *texture, unsigned long width
 	placeholder_height = height;
 }
 
-#ifdef HALO_XENON
 int text_hires_atlas_is(unsigned long data)
 {
 	return data && data == placeholder_data;
@@ -423,7 +410,6 @@ const unsigned char *text_hires_atlas_rows(unsigned long data, unsigned long *si
 	copied_top = band_top;
 	return atlas;
 }
-#endif
 
 unsigned int text_hires_atlas_texture(unsigned long data)
 {

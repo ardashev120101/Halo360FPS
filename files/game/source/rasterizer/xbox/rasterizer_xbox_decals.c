@@ -140,10 +140,8 @@ symbols in this file:
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
 #include "saved games/game_state.h"
 #include "support/xenon_settings_game.h" /* port: game/source (Halo 360 FPS: HALO_XENON_FIX_OFF) */
-#ifdef HALO_XENON
 #include "direct_vertices.h" /* Halo 360 FPS: vertices written straight into the GPU's memory */
 #include "platform/graphics/xenon_decal_vertices.h"
-#endif
 
 /* ---------- constants */
 
@@ -313,10 +311,8 @@ static RECORDER_LOCAL struct
 static RECORDER_LOCAL short decal_batch_count = 0;
 
 static void rasterizer_decals_draw_batch(void);
-#ifdef HALO_XENON
 /* Halo 360 FPS: a byte as a colour's part (_rasterizer_decals_initialize, rasterizer_decals_draw_batch_direct) */
 static real decal_colour_parts[256];
-#endif
 
 /* port: the order the decals of a cluster are drawn in. Where it makes no
 difference (a run of decals whose blend functions commute: they do not
@@ -558,14 +554,12 @@ void _rasterizer_decals_initialize(
 		local_vertex_cache);
 	/* port (Halo 360 FPS): every decal made asks for room here, among some 1,500 others */
 	lruv_keep_pages(local_vertex_cache);
-#ifdef HALO_XENON
 	{
 		short part;
 
 		for (part = 0; part < NUMBEROF(decal_colour_parts); part++)
 			decal_colour_parts[part] = part / 255.0f;
 	}
-#endif
 
 	return;
 }
@@ -960,7 +954,6 @@ static void rasterizer_decals_vertex(
 	return;
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS direct-draws (2026-12-21): the batch's vertices written straight into the GPU's memory, in place of three
 calls a vertex, the same numbers (in a30's fight the calls were half of what the
 decals took). FALSE: not this way, and the calls draw it */
@@ -1001,7 +994,6 @@ static boolean rasterizer_decals_draw_batch_direct(
 
 	return TRUE;
 }
-#endif
 
 /* port: draws the decals batched (decal_batch) */
 static void rasterizer_decals_draw_batch(
@@ -1011,13 +1003,11 @@ static void rasterizer_decals_draw_batch(
 
 	if (!decal_batch_count)
 		return;
-#ifdef HALO_XENON
 	if (rasterizer_decals_draw_batch_direct())
 	{
 		decal_batch_count = 0;
 		return;
 	}
-#endif
 	IDirect3DDevice8_Begin(global_d3d_device, D3DPT_QUADLIST);
 	for (batch_index = 0; batch_index < decal_batch_count; batch_index++)
 	{

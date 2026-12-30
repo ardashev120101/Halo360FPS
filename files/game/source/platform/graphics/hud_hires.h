@@ -57,7 +57,6 @@ struct hud_hires_embedded
 extern const struct hud_hires_embedded hud_hires_embedded[];
 extern const unsigned int hud_hires_embedded_count;
 
-#ifdef HALO_XENON
 /* Halo 360 FPS: a HUD texture's mip levels as the Xbox 360 build keeps them for a bitmap of this size,
 stacked top to bottom in one PNG (game/assets/hud/console) */
 struct hud_hires_console_sheet
@@ -89,7 +88,6 @@ struct hud_hires_finished
 };
 extern const struct hud_hires_finished hud_hires_finished[];
 extern const unsigned int hud_hires_finished_count;
-#endif
 
 struct hud_hires_ce_stock
 {

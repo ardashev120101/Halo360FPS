@@ -96,7 +96,6 @@ static void flush_deferred_body(void)
 	emit_vertices = vertices;
 	emit_indices = indices;
 	emit_constants = deferred_constants;
-	mark_put(MARK_FLUSH, deferred_count, 0, 0);
 	if (vertex_used > vertex_synced)
 	{
 		Xe_VB_Lock(xe, vertices, (int)vertex_synced, (int)(vertex_used - vertex_synced), XE_LOCK_WRITE);
@@ -116,13 +115,11 @@ static void flush_deferred_body(void)
 		index_used = (index_used + 32767u) & ~32767u;
 	vertex_synced = vertex_used;
 	index_synced = index_used;
-	mark_put(MARK_UNLOCKED, 0, 0, 0);
 	depth_first();
 	for (index = 0; index < deferred_count; index++)
 	{
 		draw_emit(&main_emitter, &deferred[index].draw, &deferred[index]);
 	}
-	mark_put(MARK_DRAWS_DONE, deferred_count, 0, 0);
 	/* (a small picture still being drawn into is copied, and the screen is what is drawn to again) */
 	target_switch(0, 0);
 	deferred_count = deferred_constant_count = 0;

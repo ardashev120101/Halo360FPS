@@ -41,16 +41,12 @@ struct server_log_line
 
 /* a line on standard output and in the ring */
 void server_log(int level, const char *category, const char *format, ...)
-#ifdef __GNUC__
 	__attribute__((format(printf, 3, 4)))
-#endif
 	;
 /* a line on standard output alone, kept out of the ring the web's viewers
 read (/api/log, sv_log) and of the remote console's: a secret's */
 void server_log_private(int level, const char *category, const char *format, ...)
-#ifdef __GNUC__
 	__attribute__((format(printf, 3, 4)))
-#endif
 	;
 /* a line in the ring alone */
 void server_log_ring(int level, const char *category, const char *text);

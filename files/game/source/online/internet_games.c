@@ -11,14 +11,9 @@ Halo 360 FPS: OpenCE's games on the internet, on or off (internet_games.h).
 
 void platform_log(char const *format, ...);
 
-#ifdef HALO_XENON
 /* (xbox360/network/xenon_internet.c) */
 void xenon_internet_set(int on);
 int xenon_internet_is_on(void);
-#else
-int config_boolean(char const *name);
-int config_write_boolean(char const *name, int value);
-#endif
 
 /* ---------- private code */
 
@@ -26,12 +21,7 @@ int config_write_boolean(char const *name, int value);
 a change counts from the next start of the game) */
 static void network_set(boolean on)
 {
-#ifdef HALO_XENON
 	xenon_internet_set(on);
-#else
-	if (!config_boolean("network.online") != !on)
-		config_write_boolean("network.online", on);
-#endif
 }
 
 /* ---------- public code */
@@ -45,11 +35,7 @@ void internet_games_begin(void)
 
 boolean internet_games_on(void)
 {
-#ifdef HALO_XENON
 	return xenon_internet_is_on() != 0;
-#else
-	return config_boolean("network.online") != 0;
-#endif
 }
 
 void internet_games_switch(boolean on)

@@ -2,18 +2,18 @@
 VEC_MATH.H
 
 Halo 360 FPS (2026-12-28): what the vector versions of the game's functions share (vec_bounds.c, vec_pose.c, vec_boxes.c). For those files
-alone, and only where there is a vector unit (VEC_UNIT).
+alone.
 
 The game is compiled with -ffp-contract=off: every product and every sum is rounded by itself. So here: a product is vmaddfp with -0 added
 (one rounding, as fmuls; a nought keeps its sign), a sum vaddfp, a difference vsubfp, in the order of the game's own source. The vector unit
 counts numbers below 2^-126 as nought (non-Java mode, as the console starts every thread; VRSAVE is not used); each file says why no such
 number can change what it gives.
+
+A few functions count what they looked at (looked_at, left, boxes), for the tests' records. The counts stay in everybody's program, where nobody
+reads them: so what runs there is the very machine code that was tested.
 */
 #ifndef __VEC_MATH_H
 #define __VEC_MATH_H
-
-#if (defined(__powerpc__) || defined(__PPC__)) && defined(__ALTIVEC__)
-#define VEC_UNIT 1
 
 /* a function that is never put in line. The five and what they call: in the program with the tests they have more callers than in everybody's, where the compiler put a frame's loop and
 the boxes' preparation into their one caller each, so that players would have run other machine code than the one that all the tests ran on (seen 2026-12-29) */
@@ -110,6 +110,5 @@ VEC_INLINE vs vec_last_halves(vs a, vs b)
 		(row2) = vec_first_words(turn_ac_last, turn_bd_last); \
 		(row3) = vec_last_words(turn_ac_last, turn_bd_last); \
 	} while (0)
-#endif
 
 #endif

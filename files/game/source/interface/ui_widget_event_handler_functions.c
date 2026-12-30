@@ -2065,7 +2065,6 @@ static boolean multiplayer_type_menu_initialize(
 	gamepad gives back to the keyboard's (xinput_sdl.c's port_gamepad): its
 	going is not a controller unplugged (input_abstraction.c) */
 	player_ui_reset_single_player_local_player_controllers();
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS): nor has anybody joined here, where the ways part to
 	the screens on which they do (SELECT PROFILE left again with B). The profile
 	somebody chose stays theirs */
@@ -2075,7 +2074,6 @@ static boolean multiplayer_type_menu_initialize(
 		for (controller = 0; controller < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS; controller++)
 			player_ui_local_player_left_multiplayer_game(controller);
 	}
-#endif
 	return TRUE;
 }
 

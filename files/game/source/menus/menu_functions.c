@@ -64,7 +64,7 @@ begin" makes two players, player 1 on its profile; "port coop player 2"
 gives player 2 the profile chosen and the controller that chose it; then the
 campaign's New Game and difficulty start the game for both.
 
-The rest are the PC version's, which its menus (game/assets/menus/ce)
+The rest are the PC version's, which its menus (port/assets/menus/ce)
 name and the Xbox's has not: they do nothing yet, and succeed, so that what
 their handlers open opens.
 */
@@ -3255,7 +3255,7 @@ static boolean mods_save(void)
 	return TRUE;
 }
 
-/* ---------- Multiplayer (game/assets/menus' PLAN: Create Game > Internet
+/* ---------- Multiplayer (port/assets/menus' PLAN: Create Game > Internet
 or LAN; Join Game > Server Browser (blank, for now), LAN, Direct Link): the
 Xbox's networking, run by the engine's port entry points
 (ui_widget_event_handler_functions.c) on our lists */
@@ -6300,7 +6300,6 @@ static short lobby_local_player_count(void)
 	return count;
 }
 
-#ifdef HALO_XENON
 /* (ui_widget.c) */
 boolean ui_widget_port_screen_of_several_controllers(void);
 
@@ -6320,9 +6319,6 @@ static boolean xbox_menus_several_players(void)
 			return TRUE;
 	return ui_widget_port_screen_of_several_controllers();
 }
-#else
-#define xbox_menus_several_players() FALSE
-#endif
 
 /* (xinput_sdl.c) whether this machine has, or is adding, a second player: co-op,
 or split screen in a network game (a player who quit keeps their part of the
@@ -9393,9 +9389,6 @@ void pc_menu_game_data_function_invoke(
         struct widget_instance *workshop=named(widget,"workshop",0);
         struct widget_instance *browser=named(widget,"browser",0);
         boolean steam=mcc_share_game_has_workshop();
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
-        steam=FALSE;
-#endif
         if (download) download->visible=mcc_share_game_can_download();
         if (workshop) workshop->visible=steam;
         if (browser) browser->visible=mcc_share_game_has_workshop();

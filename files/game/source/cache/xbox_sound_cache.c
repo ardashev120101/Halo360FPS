@@ -550,23 +550,6 @@ static void sound_cache_delete_block_proc(
 	return;
 }
 
-static const char *cache_block_get_sound_permutation_name(
-	long block_index)
-{
-	struct xbox_cache_sound_datum *cache_sound;
-
-	cache_sound = datum_get(xbox_sound_cache_globals.cache_sounds, block_index);
-	/* port: snprintf (a map's tag's name may be any length) */
-	snprintf(
-		xbox_sound_cache_globals.debug_block_name,
-		sizeof(xbox_sound_cache_globals.debug_block_name),
-		"%s (%s)",
-		tag_get_name(cache_sound->sound->runtime_tag_index),
-		cache_sound->sound);
-
-	return xbox_sound_cache_globals.debug_block_name;
-}
-
 static void sound_cache_start_loading_sound(
 	struct sound_permutation *sound)
 {
@@ -661,17 +644,7 @@ static void sound_cache_start_loading_sound(
 				global_real_argb_purple,
 				"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
 		}
-#ifdef HALO_XENON
 		cache_no_room_say(xbox_sound_cache_globals.cache, sound->name, sound->samples.size);
-#else
-		lruv_debug_to_file(
-			"d:\\stabbed.txt",
-			sound->name,
-			sound->samples.size,
-			xbox_sound_cache_globals.cache,
-			scenario_debug_to_file,
-			cache_block_get_sound_permutation_name);
-#endif
 		xbox_sound_cache_globals.last_allocation_failure_time =
 			system_milliseconds();
 	}

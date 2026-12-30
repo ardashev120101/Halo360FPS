@@ -148,7 +148,6 @@ static void motion_sensor_blips_draw(
 	return;
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS, 2026-12-24): the sweep, its texture scale times as small as the sensor, on a chip that has a black or a white border only.
 Around the texture the Xbox has the border's colour, 0x46000000: nothing is added, and the blips stay at 0x46 of 255. With a black border they
 went out: until the ring had come to them, at the start of every sweep, the enemies outside it were gone from the sensor. So the texture is drawn
@@ -210,7 +209,6 @@ static void motion_sensor_sweep_draw(
 
 	return;
 }
-#endif
 
 /* ---------- public code */
 
@@ -402,9 +400,6 @@ void _rasterizer_hud_motion_sensor_blip_end(
 	struct bitmap_data *sweep_bitmap;
 	struct bitmap_data *sweep_mask_bitmap;
 	real vertex_constants[5][4];
-	real half_scale;
-	real high;
-	real low;
 	real radius;
 	short height;
 	short width;
@@ -537,30 +532,7 @@ void _rasterizer_hud_motion_sensor_blip_end(
 			pixel_shader.final_combiner_inputs_efg = 0x1C00;
 			rasterizer_set_pixel_shader(&pixel_shader);
 
-#ifdef HALO_XENON
 			motion_sensor_sweep_draw(scale);
-#else
-			IDirect3DDevice8_Begin(global_d3d_device, D3DPT_TRIANGLEFAN);
-			IDirect3DDevice8_SetVertexData4f(
-				global_d3d_device,
-				9,
-				0.4588f,
-				0.7294f,
-				1.0f,
-				1.0f);
-			half_scale = scale * 0.5f;
-			low = 0.5f - half_scale;
-			high = 0.5f + half_scale;
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 4, high, low);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 0, -1.015625f, 1.046875f);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 4, low, low);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 0, 1.046875f, 1.046875f);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 4, low, high);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 0, 1.046875f, -1.015625f);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 4, high, high);
-			IDirect3DDevice8_SetVertexData2f(global_d3d_device, 0, -1.015625f, -1.015625f);
-			IDirect3DDevice8_End(global_d3d_device);
-#endif
 
 			rasterizer_set_texture_bitmap_data(0, sweep_mask_bitmap);
 			IDirect3DDevice8_SetRenderState(

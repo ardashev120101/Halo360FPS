@@ -11,7 +11,7 @@ either had uncommitted changes). A build made without that script has no
 header and says "0.0.0-unstamped".
 
 Where it shows: the main menu's build number box (the port's main menu,
-game/assets/menus/ce/main_menu.xml, main_menu/build_number, filled by
+port/assets/menus/ce/main_menu.xml, main_menu/build_number, filled by
 set_textbox_to_build_number in ui_widget_game_data_input_functions.c) and
 the console's log at start-up.
 */

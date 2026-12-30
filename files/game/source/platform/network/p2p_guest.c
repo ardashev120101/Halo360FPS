@@ -2,7 +2,7 @@
 P2P_GUEST.C
 
 Halo 360 FPS: what a guest's set of internet play goes without
-(P2P_GUEST_ONLY, p2p_internal.h: the Xbox 360), in the place of the files it
+(the Xbox 360's: p2p_internal.h), in the place of the files it
 leaves out: players in web browsers (p2p_webrtc.c, posix_dtls.c), a router
 asked to forward a port (posix_upnp.c), Discord (p2p_discord.c,
 player_link.c), a master server's look at a host (server_master.c), another
@@ -14,8 +14,6 @@ of them.
 
 #include "platform/system/platform.h"
 #include "p2p_internal.h"
-
-#ifdef P2P_GUEST_ONLY
 
 #include "log_address.h"
 #include "player_link.h"
@@ -169,4 +167,3 @@ int server_master_probe(const unsigned char *data, int size, unsigned long addre
 	return 0;
 }
 
-#endif

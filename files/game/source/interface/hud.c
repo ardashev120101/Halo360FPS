@@ -119,7 +119,6 @@ symbols in this file:
 #include "units/unit_definitions.h"
 #include "units/units.h"
 #include "drawing/draw_reads.h" /* port: game/source/drawing/draw_reads.c (Halo 360 FPS: the drawing only draws) */
-#include "profile_sections.h" /* port: game/include/profile_sections.h */
 
 /* ---------- constants */
 
@@ -218,15 +217,6 @@ struct hud_scripted_globals_definition *hud_scripted_globals = NULL;
 boolean temporary_hud;
 
 static wchar_t const *default_string = L"";
-
-/* port (Halo 360 FPS): the parts' time in the console's measuring build */
-PROFILE_SECTION(hud_players_section, "hud.players")
-PROFILE_SECTION(hud_motion_sensor_section, "hud.motion_sensor")
-PROFILE_SECTION(hud_weapon_section, "hud.weapon")
-PROFILE_SECTION(hud_unit_section, "hud.unit")
-PROFILE_SECTION(hud_nav_points_section, "hud.nav_points")
-PROFILE_SECTION(hud_damage_section, "hud.damage")
-PROFILE_SECTION(hud_messaging_section, "hud.messaging")
 
 /* ---------- public code */
 
@@ -1501,7 +1491,7 @@ void hud_draw_screen(
 		if ((!game_engine_running() || game_engine_display_team_indicators()) &&
 			!cinematic_in_progress())
 		{
-			profile_scope(hud_players_section, hud_draw_players();)
+			hud_draw_players();
 		}
 
 		/* port: players' names above their heads, in multiplayer and network co-op */
@@ -1524,7 +1514,7 @@ void hud_draw_screen(
 		if (!game_time_get_paused() &&
 			render.local_player_index == local_player_get_next(NONE))
 		{
-			profile_scope(hud_motion_sensor_section, motion_sensor_tick();)
+			motion_sensor_tick();
 		}
 
 		if (hud_scripted_globals->show_hud)
@@ -1533,13 +1523,13 @@ void hud_draw_screen(
 				perspective != _director_perspective_scripted &&
 				player->unit_index != NONE)
 			{
-				profile_scope(hud_weapon_section, hud_render_weapon_interface(player);)
+				hud_render_weapon_interface(player);
 				hud_show_action_response(player_index);
 				if (!draw_reads_on(_draw_reads_hud_bit)) /* (draw-reads bit 0x8: the tick's) */
 					hud_play_unit_sounds(player, hud_scripted_globals->show_hud);
-				profile_scope(hud_unit_section, hud_render_unit_interface(player);)
-				profile_scope(hud_nav_points_section, hud_render_nav_points(render.local_player_index);)
-				profile_scope(hud_damage_section, hud_render_damage_indicators(render.local_player_index);)
+				hud_render_unit_interface(player);
+				hud_render_nav_points(render.local_player_index);
+				hud_render_damage_indicators(render.local_player_index);
 			}
 			else
 			{
@@ -1553,7 +1543,7 @@ void hud_draw_screen(
 			hud_play_unit_sounds(player, FALSE);
 		}
 
-		profile_scope(hud_messaging_section, hud_messaging_update(render.local_player_index);)
+		hud_messaging_update(render.local_player_index);
 		/* port: network games' text chat, the lines this view's player hears */
 		network_chat_draw(render.local_player_index);
 		/* port: the players' vote running, its box (F1 yes, F2 no) */

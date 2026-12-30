@@ -8,7 +8,6 @@ cull_fast.c). Console only.
 #ifndef __CULL_FAST_GAME_H
 #define __CULL_FAST_GAME_H
 
-#ifdef HALO_XENON
 #include "cull_fast.h"
 
 enum
@@ -34,6 +33,5 @@ static __inline__ __attribute__((always_inline)) int cull_fast_answer(int flags,
 	}
 	return -1;
 }
-#endif
 
 #endif

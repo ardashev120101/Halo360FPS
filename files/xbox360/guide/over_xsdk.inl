@@ -51,7 +51,6 @@ static void over_frame(void)
 	for (word = 0; word < OVER_WORDS; word++)
 		direct_ring_put(RING_NOTHING);
 	door_over(&over);
-	direct_order_done();
 	if (!over.drawn)
 		return;
 	over_state_again();

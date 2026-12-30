@@ -104,10 +104,8 @@ void WINAPI D3DResource_Register(D3DResource *resource, void *base)
 	fields[1] = PLATFORM_VIRTUAL_TO_PHYSICAL((unsigned long)base + fields[1]);
 }
 
-#ifdef HALO_XENON
 /* (Halo 360 FPS, xbox360/graphics/xenon_d3d.inl: D3DResource_IsBusy below) */
 BOOL xenon_d3d_resource_busy(const D3DResource *resource, int why);
-#endif
 
 ULONG WINAPI D3DResource_Release(D3DResource *resource)
 {
@@ -122,20 +120,10 @@ ULONG WINAPI D3DResource_Release(D3DResource *resource)
 	/* resources the game built itself (not D3DCOMMON_D3DCREATED) are never freed here */
 	if (!count && (fields[0] & D3DCOMMON_D3DCREATED))
 	{
-#ifdef HALO_XENON
 		/* (Halo 360 FPS, the draw calls on another thread: no call written down reads it after this; or,
 		with a frame given up on whose calls may not be over, it is kept, not freed) */
 		if (xenon_d3d_resource_busy(NULL, 3))
 			return count;
-#endif
-#ifdef HALO_ANDROID
-		/* (no longer drawn from its GL buffer, before its memory is reused) */
-		if ((fields[0] & D3DCOMMON_TYPE_MASK) == D3DCOMMON_TYPE_INDEXBUFFER ||
-			(fields[0] & D3DCOMMON_TYPE_MASK) == D3DCOMMON_TYPE_VERTEXBUFFER)
-		{
-			xgpu_static_buffer_remove(resource, (fields[0] & D3DCOMMON_TYPE_MASK) == D3DCOMMON_TYPE_INDEXBUFFER);
-		}
-#endif
 		if ((fields[0] & D3DCOMMON_TYPE_MASK) == D3DCOMMON_TYPE_INDEXBUFFER)
 			free((void *)fields[1]);
 		else if (fields[1])
@@ -153,23 +141,14 @@ texture, the geometry cache before it rewrites a vertex buffer. What would read 
 (xbox360/graphics/xenon_d3d.inl), and the answer is no. */
 BOOL WINAPI D3DResource_IsBusy(D3DResource *resource)
 {
-#ifdef HALO_XENON
 	DWORD type = resource ? ((DWORD *)resource)[0] & D3DCOMMON_TYPE_MASK : 0;
 
 	return xenon_d3d_resource_busy(resource, type == D3DCOMMON_TYPE_TEXTURE ? 0 : 1);
-#else
-	(void)resource;
-	return FALSE;
-#endif
 }
 
 void WINAPI D3DResource_BlockUntilNotBusy(D3DResource *resource)
 {
-#ifdef HALO_XENON
 	D3DResource_IsBusy(resource);
-#else
-	(void)resource;
-#endif
 }
 
 /* ---------- textures */
@@ -283,13 +262,8 @@ D3DLOCK_NOOVERWRITE, waits until no call written down reads it, as the Xbox wait
 films, the loading bar. xbox360/graphics/xenon_d3d.inl) */
 static void lock_wait(const void *resource, DWORD flags)
 {
-#ifdef HALO_XENON
 	if (!(flags & (D3DLOCK_NOOVERWRITE | D3DLOCK_READONLY)))
 		xenon_d3d_resource_busy((const D3DResource *)resource, 0);
-#else
-	(void)resource;
-	(void)flags;
-#endif
 }
 
 void WINAPI D3DTexture_LockRect(D3DTexture *texture, UINT level, D3DLOCKED_RECT *locked, CONST RECT *rectangle, DWORD flags)

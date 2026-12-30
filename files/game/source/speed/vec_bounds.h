@@ -34,7 +34,7 @@ enum
 /* The next objects of a cluster's list that are not shown to be passed by: *object_index is the next one of the list to look at (NONE: the list is
 over) and *reference_index the place after it, as cluster_get_first_collideable_object and cluster_get_next_collideable_object give them; both
 are moved on. near[] gets them in the list's order; the result is how many (0 to VEC_BOUNDS_MOST). To be called again while *object_index is not
-NONE. `references` is the partition's data_reference_data. *looked_at grows by the objects looked at. */
+NONE. `references` is the partition's data_reference_data. *looked_at grows by the objects looked at (a count for the tests). */
 
 /* by a vector from a point: an object whose type is not among types_asked, or whose sphere it misses (object_bounds_cache_vector_passes_by) */
 long vec_bounds_near_ray(struct object_bounds const *table, long epoch, struct data_array *references, long *object_index, long *reference_index,

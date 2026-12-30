@@ -790,7 +790,6 @@ Xbox's, and their pixels stay as the map holds them, low byte first (the
 renderer reads the same bytes): on a big-endian build a texel is read from
 its bytes. As PowerSpark's bitmap_texel_word (source/bitmaps/bitmaps.c).
 Seen 2026-11-30 on the Xbox 360: every model lit green. */
-#if defined(__BIG_ENDIAN__) || defined(__ppc__) || defined(__POWERPC__) || defined(__powerpc__)
 static word bitmap_texel_word(void const *address, long index)
 {
 	byte const *b = (byte const *)address + index * 2;
@@ -812,11 +811,6 @@ static pixel32 bitmap_s3tc_pixel(pixel32 pixel)
 
 	return (pixel32)b[0] | ((pixel32)b[1] << 8) | ((pixel32)b[2] << 16) | ((pixel32)b[3] << 24);
 }
-#else
-#define bitmap_texel_word(address, index) (((word const *)(address))[(index)])
-#define bitmap_texel_long(address, index) (((pixel32 const *)(address))[(index)])
-#define bitmap_s3tc_pixel(pixel) (pixel)
-#endif
 
 pixel32 bitmap_format_to_a8r8g8b8(
 	short format,
@@ -1100,7 +1094,6 @@ long bitmap_mipmap_get_row_pitch(
 	return width*bitmap_format_get_bits_per_pixel(bitmap->format)/8;
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS): a texel of a bitmap that the texture cache holds in the GPU's form: `address` is where it lies there, or
 where its compressed block does (source/cache/xbox_texture_cache.c) */
 void const *texture_cache_bitmap_get_placed_texel(struct bitmap_data const *bitmap, short mipmap_index, short x, short y);
@@ -1131,7 +1124,6 @@ static pixel32 bitmap_placed_texel(
 		return bitmap_format_to_a8r8g8b8(format, address, 0);
 	}
 }
-#endif
 
 pixel32 bitmap_2d_get_pixel(
 	struct bitmap_data *bitmap,
@@ -1184,14 +1176,12 @@ pixel32 bitmap_2d_get_pixel(
 			y = (short)(((fast_ftol((real)height * point->y - 0.5f) % height) + height) % height);
 		}
 
-#ifdef HALO_XENON
 		{
 			void const *address = texture_cache_bitmap_get_placed_texel(bitmap, mipmap_index, x, y);
 
 			if (address)
 				return bitmap_placed_texel(bitmap->format, address, x, y);
 		}
-#endif
 		mipmap_address = bitmap_mipmap_address(bitmap, mipmap_index);
 		if (TEST_FLAG(bitmap->flags, _bitmap_compressed_bit))
 		{

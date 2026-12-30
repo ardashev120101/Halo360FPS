@@ -36,19 +36,8 @@ A node with numbers outside of this, or not a number, is done by the game's own 
 #include "models/model_animation_definitions.h"
 #include "vec_math.h"
 #include "vec_pose.h"
-#include "vec_switch.h"
-
-#ifdef VEC_UNIT
 
 enum { VEC_POSE_NODES = 64 };
-
-/* (the unit's estimate; the test puts a worse one in its place, of an error just within the 1/4096 that the unit promises) */
-#ifdef VEC_POSE_TEST_ESTIMATE
-__vector float vec_pose_test_estimate(__vector float x);
-#define ROOT_ESTIMATE(x) vec_pose_test_estimate(x)
-#else
-#define ROOT_ESTIMATE(x) vec_rsqrte(x)
-#endif
 
 #define ALL_LANES(x) ((vf){ (x), (x), (x), (x) })
 
@@ -56,7 +45,7 @@ __vector float vec_pose_test_estimate(__vector float x);
 VEC_INLINE vf one_over_root(vf m)
 {
 	vf const half = ALL_LANES(0.5f), one = ALL_LANES(1.0f);
-	vf const y = ROOT_ESTIMATE(m);
+	vf const y = vec_rsqrte(m);
 	vf g, h, e, root, z;
 
 	/* (g goes to sqrt(m), h to half of 1 / sqrt(m): two of Newton's steps. With one, an estimate at the edge of the 1/4096 that the unit promises left a few
@@ -76,10 +65,8 @@ VEC_INLINE vf one_over_root(vf m)
 	z = vec_add(h, h);
 	e = vec_nmsub(root, z, one);
 	z = vec_madd(e, z, z);
-#ifndef VEC_POSE_TEST_ONE_STEP
 	e = vec_nmsub(root, z, one);
 	z = vec_madd(e, z, z);
-#endif
 	/* (Markstein's correction rounds the wrong way for one significand, all ones: there the nearest is 0x7f000000 less the root's bits) */
 	return vec_sel(z, (vf)vec_sub(VEC_BITS(0x7f000000u), (vu)root),
 		(vu)vec_cmpeq(vec_and((vu)root, VEC_BITS(0x007fffffu)), VEC_BITS(0x007fffffu)));
@@ -432,4 +419,3 @@ VEC_ALONE long vec_pose_frame(struct animation const *animation, byte const *dat
 	return 0;
 }
 
-#endif

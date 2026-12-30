@@ -5,9 +5,7 @@ AI_DEBUG.C
 /* ---------- headers */
 
 #include "cseries.h"
-#ifdef HALO_XENON
 #include <stdlib.h> /* (port, memfix: getenv) */
-#endif
 #include "cseries/errors.h"
 #include "ai_debug.h"
 
@@ -271,14 +269,12 @@ void ai_debug_initialize(
 	ai_debug.last_render_id = 1;
 	ai_debug.render = TRUE;
 
-#ifdef HALO_XENON
 	/* port (memfix): one entry shared by every actor unless HALO_XENON_AI_DEBUG=1 (ai_debug.h) */
 	if (actor_debug_array==NULL)
 	{
 		actor_debug_count = 1;
 		actor_path_debug_count = 1;
 	}
-#endif
 	actor_debug_array = actor_debug_array==NULL ? (struct actor_debug_info *)debug_malloc(sizeof(*actor_debug_array) * actor_debug_count, FALSE, "c:\\halo\\SOURCE\\ai\\ai_debug.c", 147) : actor_debug_array;
 	actor_path_debug_array = actor_path_debug_array==NULL ? (struct path_debug_storage *)debug_malloc(sizeof(*actor_path_debug_array) * actor_path_debug_count, FALSE, "c:\\halo\\SOURCE\\ai\\ai_debug.c", 148) : actor_path_debug_array;
 

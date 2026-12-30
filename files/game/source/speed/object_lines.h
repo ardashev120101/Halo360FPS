@@ -20,7 +20,6 @@ it is at one finds them there. Nothing else changes: the same objects in the sam
 /* a walk is at the object of this header; end: the table's end */
 static __inline__ void objects_ask_ahead(struct object_header_datum const *header, struct object_header_datum const *end)
 {
-#ifdef HALO_XENON
 	struct object_header_datum const *const next = header + OBJECTS_AHEAD, *const table = header + 6 * OBJECTS_AHEAD;
 
 	/* (the table's own line, some twenty objects on: "next" is read from it) */
@@ -31,9 +30,6 @@ static __inline__ void objects_ask_ahead(struct object_header_datum const *heade
 		FAST_ASK(&next->datum->object.position);
 		FAST_ASK(&next->datum->object.parent_object_index);
 	}
-#else
-	(void)header, (void)end;
-#endif
 }
 
 #endif // __OBJECT_LINES_H__

@@ -16,34 +16,16 @@ Xbox kernel does.
 Halo Custom Edition maps need the window their tag data is linked to,
 0x40440000, reserved the same way when the game.custom_edition setting is on
 (game/source/other_maps/custom_edition_cache.c).
-
-The web build (HALO_WEB) has no pages to map or protect: WebAssembly's
-memory is one block, made large enough that the window is its top 128 MB
-(tools/web_build.py), and the C heap stays below it (port/web/src/web_main.c).
-A block is cleared when it is allocated, as fresh pages would be, and
-protection is only remembered. web_memory.c keeps the heap below the separate
-Custom Edition tag window and initializes it after the page's settings.
 */
 
 #include "platform.h"
 #include "port_config.h"
 #include "other_maps/cache_file_formats.h"
-#ifdef HALO_XENON
 #include "speed/fast_copy.h"
-#endif
 
 #include <errno.h>
 #include <string.h>
-#ifndef HALO_XENON
-#include <sys/mman.h>
-#endif
 #include <unistd.h>
-
-#ifdef HALO_WEB
-#include "../../web/src/web_memory.h"
-/* the memory's size: whether it covers the window */
-#define web_memory_bytes() ((unsigned long long)__builtin_wasm_memory_size(0) << 16)
-#endif
 
 #define PAGE_SIZE_BYTES 0x1000UL
 #define CONTIGUOUS_PAGE_COUNT (PLATFORM_CONTIGUOUS_SIZE / PAGE_SIZE_BYTES)
@@ -56,29 +38,13 @@ static BOOL arena_reserved = FALSE;
 static pthread_mutex_t arena_lock = PTHREAD_MUTEX_INITIALIZER;
 static void *custom_edition_tag_cache = NULL;
 
-#ifndef HALO_XENON
-static int protection_to_host(DWORD protect)
-{
-	switch (protect & 0xff)
-	{
-	case PAGE_NOACCESS: return PROT_NONE;
-	case PAGE_READONLY: return PROT_READ;
-	case PAGE_EXECUTE: return PROT_EXEC;
-	case PAGE_EXECUTE_READ: return PROT_READ | PROT_EXEC;
-	case PAGE_EXECUTE_READWRITE: return PROT_READ | PROT_WRITE | PROT_EXEC;
-	default: return PROT_READ | PROT_WRITE;
-	}
-}
-#endif
-
 /* Halo 360 FPS, the Xbox 360 build (libxenon): the window is the console's
 whole memory, the program, its heap and its stack included, so only two parts
 of it are handed out: the maps' tag data, and the 144 MB of the game's own
 memory. The rest is marked taken for good. Who lies where, and why:
 game/include/halo_port_capacity.h, "the Xbox 360's memory".
 There is no page protection: a block is cleared when it is handed out, and a
-protection is only remembered, as in the web build. */
-#ifdef HALO_XENON
+protection is only remembered. */
 #define XENON_GAME_STATE_END (HALO_PORT_GAME_STATE_BASE_ADDRESS + HALO_PORT_GAME_STATE_SIZE)
 /* (the texture cache takes all of what is above the game state; everything else, 14 MB at the most so far, goes below it) */
 typedef char xenon_memory_fits[XENON_ARENA_FIRST < HALO_PORT_GAME_STATE_BASE_ADDRESS &&
@@ -86,13 +52,11 @@ typedef char xenon_memory_fits[XENON_ARENA_FIRST < HALO_PORT_GAME_STATE_BASE_ADD
 #define XENON_PAGE_TAKEN 0x80000000UL /* (no PAGE_* value: never free, never handed out) */
 /* (memfix, 2026-12-04: the game memory's high points, xenon_arena_peaks) */
 static unsigned long arena_pages_used, arena_pages_most, arena_lowest_ever = XENON_ARENA_END;
-#endif
 
 /* Reserve the window before anything else can map into it. */
 __attribute__((constructor(101)))
 static void contiguous_arena_reserve(void)
 {
-#ifdef HALO_XENON
 	unsigned long page;
 
 	for (page = 0; page < CONTIGUOUS_PAGE_COUNT; page++)
@@ -104,29 +68,6 @@ static void contiguous_arena_reserve(void)
 		page_protection[page] = usable ? 0 : XENON_PAGE_TAKEN;
 	}
 	arena_reserved = TRUE;
-#elif defined(HALO_WEB)
-	if (web_memory_bytes() >= (unsigned long long)PLATFORM_CONTIGUOUS_BASE + PLATFORM_CONTIGUOUS_SIZE)
-		arena_reserved = TRUE;
-	else
-		platform_log("the WebAssembly memory (%llu bytes) does not cover the Xbox contiguous memory window",
-			web_memory_bytes());
-#else
-	void *wanted = (void *)PLATFORM_CONTIGUOUS_BASE;
-	void *result = mmap(wanted, PLATFORM_CONTIGUOUS_SIZE, PROT_NONE,
-		MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-
-	if (result == wanted)
-	{
-		arena_reserved = TRUE;
-	}
-	else
-	{
-		if (result != MAP_FAILED)
-			munmap(result, PLATFORM_CONTIGUOUS_SIZE);
-		platform_log("cannot reserve the Xbox contiguous memory window at %p (%s)",
-			wanted, strerror(errno));
-	}
-#endif
 }
 
 /* The Custom Edition tag cache, reserved before anything else can map into
@@ -135,41 +76,12 @@ may run, as it takes 23 MB of the address space. */
 __attribute__((constructor(102)))
 static void custom_edition_tag_cache_reserve(void)
 {
-	void *wanted = (void *)CUSTOM_EDITION_TAG_CACHE_ADDRESS;
-	void *result;
-
-#if defined(HALO_WEB) || defined(HALO_XENON)
-	/* (and the settings are not read before the page's are in place:
-	port/web/src/web_main.c) */
-	(void)wanted;
-	(void)result;
-	return;
-#else
-	if (!config_boolean("game.custom_edition"))
-		return;
-	result = mmap(wanted, CUSTOM_EDITION_TAG_CACHE_BYTES, PROT_READ | PROT_WRITE,
-		MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-	if (result == wanted)
-	{
-		custom_edition_tag_cache = result;
-	}
-	else
-	{
-		if (result != MAP_FAILED)
-			munmap(result, CUSTOM_EDITION_TAG_CACHE_BYTES);
-		platform_log("cannot reserve the Custom Edition tag cache at %p (%s): Custom Edition maps cannot run",
-			wanted, strerror(errno));
-	}
-#endif
+	/* (Halo 360 FPS: none on the Xbox 360) */
 }
 
 void *halo_custom_edition_tag_cache(void)
 {
-#ifdef HALO_WEB
-	return web_custom_edition_tag_cache();
-#else
 	return custom_edition_tag_cache;
-#endif
 }
 
 BOOL platform_is_contiguous(const void *address)
@@ -246,12 +158,10 @@ void *platform_contiguous_alloc(unsigned long size, unsigned long alignment,
 	}
 	else
 	{
-#ifdef HALO_XENON
 		/* (Halo 360 FPS: below the game state first: what is above it is the texture cache's, all of it) */
 		if (count < HALO_PORT_TEXTURE_CACHE_SIZE / PAGE_SIZE_BYTES)
 			first = pages_find((XENON_ARENA_FIRST - PLATFORM_CONTIGUOUS_BASE) / PAGE_SIZE_BYTES,
 				(HALO_PORT_GAME_STATE_BASE_ADDRESS - PLATFORM_CONTIGUOUS_BASE) / PAGE_SIZE_BYTES, count, alignment_pages);
-#endif
 		/* top-down first fit, like the Xbox contiguous allocator */
 		if (first == CONTIGUOUS_PAGE_COUNT)
 			first = pages_find(0, CONTIGUOUS_PAGE_COUNT, count, alignment_pages);
@@ -264,24 +174,11 @@ void *platform_contiguous_alloc(unsigned long size, unsigned long alignment,
 
 	address = (void *)(PLATFORM_CONTIGUOUS_BASE + first * PAGE_SIZE_BYTES);
 	memory_watch_forget(address, count * PAGE_SIZE_BYTES);
-#if defined(HALO_XENON)
 	/* (142 MB of it at the start; memset read each line from memory only to overwrite it) */
 	fast_clear(address, count * PAGE_SIZE_BYTES);
-#elif defined(HALO_WEB)
-	memset(address, 0, count * PAGE_SIZE_BYTES);
-#else
-	/* map fresh zeroed pages over the reservation */
-	if (mmap(address, count * PAGE_SIZE_BYTES, protection_to_host(protect),
-		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) != address)
-	{
-		pthread_mutex_unlock(&arena_lock);
-		return NULL;
-	}
-#endif
 	for (page = first; page < first + count; page++)
 		page_protection[page] = protect;
 	block_page_count[first] = count;
-#ifdef HALO_XENON
 	if ((unsigned long)address >= XENON_ARENA_FIRST)
 	{
 		arena_pages_used += count;
@@ -290,7 +187,6 @@ void *platform_contiguous_alloc(unsigned long size, unsigned long alignment,
 		if ((unsigned long)address != HALO_PORT_GAME_STATE_BASE_ADDRESS && (unsigned long)address < arena_lowest_ever)
 			arena_lowest_ever = (unsigned long)address;
 	}
-#endif
 	pthread_mutex_unlock(&arena_lock);
 	return address;
 }
@@ -307,22 +203,15 @@ void platform_contiguous_free(void *address)
 	if (count)
 	{
 		memory_watch_forget(address, count * PAGE_SIZE_BYTES);
-#if !defined(HALO_WEB) && !defined(HALO_XENON)
-		mmap(address, count * PAGE_SIZE_BYTES, PROT_NONE,
-			MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
-#endif
 		for (page = first; page < first + count; page++)
 			page_protection[page] = 0;
 		block_page_count[first] = 0;
-#ifdef HALO_XENON
 		if ((unsigned long)address >= XENON_ARENA_FIRST)
 			arena_pages_used -= count;
-#endif
 	}
 	pthread_mutex_unlock(&arena_lock);
 }
 
-#ifdef HALO_XENON
 /* (memfix, 2026-12-04: the game memory's high points since the start, kept as blocks are handed out:
 the most pages in use at once, and the lowest block ever handed out above the game state) */
 
@@ -351,7 +240,6 @@ void xenon_arena_use(unsigned long *used, unsigned long *lowest)
 		}
 	*used *= PAGE_SIZE_BYTES;
 }
-#endif
 
 /* ---------- XAPI */
 
@@ -387,13 +275,6 @@ BOOL WINAPI VirtualProtect(LPVOID address, SIZE_T size, DWORD new_protect, PDWOR
 		*old_protect = platform_is_contiguous(address) ?
 			page_protection[(start - PLATFORM_CONTIGUOUS_BASE) / PAGE_SIZE_BYTES] : PAGE_READWRITE;
 	memory_watch_forget((void *)start, end - start);
-#if !defined(HALO_WEB) && !defined(HALO_XENON)
-	if (mprotect((void *)start, end - start, protection_to_host(new_protect)) != 0)
-	{
-		platform_set_last_error_from_errno(errno);
-		return FALSE;
-	}
-#endif
 	if (platform_is_contiguous((void *)start))
 	{
 		unsigned long page;
@@ -403,10 +284,8 @@ BOOL WINAPI VirtualProtect(LPVOID address, SIZE_T size, DWORD new_protect, PDWOR
 			page < (end - PLATFORM_CONTIGUOUS_BASE) / PAGE_SIZE_BYTES && page < CONTIGUOUS_PAGE_COUNT;
 			page++)
 		{
-#ifdef HALO_XENON
 			if (page_protection[page] == XENON_PAGE_TAKEN)
 				continue; /* (the program's own memory: not a block of the window) */
-#endif
 			if (page_protection[page])
 				page_protection[page] = new_protect & ~(PAGE_WRITECOMBINE | PAGE_NOCACHE);
 		}
@@ -429,10 +308,8 @@ DWORD WINAPI XQueryMemoryProtect(LPVOID address)
 		pthread_mutex_lock(&arena_lock);
 		protect = page_protection[((unsigned long)address - PLATFORM_CONTIGUOUS_BASE) / PAGE_SIZE_BYTES];
 		pthread_mutex_unlock(&arena_lock);
-#ifdef HALO_XENON
 		if (protect == XENON_PAGE_TAKEN)
 			protect = PAGE_READWRITE; /* (the program's own memory) */
-#endif
 		if (!protect)
 			protect = PAGE_NOACCESS;
 	}

@@ -136,8 +136,6 @@ enum
 
 /* ---------- prototypes */
 
-#define RW(pass, ...) { __VA_ARGS__ }
-
 static void render_nonplayer_frame(
 	const struct render_window *window,
 	long window_type);
@@ -287,14 +285,10 @@ static void render_menus(
 	short local_player_index,
 	rectangle2d const *window_bounds)
 {
-#ifdef HALO_XENON
 	{ extern void xenon_ui_lock(void); xenon_ui_lock(); }
-#endif
 	render_ui_widgets(local_player_index, window_bounds);
-#ifdef HALO_XENON
 	{ extern void xenon_ui_unlock(void); xenon_ui_unlock(); }
 	{ extern void hud_hires_sheets_ahead(long picture); hud_hires_sheets_ahead(render.frame_index); }
-#endif
 
 	return;
 }
@@ -504,11 +498,11 @@ put that back into the drawing: draw_reads.h). Out before anything else is prepa
 static void render_window_beside_parts(
 	void)
 {
-	RW(hand_out, if (draw_reads_on(_draw_reads_hud_bit) && draw_reads_on(_draw_reads_motion_sensor_bit))
+	if (draw_reads_on(_draw_reads_hud_bit) && draw_reads_on(_draw_reads_motion_sensor_bit))
 	{
 		render_window_add_pass(_draw_part_interface, render_window_interface);
 		draw_parts_hand_out_beside();
-	})
+	}
 
 	return;
 }
@@ -520,13 +514,13 @@ were late by one to three */
 static void render_window_first_parts(
 	void)
 {
-	RW(hand_out, render_first_person_weapon_add_part();
+	render_first_person_weapon_add_part();
 	render_window_add_pass(_draw_part_lightmaps, render_window_lightmaps);
-	draw_parts_hand_out_first();)
+	draw_parts_hand_out_first();
 	/* (and this thread draws on from what the passes in the parts would have left it) */
 	rasterizer_set_stencil_mode(_render_stencil_mode_reject);
-	RW(objects, draw_parts_place(_draw_part_first_person);)
-	RW(lightmaps, draw_parts_place(_draw_part_lightmaps);)
+	draw_parts_place(_draw_part_first_person);
+	draw_parts_place(_draw_part_lightmaps);
 	draw_parts_show();
 
 	return;
@@ -561,7 +555,7 @@ static void render_window_culling_join(
 	void)
 {
 	/* Halo 360 FPS draw-blocks (bit 0x2): the surface culling's block, if handed out, done from here */
-	RW(mt_join, draw_mt_culling_join();)
+	draw_mt_culling_join();
 	camera_early_check_culling();   /* (draw-blocks bit 0x10 with 0x100) */
 
 	return;
@@ -612,10 +606,10 @@ static void render_window(
 	parameters.fog = render.fog;
 
 	/* Halo 360 FPS draw-blocks (bit 0x10): the camera early's walk and culling, if its camera is this one */
-	RW(visibility, if (!camera_early_take_walk()) { structure_visibility_compute(); camera_early_check_walk(); })
-	RW(begin, player_effect_screen_flash_for_frame(local_player_index, &parameters.screen_flash);
+	if (!camera_early_take_walk()) { structure_visibility_compute(); camera_early_check_walk(); }
+	player_effect_screen_flash_for_frame(local_player_index, &parameters.screen_flash);
 	screen_note_flash(&parameters.screen_flash); /* Halo 360 FPS: (for the performance overlay) */
-	rasterizer_window_begin(&parameters);)
+	rasterizer_window_begin(&parameters);
 
 	if (!bink_playback_in_progress())
 	{
@@ -627,55 +621,52 @@ static void render_window(
 		if (parts)
 			render_window_beside_parts();
 		/* (the particles pass's weather, particle systems and trails begin here: they need the camera alone) */
-		RW(sky, build_sprite_prepare_for_window();
+		build_sprite_prepare_for_window();
 		draw_mt_chunks_start();
-		render_sky_prepare();)
+		render_sky_prepare();
 		if (parts)
 		{
-			RW(first_person, first_person_weapon_render_update();)
-			RW(lights_pre, lights_preprocess_scene();)
+			first_person_weapon_render_update();
+			lights_preprocess_scene();
 			render_window_culling_join();
-			RW(structure_pre, structure_render_preprocess();)
+			structure_render_preprocess();
 			render_window_first_parts();
-			RW(objects, render_objects_prepare();)
-			RW(hand_out, render_window_add_parts();)
+			render_objects_prepare();
+			render_window_add_parts();
 		}
-		if (!SKY_BEHIND)
-			RW(sky, if (!draw_parts_place(_draw_part_sky)) render_window_sky(0, 0);)
 		if (!parts)
 		{
-			RW(first_person, first_person_weapon_render_update();)
-			RW(lights_pre, lights_preprocess_scene();)
+			first_person_weapon_render_update();
+			lights_preprocess_scene();
 		}
 		/* Halo 360 FPS (2026-12-22): in parts, the weapon in the player's hands and the level's first pass have their place by now
 		(render_window_first_parts), and the other objects come after that: what a wall hides of them the graphics chip then
 		leaves out before its pixels are worked out. The Xbox drew all objects before the level; which comes first does not show,
 		each pixel is the nearest thing's */
-		RW(objects, if (!parts) render_objects();)
+		if (!parts) render_objects();
 		if (!parts)
 		{
 			render_window_culling_join();
 			render_window_start_particles();
-			RW(structure_pre, structure_render_preprocess();)
+			structure_render_preprocess();
 		}
-		RW(lightmaps, if (!parts) structure_render_lightmaps();)
-		RW(objects, if (parts) draw_parts_place(_draw_part_objects);)
+		if (!parts) structure_render_lightmaps();
+		if (parts) draw_parts_place(_draw_part_objects);
 		/* Halo 360 FPS: (where neither the objects nor the level hide it: sky_behind.h) */
-		if (SKY_BEHIND)
-			RW(sky, if (!draw_parts_place(_draw_part_sky)) render_window_sky(0, 0);)
-		RW(lens_occlusion, if (!draw_parts_place(_draw_part_lens_tests)) rasterizer_lens_flares_submit_occlusion_tests();)
-		RW(shadows, if (!draw_parts_place(_draw_part_shadows)) render_object_shadows();)
-		RW(lights_diffuse, if (!draw_parts_place(_draw_part_lights_diffuse)) lights_render_diffuse();)
-		RW(decals, render_window_decals(_draw_part_decals_light, _decal_layer_light);)
-		RW(decals, render_window_decals(_draw_part_decals_alpha_tested, _decal_layer_alpha_tested);)
-		RW(structure_diffuse, if (!draw_parts_place(_draw_part_structure_diffuse)) structure_render_diffuse_texture();)
-		RW(decals, render_window_decals(_draw_part_decals_primary, _decal_layer_primary);)
-		RW(decals, render_window_decals(_draw_part_decals_secondary, _decal_layer_secondary);)
-		RW(lights_specular, if (!draw_parts_place(_draw_part_lights_specular)) lights_render_specular();)
-		RW(structure_specular, if (!draw_parts_place(_draw_part_structure_specular)) render_window_structure_specular(0, 0);)
-		RW(structure_transparent, if (!draw_parts_place(_draw_part_structure_transparent)) structure_render_transparent_geometry();)
-		RW(fog, if (!draw_parts_place(_draw_part_fog)) structure_render_fog();)
-		RW(post_rasterize, game_engine_post_rasterize_objects();)
+		if (!draw_parts_place(_draw_part_sky)) render_window_sky(0, 0);
+		if (!draw_parts_place(_draw_part_lens_tests)) rasterizer_lens_flares_submit_occlusion_tests();
+		if (!draw_parts_place(_draw_part_shadows)) render_object_shadows();
+		if (!draw_parts_place(_draw_part_lights_diffuse)) lights_render_diffuse();
+		render_window_decals(_draw_part_decals_light, _decal_layer_light);
+		render_window_decals(_draw_part_decals_alpha_tested, _decal_layer_alpha_tested);
+		if (!draw_parts_place(_draw_part_structure_diffuse)) structure_render_diffuse_texture();
+		render_window_decals(_draw_part_decals_primary, _decal_layer_primary);
+		render_window_decals(_draw_part_decals_secondary, _decal_layer_secondary);
+		if (!draw_parts_place(_draw_part_lights_specular)) lights_render_specular();
+		if (!draw_parts_place(_draw_part_structure_specular)) render_window_structure_specular(0, 0);
+		if (!draw_parts_place(_draw_part_structure_transparent)) structure_render_transparent_geometry();
+		if (!draw_parts_place(_draw_part_fog)) structure_render_fog();
+		game_engine_post_rasterize_objects();
 		if (parts)
 		{
 			draw_parts_show();
@@ -685,11 +676,11 @@ static void render_window(
 			blocks began when all the others had been taken) */
 			draw_parts_hand_out();
 			/* (the frame's sound work, main.c: the graphics chip and the other threads have theirs) */
-			RW(sound, sound_render_due();)
+			sound_render_due();
 		}
 		/* (what the objects and the structure put in the transparent queue is in it from here on) */
-		RW(wait_queue, draw_parts_wait(DRAW_PARTS_QUEUE);)
-		RW(particles, if (!draw_mt_chunks_join())
+		draw_parts_wait(DRAW_PARTS_QUEUE);
+		if (!draw_mt_chunks_join())
 		{
 			draw_mt_chunks_in_place(0);
 			weather_particle_systems_render();
@@ -697,8 +688,8 @@ static void render_window(
 			particle_systems_render();
 			render_contrails_normal();
 			draw_mt_chunks_in_place(1);
-		})
-		RW(transparent_draw, film_bounds_window(); /* Halo 360 FPS: (what follows is only laid over the picture) */
+		}
+		film_bounds_window(); /* Halo 360 FPS: (what follows is only laid over the picture) */
 		rasterizer_transparent_geometry_draw(TRUE);
 		/* (draw-parts: the queue is sorted, and what is left of it is handed out in slices; the flares' tests are done, and their
 		sprites go with it) */
@@ -708,19 +699,19 @@ static void render_window(
 			if (rasterizer_lens_flares_in_window())
 				render_window_add_pass(_draw_part_lens_flares, render_window_lens_flares);
 			draw_parts_hand_out();
-		})
+		}
 
-		RW(decals, render_window_decals(NONE, _decal_layer_water);)
+		render_window_decals(NONE, _decal_layer_water);
 
-		RW(detail_objects, structure_render_detail_objects();)
-		RW(transparent_draw, if (!draw_parts_place(_draw_part_transparent)) rasterizer_transparent_geometry_draw(FALSE);
-		rasterizer_transparent_geometry_stop();)
-		RW(fog_screen, film_bounds_begin_fog(); structure_render_fog_screen(); film_bounds_end();)
-		RW(lens_draw, if (!draw_parts_place(_draw_part_lens_flares)) rasterizer_lens_flares_draw();
-		rasterizer_lens_flares_draw_sun_glow();)
+		structure_render_detail_objects();
+		if (!draw_parts_place(_draw_part_transparent)) rasterizer_transparent_geometry_draw(FALSE);
+		rasterizer_transparent_geometry_stop();
+		film_bounds_begin_fog(); structure_render_fog_screen(); film_bounds_end();
+		if (!draw_parts_place(_draw_part_lens_flares)) rasterizer_lens_flares_draw();
+		rasterizer_lens_flares_draw_sun_glow();
 		/* port: the 3D view tone mapped (display.hdr) and antialiased
 		(display.anti_aliasing), before the HUD and menus are drawn over it */
-		RW(tone_map, if (rasterizer_target == _render_target_primary)
+		if (rasterizer_target == _render_target_primary)
 		{
 			halo_screen_tone_map(
 				rasterizer_camera->viewport_bounds.x0,
@@ -732,29 +723,29 @@ static void render_window(
 				rasterizer_camera->viewport_bounds.y0,
 				rasterizer_camera->viewport_bounds.x1,
 				rasterizer_camera->viewport_bounds.y1);
-		})
-		RW(interface, interface_draw_screen_effect();
+		}
+		interface_draw_screen_effect();
 		if (!draw_parts_place(_draw_part_interface)) render_window_interface(0, 0);
 		/* (the menus draw letters too, on this thread) */
-		draw_parts_wait(1ul << _draw_part_interface);)
+		draw_parts_wait(1ul << _draw_part_interface);
 		/* Halo 360 FPS: (the bars of a film that is paused, under the pause menu) */
 		cinematic_render_behind_menu();
 		/* port: the view's menus centred in it (a quarter's are 320 wide) */
 		halo_screen_ui_offset_view(rasterizer_camera->viewport_bounds.x1 - rasterizer_camera->viewport_bounds.x0);
-		RW(ui, render_menus(local_player_index, &rasterizer_camera->viewport_bounds);)
+		render_menus(local_player_index, &rasterizer_camera->viewport_bounds);
 		halo_screen_ui_offset(FALSE);
 	}
 
-	RW(wait_parts, draw_parts_end();)   /* (draw-parts: every part is recorded) */
+	draw_parts_end();   /* (draw-parts: every part is recorded) */
 	/* (and a window that drew no structure: a film) */
 	draw_mt_culling_join();
 	draw_mt_chunks_join();
-	RW(end, bink_playback_render();
+	bink_playback_render();
 	render_camera_debug_frustum(&render.camera, &render.frustum);
 	render_debug();
 	editor_render();
 	rasterizer_debug_draw();
-	rasterizer_window_end();)
+	rasterizer_window_end();
 	profile_render_window_end();
 	object_functions_set_for_render(FALSE);
 

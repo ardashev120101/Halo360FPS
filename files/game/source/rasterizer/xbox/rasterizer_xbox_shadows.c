@@ -90,12 +90,8 @@ symbols in this file:
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
 #include "rasterizer/xbox/rasterizer_xbox_draw_primitives.h"
 #include "light_bounds.h" /* Halo 360 FPS */
-#ifdef HALO_XENON
 #include "drawing/draw_parts.h" /* Halo 360 FPS: game/source/drawing/draw_parts.c */
 #define shadow_pass(name) xenon_d3d_pass(name) /* (the chip's time, HALO_XENON_PASS_TIMES) */
-#else
-#define shadow_pass(name) ((void)0)
-#endif
 
 /* ---------- constants */
 

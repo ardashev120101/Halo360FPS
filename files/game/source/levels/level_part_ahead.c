@@ -35,9 +35,7 @@ LEVEL_PART_AHEAD.C: see level_part_ahead.h.
 void platform_log(char const *format, ...);
 unsigned long system_milliseconds(void);
 boolean tag_validate_structure_bsp_ahead(long tag_index, void *at, long size, void const *place, void (*breathe)(void));
-#ifdef HALO_XENON
 void xenon_thread_next(char const *role);
-#endif
 
 /* (what xbox_tag_walk.c moves by number is what the game's own structure says) */
 typedef char level_part_material_vertices_assert[
@@ -102,7 +100,6 @@ static volatile int hurry, give_up;
 the work done, as a turn given lasts as long as the other's nap (a turn at every call made a part take 12 s, halo_dd29) */
 static void breathe(void)
 {
-#ifdef HALO_XENON
 	static unsigned long given_at;
 	unsigned long now;
 
@@ -111,9 +108,6 @@ static void breathe(void)
 		return;
 	sched_yield();
 	__asm__ volatile("mftbl %0" : "=r"(given_at));
-#else
-	sched_yield();
-#endif
 }
 
 static void give_back_tables(struct level_part *part)
@@ -211,9 +205,7 @@ static int thread_there(void)
 
 	if (thread_made)
 		return thread_made > 0;
-#ifdef HALO_XENON
 	xenon_thread_next("level part");
-#endif
 	pthread_attr_init(&attributes);
 	pthread_attr_setstacksize(&attributes, THREAD_STACK);
 	thread_made = pthread_create(&thread, &attributes, thread_main, NULL) ? -1 : 1;

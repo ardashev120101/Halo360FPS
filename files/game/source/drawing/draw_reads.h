@@ -87,9 +87,9 @@ side answer as the game's thread's), or asked of the game's thread when the job 
 the game's thread does not wait for, or the game's thread did not take it in time): the caller keeps its fallback.
 For what the drawing must have this frame and only the game's thread may write (a texture's first use). */
 int draw_reads_call_on_game_thread(void (*call)(void *), void *argument);
-/* (not the console) around a drawing job the game's own thread runs (main.c's main_draw_job): only there does
-draw_reads_call_on_game_thread make the call itself; a drawing job on any other thread (a drawing block beside tick
-blocks) gets 0 and keeps its fallback. The console knows the game's thread by its hardware thread (0). */
+/* around a drawing job that the game's own thread runs: only there does draw_reads_call_on_game_thread make the call
+itself; a drawing job on any other thread (a drawing block beside tick blocks) gets 0 and keeps its fallback. It does
+nothing on the console, which knows the game's thread by its hardware thread (0). */
 void draw_reads_game_thread_job(int begin);
 
 #endif

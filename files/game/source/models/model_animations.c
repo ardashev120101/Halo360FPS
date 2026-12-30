@@ -154,9 +154,7 @@ symbols in this file:
 #include "models/model_definitions.h"
 #include "objects/objects.h"
 #include "speed/aiming_frames.h" /* port (Halo 360 FPS): game/source */
-#include "speed/vec_math.h" /* Halo 360 FPS (vector code, 2026-12-28): VEC_UNIT, where there is a vector unit */
-#include "speed/vec_pose.h" /* the two loops over an uncompressed animation's nodes below, by the vector unit: game/source/speed/vec_pose.c */
-#include "speed/vec_switch.h"
+#include "speed/vec_pose.h" /* Halo 360 FPS (vector code, 2026-12-28): the two loops over an uncompressed animation's nodes below, by the vector unit: game/source/speed/vec_pose.c */
 
 /* ---------- constants */
 
@@ -871,21 +869,12 @@ void animation_get_node_orientations(
 		long scale_index = 0;
 		unsigned long scale_flags;
 		short node_index;
-#ifdef VEC_UNIT
-		/* Halo 360 FPS (vector code): vec_switch.h says which of the two runs, and vec_pose.h what the other one does */
-		int const vec = !compressed && vec_asked(VEC_POSE);
-		unsigned const vec_started = vec ? vec_time() : 0;
-		if (vec && vec_running(VEC_POSE))
-		{
-			long const left = vec_pose_frame(animation, data, default_data, node_orientations);
 
-			if (left >= 0)
-			{
-				vec_note(VEC_FRAME, vec_time() - vec_started, animation->node_count, left, 0);
-				return;
-			}
+		/* Halo 360 FPS (vector code): by the vector unit (vec_pose.c). The loop below is for a compressed animation, and for one with more nodes than that takes */
+		if (!compressed && vec_pose_frame(animation, data, default_data, node_orientations) >= 0)
+		{
+			return;
 		}
-#endif
 
 		for (node_index = 0; node_index<animation->node_count; node_index++)
 		{
@@ -1006,14 +995,6 @@ void animation_get_node_orientations(
 			}
 			scale_flags >>= 1;
 		}
-#ifdef VEC_UNIT
-		if (vec)
-		{
-			unsigned const inside = vec_time() - vec_started;
-
-			vec_note(VEC_FRAME, inside, 0, 0, 0);
-		}
-#endif
 
 		match_assert(
 			"c:\\halo\\SOURCE\\models\\model_animations.c",
@@ -1816,11 +1797,6 @@ void aiming_screen_apply(
 	unsigned long rotation_flags;
 	unsigned long translation_flags;
 	short node_index;
-#ifdef VEC_UNIT
-	/* Halo 360 FPS (vector code), as in animation_get_node_orientations */
-	int const vec = vec_asked(VEC_POSE);
-	unsigned const vec_started = vec ? vec_time() : 0;
-#endif
 
 	if (animation->type!=_animation_overlay ||
 		animation->frame_count<grid_width*grid_height)
@@ -1920,23 +1896,16 @@ void aiming_screen_apply(
 	}
 	rotation_index = 0;
 	translation_index = 0;
-#ifdef VEC_UNIT
-	if (vec && !compressed)
+	if (!compressed)
 	{
 		byte const *const vec_frames[4] = { data00, data10, data01, data11 };
 
-		if (vec_running(VEC_POSE))
+		/* Halo 360 FPS (vector code): as in animation_get_node_orientations */
+		if (vec_pose_aim(animation, vec_frames, yaw_fraction, pitch_fraction, node_orientations) >= 0)
 		{
-			long const left = vec_pose_aim(animation, vec_frames, yaw_fraction, pitch_fraction, node_orientations);
-
-			if (left >= 0)
-			{
-				vec_note(VEC_AIM, vec_time() - vec_started, animation->node_count, left, 0);
-				return;
-			}
+			return;
 		}
 	}
-#endif
 
 	for (node_index = 0; node_index<animation->node_count; node_index++)
 	{
@@ -2026,14 +1995,6 @@ void aiming_screen_apply(
 		}
 		translation_flags >>= 1;
 	}
-#ifdef VEC_UNIT
-	if (vec && !compressed)
-	{
-		unsigned const inside = vec_time() - vec_started;
-
-		vec_note(VEC_AIM, inside, 0, 0, 0);
-	}
-#endif
 
 	return;
 }

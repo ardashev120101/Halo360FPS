@@ -789,20 +789,17 @@ void const *mcc_bitmaps_pixels(struct mcc_runtime *runtime,struct bitmap_data co
     return texture->pixels;
 }
 
-#ifndef HALO_GLES
 static int mcc_bitmap_prepare_order(void const *left,void const *right)
 {
     struct mcc_texture const *a=*(struct mcc_texture const *const *)left;
     struct mcc_texture const *b=*(struct mcc_texture const *const *)right;
     return a->size>b->size ? -1 : a->size<b->size ? 1 : 0;
 }
-#endif
 
 /* Only this module can enumerate the validated, converted MCC allocations.
  * Register through the existing adapter; no Xbox/CE bitmap cache is touched. */
 void mcc_bitmaps_prepare_gpu(struct mcc_runtime *runtime)
 {
-#ifndef HALO_GLES
     struct mcc_textures *textures=runtime ? runtime->bitmaps : NULL;
     struct mcc_texture **ordered;
     long megabytes=config_integer("display.mcc_texture_prepare_mb");
@@ -829,9 +826,6 @@ void mcc_bitmaps_prepare_gpu(struct mcc_runtime *runtime)
     }
     free(ordered);
     error(_error_silent,"mcc textures: prepared %lu large textures (%lu KiB estimated GPU storage)",prepared,spent/1024);
-#else
-    (void)runtime;
-#endif
 }
 
 void mcc_bitmaps_dispose(struct mcc_runtime *runtime)

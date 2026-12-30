@@ -9,9 +9,7 @@ number only tells palettes apart in the console's own table, so it need not be a
 #ifndef XENON_PALETTE_HASH_H
 #define XENON_PALETTE_HASH_H
 
-#ifdef __ALTIVEC__
 #include <altivec.h>
-#endif
 
 #define XENON_PALETTE_COLOURS 256
 
@@ -47,7 +45,6 @@ static __inline__ unsigned int xenon_palette_hash_plain(const unsigned int *word
 
 static __inline__ unsigned int xenon_palette_hash(const void *palette)
 {
-#ifdef __ALTIVEC__
 	/* (a palette lies on sixteen bytes; one that does not goes the plain way) */
 	if (!((unsigned long)palette & 15))
 	{
@@ -78,7 +75,6 @@ static __inline__ unsigned int xenon_palette_hash(const void *palette)
 		vec_st(d, 48, lanes);
 		return xenon_palette_fold(lanes);
 	}
-#endif
 	return xenon_palette_hash_plain((const unsigned int *)palette);
 }
 

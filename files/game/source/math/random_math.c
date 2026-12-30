@@ -96,13 +96,9 @@ direction3d_from_table(
 
 /* ---------- globals */
 
-#ifndef HALO_ARM64_GUEST /* Mach-O section names differ; the default is .bss anyway */
 #pragma bss_seg(".bss")
-#endif
 static struct random_math_globals random_math_globals;
-#ifndef HALO_ARM64_GUEST
 #pragma bss_seg()
-#endif
 
 /* port (Halo 360 FPS, piece 5): the global seed's lock is counted a side (halo_draw_side). A frame's
 drawing locks it (main.c main_game_render) so that drawing code asking for the game's own random

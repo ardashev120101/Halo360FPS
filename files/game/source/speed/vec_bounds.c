@@ -43,8 +43,6 @@ them back without a wait, except at the end of a short list.
 #include "vec_math.h"
 #include "vec_bounds.h"
 
-#ifdef VEC_UNIT
-
 typedef char vec_bounds_is_32_bytes[sizeof(struct object_bounds) == 32 ? 1 : -1];
 typedef char vec_bounds_reference_is_12_bytes[sizeof(struct data_reference) == 12 ? 1 : -1];
 
@@ -280,4 +278,3 @@ VEC_ALONE long vec_bounds_near_ball(struct object_bounds const *table, long epoc
 	return found;
 }
 
-#endif

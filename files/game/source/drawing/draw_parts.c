@@ -6,7 +6,6 @@ frame's graph in groups: what comes first in the picture, those that fill the tr
 waits for in the middle of the window, and the others. The recording itself (a list for each part, the console's writer for each thread) is
 xbox360/graphics/xenon_d3d_direct.inl's.
 */
-#ifdef HALO_XENON
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -595,4 +594,3 @@ void draw_parts_line(void)
 	memset(&dp.counts, 0, sizeof(dp.counts));
 	dp.line_at = now;
 }
-#endif

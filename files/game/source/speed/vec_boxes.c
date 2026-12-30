@@ -38,8 +38,6 @@ place in the order where it stands.
 #include "vec_math.h"
 #include "vec_boxes.h"
 
-#ifdef VEC_UNIT
-
 enum
 {
 	VEC_BOXES_WAITING = 64,     /* second children that wait for their turn */
@@ -359,4 +357,3 @@ done:
 	return found;
 }
 
-#endif

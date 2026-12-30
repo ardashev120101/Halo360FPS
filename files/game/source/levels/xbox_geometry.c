@@ -47,9 +47,7 @@ int mac_xbox_geometry_swap_enabled(void)
     if (force_swap < 0) {
         const char *value = getenv("HALO_MAC_XBOX_FORCE_SWAP");
         force_swap = value && value[0] == '1';
-#ifdef __BIG_ENDIAN__
         force_swap = 1;
-#endif
     }
     return force_swap;
 }

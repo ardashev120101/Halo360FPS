@@ -36,14 +36,9 @@ static unsigned long bytes_read, bytes_written;
 /* a piece that the drive did not take, or did not give, since the start (xenon_files_trouble, below). A full drive is no trouble of the drive's: whoever saves is told so by his own call */
 static volatile int not_taken, not_given;
 
-#define recorded(work) 0
-#define pulled_out(work) 0
-
 static int32_t asked(struct door_work *work)
 {
-
-	if (!pulled_out(work))
-		door_give(work);
+	door_give(work);
 	while (!work->done)
 	{
 		xenon_thread_yield();
@@ -54,7 +49,7 @@ static int32_t asked(struct door_work *work)
 		errno = work->error;
 	if (work->kind == DOOR_READ && work->result < 0)
 		not_given = 1;
-	else if (((work->kind == DOOR_WRITE && work->result < (int32_t)work->bytes) || (work->kind == DOOR_SYNC && work->result < 0)) && work->error != ENOSPC && !recorded(work))
+	else if (((work->kind == DOOR_WRITE && work->result < (int32_t)work->bytes) || (work->kind == DOOR_SYNC && work->result < 0)) && work->error != ENOSPC)
 		not_taken = 1;
 	return work->result;
 }

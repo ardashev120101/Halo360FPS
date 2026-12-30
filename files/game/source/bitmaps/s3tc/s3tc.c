@@ -75,9 +75,7 @@ GPU upload reads the same bytes), so the blocks are read from a copy made as the
 pixels were converted to the host's order when they were loaded and are read as they are. A
 bitmap the CPU samples (an object's lighting is taken from the lightmap's and the diffuse map's blocks) was decoded as
 byte-swapped colours, indices and alphas on the Mac's PowerPC. */
-#if defined(__BIG_ENDIAN__) || defined(__ppc__) || defined(__POWERPC__) || defined(__powerpc__)
 /* (Halo 360 FPS: taken from PowerSpark, source/bitmaps/s3tc/s3tc.c, CC0; here the maps are always the Xbox's) */
-#define mac_xbox_mode() 1
 static word s3tc_little_endian_word(word const *p)
 {
 	byte const *b = (byte const *)p;
@@ -93,12 +91,8 @@ static void s3tc_native_block(struct s3tc_block_rgb const *source, struct s3tc_b
 	native->color1 = (word)(b[2] | (b[3] << 8));
 	native->bitmap = (unsigned long)b[4] | ((unsigned long)b[5] << 8) | ((unsigned long)b[6] << 16) | ((unsigned long)b[7] << 24);
 }
-#define S3TC_NATIVE_BLOCK(source, native) (mac_xbox_mode() ? (s3tc_native_block((source), &(native)), (source) = &(native)) : (void)0)
-#define S3TC_ALPHA_WORD(source, index) (mac_xbox_mode() ? s3tc_little_endian_word(&(source)->alpha_bitmap[(index)]) : (source)->alpha_bitmap[(index)])
-#else
-#define S3TC_NATIVE_BLOCK(source, native) ((void)0)
-#define S3TC_ALPHA_WORD(source, index) ((source)->alpha_bitmap[(index)])
-#endif
+#define S3TC_NATIVE_BLOCK(source, native) (s3tc_native_block((source), &(native)), (source) = &(native))
+#define S3TC_ALPHA_WORD(source, index) s3tc_little_endian_word(&(source)->alpha_bitmap[(index)])
 
 /* ---------- prototypes */
 

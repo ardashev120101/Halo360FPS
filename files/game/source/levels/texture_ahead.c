@@ -202,12 +202,7 @@ static void ask_for_more(void)
 void texture_ahead_map_loaded(char const *map_name)
 {
 	char const *setting = getenv("HALO_XENON_TEXTURE_AHEAD");
-#ifdef HALO_XENON
 	int on = !(setting && setting[0] == '0');
-#else
-	/* (the desktop builds' drives need no help: only to try this there) */
-	int on = setting && setting[0] == '1';
-#endif
 
 	texture_ahead_map_gone();
 	if (!on || !cache_file_reads_are_async())

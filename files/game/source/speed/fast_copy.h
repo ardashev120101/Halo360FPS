@@ -2,7 +2,7 @@
 FAST_COPY.H
 
 Halo 360 FPS (2026-12-22): clears and copies that use what the
-console's processor has for them. Elsewhere they are the C library's.
+console's processor has for them.
 
 A large clear costs what its lines cost to be read before they are overwritten (270 to 317 cycles each, measured): dcbz makes a
 line of zeros without reading it. A copy waits for its source, line after line: asked for ahead (dcbt), all but the first are on
@@ -16,7 +16,6 @@ Only for the program's own memory (its data, its heap, its stacks): dcbz on memo
 #pragma once
 
 /* (the compiler's names of the C library's two: cseries.h gives "memcpy" to csmemcpy, which comes here) */
-#if defined(HALO_XENON) || defined(FAST_COPY_TEST)
 #include <altivec.h>
 
 #define FAST_LINE 128ul
@@ -121,10 +120,5 @@ static __inline__ void *fast_copy(void *to, void const *from, unsigned long size
 		*out++ = *in++;
 	return to;
 }
-#else
-static __inline__ void fast_clear(void *to, unsigned long size) { __builtin_memset(to, 0, size); }
-static __inline__ void *fast_copy(void *to, void const *from, unsigned long size) { return __builtin_memcpy(to, from, size); }
-static __inline__ void fast_ask_ahead(void const *record, long size, void const *end) { (void)record, (void)size, (void)end; }
-#endif
 
 #endif // __FAST_COPY_H__

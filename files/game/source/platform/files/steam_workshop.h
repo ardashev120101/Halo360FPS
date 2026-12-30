@@ -78,11 +78,6 @@ int steam_workshop_read_libraries(const char *text, int length, char (*paths)[ST
 
 /* ---------- the catalog */
 
-#ifdef _WIN32
-/* Windows-only registry reader; keeps Windows SDK headers out of Xbox-facing units. */
-int steam_workshop_windows_roots(char (*paths)[STEAM_WORKSHOP_PATH_SIZE], int maximum);
-#endif
-
 /* looks in the Steam libraries again (paths.steam first, Windows registry or Linux environment hints, usual folders,
 and the libraries their libraryfolders.vdf names). Returns how many maps were found. Each item once, by its id */
 int steam_workshop_scan(void);

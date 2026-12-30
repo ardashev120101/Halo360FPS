@@ -18,12 +18,8 @@
    the game may give another place (xbox360/places.h). A map's addresses are moved by it as its bytes are turned around.
    0 everywhere else (a test gives its own) */
 #ifndef MAC_XBOX_TAGS_MOVED_BY
-#ifdef HALO_XENON
 #include "xbox360/places.h"
 #define MAC_XBOX_TAGS_MOVED_BY ((uint32_t)(XENON_TAG_CACHE_FIRST - MAC_XBOX_TAG_BASE))
-#else
-#define MAC_XBOX_TAGS_MOVED_BY UINT32_C(0)
-#endif
 #endif
 
 struct mac_xbox_bsp {

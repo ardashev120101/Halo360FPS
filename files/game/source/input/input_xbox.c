@@ -729,13 +729,11 @@ void input_frame_end(
 	void)
 {
 	input_globals.frame_active = FALSE;
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS, 2026-12-24; a player: "i think controller vibration was missing"): the motors' strengths are passed on here, once
 	a frame, after its ticks. The thread that does it on the Xbox (input_keyboard_thread) is woken by the vertical blank's callback only,
 	which this console's build has not (game/source/platform/graphics/d3d8_gl.c, vertical_blank_start): until now no controller ever shook
 	*/
 	input_flush_rumble();
-#endif
 	release_input_mutex();
 
 	return;
@@ -1221,9 +1219,7 @@ boolean input_initialize(
 
 	input_globals.update_event_pending = TRUE;
 	input_globals.update_event_handle = CreateEvent(NULL, FALSE, FALSE, NULL);
-#ifdef HALO_XENON
 	{ extern void xenon_thread_next(const char *); xenon_thread_next("keyboard"); }   /* port (Halo 360 FPS): its hardware thread, xenon_threads.c */
-#endif
 	input_globals.update_thread_handle = CreateThread(
 		NULL,
 		0x4000,

@@ -982,7 +982,6 @@ static boolean unit_animation_set_state_told_as(
 	short new_state,
 	short told_state);
 
-static boolean unit_vectors_are_valid(long unit_index);
 static void unit_throw_grenade_release(long unit_index, boolean premature);
 
 static void unit_seat_update(long object_index);
@@ -1004,7 +1003,6 @@ static void unit_drop_grenades(
 static void unit_drop_inventory_weapons(
 	long unit_index);
 
-#define unit_verify_vectors(unit_index, debugstring) ((void)0)
 static void unit_running_blind(long unit_index, real_vector3d *run_vector);
 
 static boolean unit_integrated_night_vision_is_active(long unit_index);
@@ -5728,8 +5726,6 @@ boolean unit_update(
 
 	profile_enter(unit_update_section);
 
-	unit_verify_vectors(unit_index, "unit-update-begin");
-
 	++unit->unit.timer;
 
 	/* port (Halo 360 FPS tick-mt): while the objects phase runs as jobs the units' shared time slice is decided after it
@@ -6096,8 +6092,6 @@ boolean unit_update(
 			}
 		}
 
-		unit_verify_vectors(unit_index, "unit-update-prevectors");
-
 		if (unit->unit.aiming_speed==_unit_aiming_speed_casual)
 		{
 			aim_scale = unit_definition->unit.casual_aiming_modifier;
@@ -6118,7 +6112,6 @@ boolean unit_update(
 			unit->unit.aiming_vector = unit->unit.desired_aiming_vector;
 			unit_clip_to_aiming_bounds(unit_index, &unit->unit.aiming_vector, TRUE);
 			unit->unit.aiming_velocity = *global_zero_vector3d;
-			unit_verify_vectors(unit_index, "unit-update-aim-set");
 		}
 		else if (unit->unit.animation.aiming_with_euler_screen)
 		{
@@ -6138,7 +6131,6 @@ boolean unit_update(
 				aiming_velocity_limit,
 				aiming_angular_acceleration_limit);
 
-			unit_verify_vectors(unit_index, "unit-update-aim-euler");
 		}
 		else
 		{
@@ -6148,7 +6140,6 @@ boolean unit_update(
 				&unit->unit.aiming_velocity,
 				aiming_velocity_limit,
 				aiming_angular_acceleration_limit);
-			unit_verify_vectors(unit_index, "unit-update-aim-3d");
 		}
 
 		{
@@ -6170,7 +6161,6 @@ boolean unit_update(
 				unit_clip_to_aiming_bounds(unit_index, &unit->unit.looking_vector, FALSE);
 				unit->unit.looking_velocity = *global_zero_vector3d;
 
-				unit_verify_vectors(unit_index, "unit-update-look-set");
 			}
 			else if (unit->unit.animation.looking_with_euler_screen)
 			{
@@ -6190,7 +6180,6 @@ boolean unit_update(
 					looking_velocity_limit,
 					looking_angular_acceleration_limit);
 
-				unit_verify_vectors(unit_index, "unit-update-look-euler");
 			}
 			else
 			{
@@ -6200,14 +6189,11 @@ boolean unit_update(
 					&unit->unit.looking_velocity,
 					looking_velocity_limit,
 					looking_angular_acceleration_limit);
-				unit_verify_vectors(unit_index, "unit-update-look-3d");
 			}
 		}
 
 
 		match_assert_valid_real_normal3d("c:\\halo\\SOURCE\\units\\units.c", 1076, &unit->unit.looking_vector);
-
-		unit_verify_vectors(unit_index, "unit-update-postvector");
 
 		if (!jetpack_cheat_active)
 		{
@@ -6567,7 +6553,6 @@ boolean unit_update(
 		}
 	}
 
-	unit_verify_vectors(unit_index, "unit-update-end");
 	
 	profile_exit(unit_update_section);
 	
@@ -11739,7 +11724,6 @@ void unit_preprocess_node_orientations(
 			node_orientations);
 	}
 
-	unit_verify_vectors(unit_index, "unit-preprocess-nodes");
 	unit->unit.animation.aiming_with_euler_screen = FALSE;
 	unit->unit.animation.looking_with_euler_screen = FALSE;
 
@@ -12185,24 +12169,7 @@ void unit_control(
 	unit->unit.desired_facing_vector = control_data->facing_vector;
 	unit->unit.animation.desired_state = control_data->animation_state;
 
-	unit_verify_vectors(unit_index, "unit-control");
-
 	return;
-}
-
-static boolean unit_vectors_are_valid(
-	long unit_index)
-{
-	struct unit_datum *unit = unit_get(unit_index);
-
-	boolean result = valid_real_normal3d(&unit->unit.desired_facing_vector) &&
-		valid_real_normal3d(&unit->unit.desired_aiming_vector) &&
-		valid_real_normal3d(&unit->unit.desired_looking_vector) &&
-		valid_real_vector3d_axes2(&unit->object.forward, &unit->object.up) &&
-		valid_real_normal3d(&unit->unit.aiming_vector) &&
-		valid_real_normal3d(&unit->unit.looking_vector);
-
-	return result;
 }
 
 static void unit_throw_grenade_release(

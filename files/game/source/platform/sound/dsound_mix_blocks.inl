@@ -308,7 +308,6 @@ static unsigned long mix_voice_blocks(struct sdl_stream *stream, struct mix_run 
 on whole vectors */
 static void mix_out(const float *mixed, unsigned char *pcm, unsigned long samples)
 {
-#if defined(__ALTIVEC__)
 	const mix_four full = mix_all(1.0f), least = mix_all(-1.0f), scale = mix_all(32767.0f);
 	const vector unsigned short byte = vec_splat_u16(8);
 	unsigned long k;
@@ -321,18 +320,6 @@ static void mix_out(const float *mixed, unsigned char *pcm, unsigned long sample
 
 		vec_st(vec_rl((vector unsigned short)both, byte), 0, (unsigned short *)(pcm + k * 2));
 	}
-#else
-	unsigned long k;
-
-	for (k = 0; k < samples; k++)
-	{
-		const float sample = mixed[k] < -1.0f ? -1.0f : mixed[k] > 1.0f ? 1.0f : mixed[k];
-		const int value = (int)(sample * 32767.0f);
-
-		pcm[k * 2] = (unsigned char)(value & 0xff);
-		pcm[k * 2 + 1] = (unsigned char)((value >> 8) & 0xff);
-	}
-#endif
 }
 
 /* whether a mix of so many frames can be done in blocks at all */

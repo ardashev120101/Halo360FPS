@@ -106,7 +106,6 @@ static __inline__ void draw_part_cost_note(struct draw_part_costs *costs, long i
 		*place = (unsigned short)units;
 }
 
-#ifdef HALO_XENON
 int draw_parts_begin(void);
 /* items first to first + count - 1 of the kind's pass, recorded by proc; how long that is expected to take */
 void draw_part_add(int kind, draw_part_proc proc, long first, long count, unsigned long cost_ns);
@@ -161,28 +160,5 @@ void draw_parts_line(void);
 to the log */
 void xenon_d3d_pass(const char *name);
 int xenon_d3d_pass_level(void);
-#else
-#define draw_parts_begin() 0
-#define draw_part_add(kind, proc, first, count, cost_ns) ((void)0)
-#define draw_parts_cut(kind, proc, cost_ns, count) ((void)0)
-#define draw_parts_hand_out_beside() ((void)0)
-#define draw_parts_hand_out() ((void)0)
-#define draw_parts_used() 0
-#define draw_parts_place(kind) 0
-#define draw_parts_show() ((void)0)
-#define draw_parts_wait(kinds) ((void)0)
-#define draw_parts_end() ((void)0)
-#define draw_parts_finish() 1
-#define draw_parts_out() 0
-#define draw_parts_order() 0ul
-#define draw_parts_may_load() 1
-#define draw_part_again() 0
-#define draw_part_now() 0
-#define draw_part_beside() 0
-#define draw_parts_kind_ns(kind) 0ul
-#define draw_parts_target_ns() 0u
-#define draw_parts_now_ns() 0ul
-#define draw_parts_line() ((void)0)
-#endif
 
 #endif

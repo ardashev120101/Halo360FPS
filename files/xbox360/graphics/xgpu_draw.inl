@@ -103,7 +103,6 @@ static void draw_emit(struct emitter *em, const struct xenon_gpu_draw *draw, con
 	struct XenosDevice *const xe = em->xe;
 	struct shader *shader, *pixel_of_pair = NULL;
 	uint64_t entered = mftb();
-	int words_before = xe->rb_secondary_wptr;
 
 	if (state > 0 && draw->end_frame == 2)
 	{
@@ -302,7 +301,6 @@ static void draw_emit(struct emitter *em, const struct xenon_gpu_draw *draw, con
 	draw_game(em, draw);
 	em->statistics->draws++;
 	em->statistics->vertices += draw->vertex_count;
-	MARK_ADD(20, (uint32_t)(xe->rb_secondary_wptr - words_before));
 	*em->draw_ticks += mftb() - entered;
 }
 

@@ -27,8 +27,6 @@ bad gametype never reaches the wire, where the clients play by it.
 #include <stdio.h>
 #include <string.h>
 
-#if HALO_SERVER_BUILD
-
 /* the built-in gametypes, by name, and what the lobby and the server
 browser call them (11 characters) */
 static struct
@@ -484,26 +482,3 @@ void server_gametype_check_entry(
 	}
 }
 
-#else
-
-boolean server_gametype_build(char const *gametype, struct server_rule const *rules, long rule_count,
-	struct game_variant *variant, struct game_variant_options *options, char *reason, long reason_size)
-{
-	return FALSE;
-}
-
-void server_gametype_check_entry(struct server_entry *entry)
-{
-}
-
-char const *server_gametype_builtin_name(long index)
-{
-	return NULL;
-}
-
-char const *server_gametype_engine_name(long game_engine_index)
-{
-	return "none";
-}
-
-#endif

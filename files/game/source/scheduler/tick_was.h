@@ -49,16 +49,11 @@ extern volatile int tick_was_taken[NUMBER_OF_TICK_WAS];
 /* how many such notes there are in this phase. Asked after the word itself has been read, whose bits are given: a note is there before its word changes, so whoever has read a changed word finds it */
 static __inline int tick_was_any(int what, long now)
 {
-#if defined(HALO_XENON)
 	unsigned long nothing;
 
 	/* (PowerPC may read two places in any order, unless the second's address comes from what the first held) */
 	__asm__ volatile("xor %0,%1,%1" : "=r"(nothing) : "r"(now));
 	return *(volatile int const *)((char const *)&tick_was_taken[what] + nothing);
-#else
-	__asm__ volatile("" : : "r"(now) : "memory");
-	return tick_was_taken[what];
-#endif
 }
 
 /* a word read once, as it is at that moment: the compiler neither splits the read nor does it again */

@@ -83,7 +83,6 @@ static unsigned char *upscale_pixels(const unsigned char *bgra, unsigned long wi
 		const float *wy = weights_y + y * 4;
 		const long *py = places_y + y * 4;
 
-#ifdef HALO_XENON
 		/* (Halo 360 FPS) a turn for the loader, which shares this hardware thread, every 4 rows (3 ms) */
 		if (!(y & 3))
 		{
@@ -99,7 +98,6 @@ static unsigned char *upscale_pixels(const unsigned char *bgra, unsigned long wi
 				goto done;
 			}
 		}
-#endif
 		for (x = 0; x < width * 4; x++)
 		{
 			const float *wx = weights_x + x * 4;

@@ -13,7 +13,7 @@ X=/usr/local/xenon L=libraries/libxenon/libxenon/drivers P=libraries/xenon-contr
 export PATH=$X/bin:$PATH
 : > "$OUT/objects.txt"
 # one <object> <file> [words]: one file
-one() { name=$1 from=$2; shift 2; xenon-gcc -DXENON -m32 -maltivec -fno-pic -mno-powerpc64 -mhard-float -msvr4-struct-return -O2 -iquote . -I$X/usr/include "$@" ${EXTRA_CFLAGS:-} -c "$from" -o "$OUT/$name.o"; echo "$OUT/$name.o" >> "$OUT/objects.txt"; }
+one() { name=$1 from=$2; shift 2; xenon-gcc -m32 -maltivec -fno-pic -mno-powerpc64 -mhard-float -msvr4-struct-return -O2 -iquote . -I$X/usr/include "$@" ${EXTRA_CFLAGS:-} -c "$from" -o "$OUT/$name.o"; echo "$OUT/$name.o" >> "$OUT/objects.txt"; }
 SCREEN="-DXGPU_WINDOW=$WINDOW -DXGPU_SCREENS=$SCREENS"
 
 # the drawing layer, one compile (its parts are .inl files), and the textures' layouts

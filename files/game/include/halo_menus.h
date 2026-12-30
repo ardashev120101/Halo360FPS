@@ -1,7 +1,7 @@
 /*
 HALO_MENUS.H
 
-The menus written in XML (game/assets/menus, and a menus folder beside
+The menus written in XML (port/assets/menus, and a menus folder beside
 config.toml), as the platform layer reads them (game/source/platform/files/menu_files.c)
 for the game, which builds them into widget tags when ui.map loads
 (game/source/menus/menu_tags.c). Plain C89 types, for both: each element keeps

@@ -2,7 +2,7 @@
 #   halo360-clang        clang and lld, for the game itself, made here at the first build (scripts/docker/clang.Dockerfile)
 #   free60/libxenon      the console's GCC and C library, as the Free60 project publishes them
 #   halo360-xsdk         xsdk's compiler, for what calls the Xbox's own system, made here at the first build (scripts/docker/xsdk.Dockerfile)
-# JOBS (4): compiles at a time. A picture file of 90 MB is among them, which alone wants 3 GB.
+# JOBS (4): compiles at a time.
 JOBS=${JOBS:-4} CLANG=${CLANG_IMAGE:-halo360-clang} CONSOLE=${CONSOLE_IMAGE:-free60/libxenon:latest} XSDK=${XSDK_IMAGE:-halo360-xsdk}
 command -v docker > /dev/null || { echo "Docker is needed"; exit 1; }
 VERSION=$(head -n 1 VERSION)

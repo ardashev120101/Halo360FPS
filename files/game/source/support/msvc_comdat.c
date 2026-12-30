@@ -23,25 +23,10 @@ runtime's headers come first, so that its own inline functions are left
 alone.
 */
 
-#ifdef _WIN32
-#include <ctype.h>
-#include <math.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wchar.h>
-#endif
-
 #undef __inline
 #undef __forceinline
-#ifdef _WIN32
-#define __inline __attribute__((weak))
-#define __forceinline __attribute__((weak))
-#else
 #define __inline __inline__
 #define __forceinline __inline__
-#endif
 
 #include "cseries.h"
 #include "math/real_math.h"

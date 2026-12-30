@@ -668,10 +668,6 @@ static void xenon_translate(struct xenon_cv *cv, const struct xenon_program *pro
 	m->counts.draws++;
 }
 
-/* (no draw is made twice) */
-#define xenon_stretch_open() 0
-#define xenon_stretch_draw(begins, immediate, indexed) ((void)0)
-
 /* ---------- the draw */
 
 static BOOL xenon_checking(void)

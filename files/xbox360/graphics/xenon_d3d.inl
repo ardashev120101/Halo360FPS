@@ -2,7 +2,7 @@
 XENON_D3D.INL
 
 Halo 360 FPS: the Xbox 360's drawing, hung off d3d8_gl.c (which includes this
-file under HALO_XENON, just before its draw functions). On the console
+file just before its draw functions). On the console
 d3d8_gl.c has no OpenGL (device.gl_ready stays FALSE) and keeps only its
 bookkeeping; where it would draw, these hooks hand the draw to the console's
 GPU code (xbox360/graphics/xgpu.c, libxenon's xe driver).

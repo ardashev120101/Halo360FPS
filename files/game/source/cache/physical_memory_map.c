@@ -47,13 +47,8 @@ symbols in this file:
 #define GAME_STATE_VERIFY_SIZE HALO_PORT_GAME_STATE_CPU_SIZE
 /* port (Halo 360 FPS): on the Xbox 360 both lie where what is under the game
 sees them (xbox360/places.h); an address is asked for as the chip's */
-#ifdef HALO_XENON
 #define TAG_CACHE_BASE_ADDRESS XENON_TAG_CACHE_FIRST
 #define PHYSICAL_ADDRESS(address) ((address) & ~XENON_WINDOW)
-#else
-#define TAG_CACHE_BASE_ADDRESS 0x803A6000
-#define PHYSICAL_ADDRESS(address) ((address) & 0x7FFFFFFF)
-#endif
 /* port: the native builds' larger texture cache (halo_port_capacity.h) */
 #define TEXTURE_CACHE_SIZE HALO_PORT_TEXTURE_CACHE_SIZE
 /* port: and their larger sound cache (halo_port_capacity.h) */

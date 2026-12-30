@@ -15,9 +15,7 @@ Pure functions.
 #ifndef XENON_DECAL_VERTICES_H
 #define XENON_DECAL_VERTICES_H
 
-#ifdef __ALTIVEC__
 #include <altivec.h>
-#endif
 
 /* where in a vertex each of a decal's three registers is, in floats from its beginning; stride: a vertex, in floats */
 struct xenon_decal_layout
@@ -56,7 +54,6 @@ static __inline__ void xenon_decal_vertices(float *out, const struct xenon_decal
 	const unsigned char *in = (const unsigned char *)vertices;
 	unsigned long index = 0;
 
-#ifdef __ALTIVEC__
 	if (!((unsigned long)in & 15) && !((unsigned long)colour & 15))
 	{
 		const vector float colours = vec_ld(0, colour), zero_one = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -85,7 +82,6 @@ static __inline__ void xenon_decal_vertices(float *out, const struct xenon_decal
 			vec_st(colours, 0, out + layout->colour);
 		}
 	}
-#endif
 	for (; index < count; index++, in += 16, out += layout->stride)
 		xenon_decal_vertex_plain(out, layout, in, colour, in_order);
 }

@@ -88,12 +88,6 @@ skips opening a device; audio.channels chooses stereo or 5.1
 
 #include "dsound_xbox_types.h"
 
-/* Halo 360 FPS: voices and the reverberation in blocks, for the Xbox 360's vector unit (dsound_mix_blocks.inl). A PC's build keeps to the
-frame by frame ones, which the blocks are compared with */
-#if defined(HALO_XENON) && !defined(MIX_BLOCKS)
-#define MIX_BLOCKS 1
-#endif
-
 
 /* ---------- voices */
 
@@ -1136,23 +1130,16 @@ static void resampler_phases_initialize(void)
 /* The low pass over a voice's frames, the sum of each frame times its weight:
 four taps at a time where the compiler has vectors (SSE, NEON), summed in four
 lanes, then the lanes together. Only the order of the additions differs from
-tap by tap, a difference of the order of float's rounding (-115 dB or less);
-RESAMPLER_SCALAR adds them tap by tap (tools/harness/tests/test_mixer.py). */
-#if (defined(__GNUC__) || defined(__clang__)) && !defined(RESAMPLER_SCALAR)
+tap by tap, a difference of the order of float's rounding (-115 dB or less). */
 typedef float resampler_vector __attribute__((vector_size(16)));
 typedef float resampler_unaligned_vector __attribute__((vector_size(16), aligned(4)));
 /* (each row of the phase tables whole vectors, aligned) */
 typedef char resampler_taps_in_fours[RESAMPLER_TAPS % 4 ? -1 : 1];
-#define RESAMPLER_LANES 4
-#else
-#define RESAMPLER_LANES 1
-#endif
 
 /* frames[0, RESAMPLER_TAPS) weighted by the phase table's row blended blend of
 the way to the next */
 static float resampler_dot(const float *frames, const float *weights, const float *deltas, float blend)
 {
-#if RESAMPLER_LANES == 4
 	resampler_vector sum = { 0.0f, 0.0f, 0.0f, 0.0f }, blends = { blend, blend, blend, blend };
 	int tap;
 
@@ -1164,20 +1151,11 @@ static float resampler_dot(const float *frames, const float *weights, const floa
 		sum += *(const resampler_unaligned_vector *)(frames + tap) * weight;
 	}
 	return (sum[0] + sum[1]) + (sum[2] + sum[3]);
-#else
-	float sum = 0.0f;
-	int tap;
-
-	for (tap = 0; tap < RESAMPLER_TAPS; tap++)
-		sum += frames[tap] * (weights[tap] + deltas[tap] * blend);
-	return sum;
-#endif
 }
 
 /* frames[0, DIRECT_TAPS) weighted by a row of direct_phases, as resampler_dot */
 static float direct_dot(const float *frames, const float *weights, const float *deltas, float blend)
 {
-#if RESAMPLER_LANES == 4
 	resampler_vector sum = { 0.0f, 0.0f, 0.0f, 0.0f }, blends = { blend, blend, blend, blend };
 	int tap;
 
@@ -1189,21 +1167,12 @@ static float direct_dot(const float *frames, const float *weights, const float *
 		sum += *(const resampler_unaligned_vector *)(frames + tap) * weight;
 	}
 	return (sum[0] + sum[1]) + (sum[2] + sum[3]);
-#else
-	float sum = 0.0f;
-	int tap;
-
-	for (tap = 0; tap < DIRECT_TAPS; tap++)
-		sum += frames[tap] * (weights[tap] + deltas[tap] * blend);
-	return sum;
-#endif
 }
 
 /* resampler_dot of two channels' frames, with the same weights */
 static void resampler_dot2(const float *left_frames, const float *right_frames, const float *weights,
 	const float *deltas, float blend, float *left, float *right)
 {
-#if RESAMPLER_LANES == 4
 	resampler_vector left_sum = { 0.0f, 0.0f, 0.0f, 0.0f }, right_sum = left_sum;
 	resampler_vector blends = { blend, blend, blend, blend };
 	int tap;
@@ -1218,10 +1187,6 @@ static void resampler_dot2(const float *left_frames, const float *right_frames, 
 	}
 	*left = (left_sum[0] + left_sum[1]) + (left_sum[2] + left_sum[3]);
 	*right = (right_sum[0] + right_sum[1]) + (right_sum[2] + right_sum[3]);
-#else
-	*left = resampler_dot(left_frames, weights, deltas, blend);
-	*right = resampler_dot(right_frames, weights, deltas, blend);
-#endif
 }
 
 /* the voice's frame at its phase, its channels' middle, through the Xbox's
@@ -1236,7 +1201,6 @@ static float send_frame(const struct sdl_stream *stream)
 	const float *left = stream->history[0] + first, *right = stream->history[1] + first;
 	const float *weights = send_phases[row], *deltas = send_deltas[row];
 	int tap;
-#if RESAMPLER_LANES == 4
 	resampler_vector sum = { 0.0f, 0.0f, 0.0f, 0.0f }, blends = { blend, blend, blend, blend };
 
 	for (tap = 0; tap < SEND_TAPS; tap += 4)
@@ -1250,17 +1214,6 @@ static float send_frame(const struct sdl_stream *stream)
 		sum += frames * weight;
 	}
 	return (sum[0] + sum[1]) + (sum[2] + sum[3]);
-#else
-	float sum = 0.0f;
-
-	for (tap = 0; tap < SEND_TAPS; tap++)
-	{
-		float frame = stream->channels == 2 ? 0.5f * (left[tap] + right[tap]) : left[tap];
-
-		sum += frame * (weights[tap] + deltas[tap] * blend);
-	}
-	return sum;
-#endif
 }
 
 /* a voice starting (over): silence before its first frame, which the output
@@ -1288,7 +1241,6 @@ static float packet_sample(const struct voice_packet *packet, unsigned long fram
 	return packet->samples[frame * channels + channel] * (1.0f / 32768.0f);
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS, the Xbox 360: a stream's compressed packets are decoded here,
 by the mixer's thread when a packet is first played, not by the game's thread
 when it hands the packet over (stream_process). The music stream was 3.3 ms of
@@ -1309,7 +1261,6 @@ static BOOL xenon_lazy_stream(void)
 	}
 	return lazy != 0;
 }
-#endif
 
 /* the packet the voice's next frame is in, finishing the ones it has passed;
 NULL once they run out */
@@ -1332,7 +1283,6 @@ static struct voice_packet *take_packet(struct sdl_stream *stream)
 		}
 		if (!packet)
 			return NULL;
-#ifdef HALO_XENON
 		if (!packet->samples && packet->frames && stream->adpcm)
 		{
 			unsigned long frames = 0;
@@ -1340,7 +1290,6 @@ static struct voice_packet *take_packet(struct sdl_stream *stream)
 			packet->samples = decode_adpcm(packet->packet.pvBuffer, packet->packet.dwMaxSize, stream->channels, &frames);
 			packet->frames = packet->samples ? frames : 0;
 		}
-#endif
 		if (stream->cursor < packet->frames)
 			return packet;
 		stream->cursor = 0;
@@ -1385,9 +1334,7 @@ static BOOL voice_has_frames(struct sdl_stream *stream)
 
 /* ---------- mixing */
 
-#ifdef MIX_BLOCKS
 #include "dsound_mix_blocks.inl"
-#endif
 
 /* mixes one voice into output (frames of output_channels floats), and into
 the reverb's send (frames of mono) */
@@ -1410,9 +1357,7 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 	float hrtf_mix, hrtf_mix_end, ramp_hrtf_mix, hrtf_mix_start;
 	struct hrtf_parameters target_hrtf;
 	float hrtf_direct[MIX_CHUNK_FRAMES] RESAMPLER_ALIGNED;
-#ifdef MIX_BLOCKS
 	BOOL blocks;
-#endif
 	/* on 5.1, the speakers' gains (voice_surround_gains) */
 	BOOL surround = output_channels == 6, surround_heard = FALSE;
 	float target_surround[2][MAXIMUM_OUTPUT_CHANNELS], surround_gains[2][MAXIMUM_OUTPUT_CHANNELS];
@@ -1554,7 +1499,6 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 	}
 
 	frame = 0;
-#ifdef MIX_BLOCKS
 	/* (as far as it goes in blocks: dsound_mix_blocks.inl. The rest, or all of it, below) */
 	blocks = mix_blocks_fit(output, send, frames, ramp_frames) && (!hrtf_running || (hrtf_mix == 1.0f && !ramp_hrtf_mix));
 	if (blocks)
@@ -1570,7 +1514,6 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 		ramp_direct_lowpass = run.ramp_direct_lowpass, ramp_room_lowpass = run.ramp_room_lowpass;
 		direct_state[0] = run.direct_state[0], direct_state[1] = run.direct_state[1], room_state = run.room_state;
 	}
-#endif
 	for (; frame < frames; frame++)
 	{
 		float sample_left = 0.0f, sample_right = 0.0f;
@@ -1779,11 +1722,9 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 	stream->direct_lowpass[1] = direct_state[1];
 	stream->room_lowpass = room_state;
 	/* (the frames mixed: all of them, or those before the voice ran dry) */
-#ifdef MIX_BLOCKS
 	if (hrtf_running && blocks)
 		hrtf_blocks(stream, hrtf_direct, output, frame, ramp_frames, &target_hrtf);
 	else
-#endif
 	if (hrtf_running)
 	{
 		hrtf_process(stream, hrtf_direct, output, frame, ramp_frames, &target_hrtf, hrtf_mix_start, ramp_hrtf_mix,
@@ -2016,7 +1957,6 @@ static void mix_buffers(float *output, unsigned long frames)
 	}
 }
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS, review 1 of the coarse split, finding 8): with HALO_XENON_LAZY_STREAM the mixer's
 thread decodes music, and it did so inside mixer_lock, which the game's thread takes every frame. Here,
 before a mix: under the lock one undecoded packet's bytes are copied; the lock is let go for the
@@ -2086,7 +2026,6 @@ static void decode_ahead(void)
 		/* (not decodable: its frames are now 0 and it is not found again; gone: nothing to do) */
 	}
 }
-#endif
 
 static void mix(float *output, unsigned long frames)
 {
@@ -2097,10 +2036,8 @@ static void mix(float *output, unsigned long frames)
 
 	memset(output, 0, frames * output_channels * sizeof(float));
 	memset(reverb.send, 0, frames * sizeof(float));
-#ifdef HALO_XENON
 	if (xenon_lazy_stream())
 		decode_ahead();
-#endif
 	pthread_mutex_lock(&mixer_lock);
 	scene_take();
 	enabled = reverb_enabled;
@@ -2199,14 +2136,12 @@ static void SDLCALL audio_callback(void *userdata, SDL_AudioStream *stream, int 
 	}
 }
 
-#ifdef HALO_XENON
 #include "xbox360/layer.h"   /* Halo 360 FPS: the console's sound, xenon_sound_* */
 /* Halo 360 FPS: libxenon's sound player has been started (xenon_main.c silences it before the next program) */
 volatile int xenon_sound_playing;
 /* Halo 360 FPS: the Xbox button's menu is open (xenon_run.c, xenon_menu_frame): silence is handed over
 and nothing is mixed, so every sound stays where it was until the game goes on */
 volatile int xenon_sound_muted;
-#endif
 
 /* without a device, drain voices in real time */
 static void *silent_clock_thread(void *parameter)
@@ -2215,7 +2150,6 @@ static void *silent_clock_thread(void *parameter)
 	struct timespec next;
 
 	(void)parameter;
-#ifdef HALO_XENON
 	/* Halo 360 FPS: on the Xbox 360 there is no SDL audio device, but libxenon
 	plays 48 kHz 16-bit stereo from a ring of 32 pieces of 2,048 bytes (512
 	frames, 10.7 ms). Unless HALO_XENON_SOUND=0 this thread, instead of throwing
@@ -2316,7 +2250,6 @@ static void *silent_clock_thread(void *parameter)
 			}
 		}
 	}
-#endif
 	clock_gettime(CLOCK_MONOTONIC, &next);
 	for (;;)
 	{
@@ -2336,10 +2269,6 @@ static void *silent_clock_thread(void *parameter)
 at least six channels. Android and the browser play stereo */
 static unsigned long choose_output_channels(SDL_AudioDeviceID device)
 {
-#if defined(HALO_ANDROID) || defined(HALO_WEB) || defined(HALO_ARM64_GUEST)
-	(void)device;
-	return 2;
-#else
 	const char *setting = config_string("audio.channels");
 	SDL_AudioSpec format;
 
@@ -2355,7 +2284,6 @@ static unsigned long choose_output_channels(SDL_AudioDeviceID device)
 		SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format, NULL)) && format.channels >= 6)
 		return 6;
 	return 2;
-#endif
 }
 
 static void audio_start(void)
@@ -2384,15 +2312,6 @@ static void audio_start(void)
 		spec.format = SDL_AUDIO_F32;
 		spec.channels = (int)output_channels;
 		spec.freq = OUTPUT_RATE;
-#ifdef HALO_ARM64_GUEST
-		/* frames per callback: on Android each callback is handed to a thread
-		that can run the guest (host_sdl.c): 512 left it too little time and
-		the menus' music broke up, which 1024 does not (about 21 ms at 48 kHz,
-		11 ms more than 512) */
-		SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "1024");
-#elif !defined(HALO_WEB)
-		/* (a browser's, SDL's own: with room for the page's scheduling, which
-		512 frames underran) */
 		{
 			/* audio.buffer_frames: the device's buffer (port_config.c) */
 			long buffer_frames = config_integer("audio.buffer_frames");
@@ -2405,7 +2324,6 @@ static void audio_start(void)
 			snprintf(frames, sizeof(frames), "%ld", buffer_frames);
 			SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, frames);
 		}
-#endif
 		audio_device_read_at = config_changes();
 		audio_stream = SDL_OpenAudioDeviceStream(platform_audio_device(FALSE, audio_device_name), &spec,
 			audio_callback, NULL);
@@ -2422,9 +2340,7 @@ static void audio_start(void)
 	{
 		pthread_t thread;
 
-#ifdef HALO_XENON
 	{ extern void xenon_thread_next(const char *); xenon_thread_next("mixer"); }   /* port (Halo 360 FPS): its hardware thread, xenon_threads.c */
-#endif
 		pthread_create(&thread, NULL, silent_clock_thread, NULL);
 		pthread_detach(thread);
 	}
@@ -2465,9 +2381,7 @@ void dsound_sdl_output_device_check(void)
 
 		/* (none at all: the voices drained in real time, as at the start) */
 		platform_log("audio: cannot open an audio device (%s); sound is silent", SDL_GetError());
-#ifdef HALO_XENON
 	{ extern void xenon_thread_next(const char *); xenon_thread_next("mixer"); }   /* port (Halo 360 FPS): its hardware thread, xenon_threads.c */
-#endif
 		pthread_create(&thread, NULL, silent_clock_thread, NULL);
 		pthread_detach(thread);
 	}
@@ -2635,7 +2549,6 @@ static HRESULT STDMETHODCALLTYPE stream_process(IDirectSoundStream *object, LPCX
 	if (!input)
 		return E_INVALIDARG;
 	/* decode outside the lock */
-#ifdef HALO_XENON
 	if (stream->adpcm && xenon_lazy_stream())
 	{
 		/* (decoded by the mixer when first played: take_frame) */
@@ -2644,7 +2557,6 @@ static HRESULT STDMETHODCALLTYPE stream_process(IDirectSoundStream *object, LPCX
 		lazy = TRUE;
 	}
 	else
-#endif
 	samples = stream->adpcm ?
 		decode_adpcm(input->pvBuffer, input->dwMaxSize, stream->channels, &frames) :
 		decode_pcm(input->pvBuffer, input->dwMaxSize, stream->channels, &frames);

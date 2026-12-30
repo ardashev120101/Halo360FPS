@@ -704,7 +704,7 @@ boolean pc_menu_text_color(struct widget_instance *widget, real_argb_color *colo
 
 enum
 {
-	/* port: 16 KB on the Xbox; the PC version's screens (game/assets/menus)
+	/* port: 16 KB on the Xbox; the PC version's screens (port/assets/menus)
 	have many more widgets */
 	WIDGET_MEMORY_POOL_SIZE = 0x40000,
 	MAXIMUM_WIDGET_MEMORY_POOL_BLOCKS = 4096
@@ -1655,14 +1655,9 @@ recursive), which the drawing holds while it draws the widgets (render.c) and th
 through process_ui_widgets (main.c), also held by every entry that makes or frees widgets: the step calls
 those outside process_ui_widgets (ui_widgets_close_all from game.c, game_engine.c and the network client,
 ui_widget_load_by_name_or_tag from player_ui.c), and a widget freed under the drawing's walk is read after
-it is gone. Held only across widget work, which waits for no other thread. Nothing off the console. */
-#ifdef HALO_XENON
+it is gone. Held only across widget work, which waits for no other thread. */
 extern void xenon_ui_lock(void);
 extern void xenon_ui_unlock(void);
-#else
-#define xenon_ui_lock() ((void)0)
-#define xenon_ui_unlock() ((void)0)
-#endif
 #define ui_widgets_lock() xenon_ui_lock()
 #define ui_widgets_unlock() xenon_ui_unlock()
 
@@ -2683,7 +2678,7 @@ static __inline boolean widget_instance_can_handle_events(
 	return FALSE;
 }
 
-/* port: a label in the PC version's lists (game/assets/menus): an item that
+/* port: a label in the PC version's lists (port/assets/menus): an item that
 takes no events and has nothing in it that does, which its game passes over
 (its rows of settings take none themselves, but their spinners do), or one
 hidden (a list's rows past its items: game/source/menus/menu_functions.c) or
@@ -2932,7 +2927,7 @@ boolean widget_event_function_list_widget_goto_next_item(
 				child = widget->child;
 				item_index = 0;
 			}
-			/* port: the PC version's lists (game/assets/menus) pass over the
+			/* port: the PC version's lists (port/assets/menus) pass over the
 			children that take no events (their labels and lines), as its
 			game does */
 			if (child && widget->type == _ui_widget_type_column_list &&
@@ -3966,7 +3961,7 @@ static boolean ui_widget_load_children_recursive(
 		if (focus_a_child)
 		{
 			struct widget_instance *child;
-			/* port: the PC version's lists (game/assets/menus) start on their
+			/* port: the PC version's lists (port/assets/menus) start on their
 			first child that takes events, past their labels */
 			boolean skip_labels = widget->type == _ui_widget_type_column_list &&
 				pc_menu_tag(widget->definition_tag_index);
@@ -4172,7 +4167,7 @@ boolean ui_widget_port_dispatch_event(
 }
 
 /* port: the number of a list's focused item: among all its children, but
-in the PC version's lists (game/assets/menus) among those that take events,
+in the PC version's lists (port/assets/menus) among those that take events,
 past their labels, as its game counts them */
 short ui_widget_port_list_index(
 	struct widget_instance *list_widget)
@@ -5045,13 +5040,11 @@ void display_error_abort_to_dashboard(
 void display_error_damaged_media(
 	void)
 {
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS): the page below is in the menu's tags alone, which have gone by the time a level is unpacked: what was left was a blue
 	screen for ever. The console's own letters say it (xbox360/crash/xenon_stopped.c; does not return) */
 	extern void xenon_stopped_by_level(char const *map_name, char const *messages);
 
 	xenon_stopped_by_level(cache_files_map_looked_for(), error_get());
-#endif
 	display_error_abort_to_dashboard(_error_media_damaged, FALSE);
 	input_frame_end();
 	main_loop_of_death();
@@ -7171,7 +7164,7 @@ static boolean ui_mouse_menus_active(
 
 /* port: a row of a list to choose from (the PC version's menus' lists of
 gametypes, maps, profiles, levels and games, and the port's of mods:
-game/assets/menus) */
+port/assets/menus) */
 static boolean ui_mouse_selection_row(
 	struct widget_instance *widget)
 {

@@ -246,7 +246,6 @@ game/source/menus/touch_postgame.c
 game/source/speed/vec_bounds.c
 game/source/speed/vec_boxes.c
 game/source/speed/vec_pose.c
-game/source/speed/vec_switch.c
 game/source/gameplay/vehicle_riding.c
 game/source/gameplay/vehicle_riding_bipeds.c
 game/source/menus/video_setup_menu.c

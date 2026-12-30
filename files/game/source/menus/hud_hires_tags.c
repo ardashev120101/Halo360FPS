@@ -38,17 +38,9 @@ When the texture cannot be drawn, the sprites are drawn from their bitmap.
 #include "keyboard_glyphs.h"
 #include "scenario/scenario_definitions.h"
 #include "cache/texture_cache.h"
-#ifdef HALO_ANDROID
-#include "android_ce_texture_cache.h"
-#endif
 
 static boolean hud_hires_bitmap_resident(struct bitmap_data const *bitmap)
 {
-#ifdef HALO_ANDROID
-	/* CE heap pixels have no Xbox LRU block. Query without touching their age. */
-	if (android_ce_texture_resident(bitmap))
-		return TRUE;
-#endif
 	return bitmap->cache_block_index != NONE;
 }
 
@@ -82,10 +74,8 @@ void hud_hires_tags_unloaded(void);
 long hud_hires_asset_at(unsigned long address, long width, long height);
 struct bitmap_data const *hud_hires_sprite_bitmap(struct bitmap_data const *bitmap, short sequence_index);
 
-#ifdef HALO_XENON
 void xenon_hudpics_map(const long *assets, long count, int stock_sheets, int menu);
 extern unsigned long volatile xenon_hudpics_room;
-#endif
 
 #include "other_maps/custom_edition_hud_buttons.h"
 
@@ -300,11 +290,9 @@ void hud_hires_tags_loaded(
 			assets[count++] = hires_sprite_bitmaps[index].asset;
 		if (!menu)
 			hud_hires_map_loaded(assets, count);
-#ifdef HALO_XENON
 		/* Halo 360 FPS: the console's are kept finished for the map, of the main menu's the large ones are made ready
 		(xbox360/graphics/xenon_hudpics.h) */
 		xenon_hudpics_map(assets, count, upscale_bitmap_count > 0, menu);
-#endif
 	}
 
 	return;
@@ -448,7 +436,6 @@ void hud_hires_sheets_ahead(
 	boolean there;
 	short corner;
 
-#ifdef HALO_XENON
 	static unsigned long room;
 
 	if (upscale_ahead >= upscale_bitmap_count && room != xenon_hudpics_room)
@@ -456,7 +443,6 @@ void hud_hires_sheets_ahead(
 		room = xenon_hudpics_room;
 		upscale_ahead = 0;
 	}
-#endif
 	if (upscale_ahead >= upscale_bitmap_count || picture == last_picture)
 	{
 		return;

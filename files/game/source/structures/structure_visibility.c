@@ -124,8 +124,6 @@ symbols in this file:
 #include "drawing/camera_early.h" /* Halo 360 FPS draw-blocks: game/source/drawing/camera_early.c */
 #include "drawing/portal_outlines.h" /* port: game/source/drawing/portal_outlines.h (Halo 360 FPS: each opening's outline once a walk) */
 #include "speed/vec_boxes.h" /* Halo 360 FPS (vector code, 2026-12-28): structure_visibility_build_surfaces' walk by the vector unit (game/source/speed/vec_boxes.c) */
-#include "speed/vec_math.h"
-#include "speed/vec_switch.h"
 
 /* Halo 360 FPS draw-blocks (bit 0x10): the walk writes render_walk_view's fields, which are render's but while the camera
 early's block walks into its copy (camera_early.h); its own globals likewise ([1] the block's) */
@@ -1582,7 +1580,6 @@ static short structure_visibility_build_surfaces_traverse_node(
 	return found_count;
 }
 
-#ifdef VEC_UNIT
 /* Halo 360 FPS (vector code, 2026-12-28): a child that the vector unit's walk leaves to the game's own (vec_boxes.h) */
 static long structure_visibility_build_surfaces_by_game(
 	struct vec_boxes_walk const *walk,
@@ -1611,9 +1608,7 @@ static long structure_visibility_build_surfaces_by_vectors(
 	real cull_sphere_radius,
 	real_rectangle3d const *cull_bounds,
 	short cull_plane_count,
-	real_plane3d const *cull_planes,
-	long *boxes,
-	long *left)
+	real_plane3d const *cull_planes)
 {
 	struct structure_bsp *structure = global_structure_bsp_get();
 	struct collision_bsp *collision = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, struct collision_bsp);
@@ -1645,17 +1640,13 @@ static long structure_visibility_build_surfaces_by_vectors(
 	/* (a block of a broken map that has a count and nothing in it: TAG_BLOCK_GET_ELEMENT gives the game noughts to go on with) */
 	if (!walk.node_boxes || !walk.nodes || !walk.planes || !walk.leaves || !walk.references)
 	{
-		*boxes = *left = 0;
 		return -1;
 	}
 	found = vec_boxes_surfaces(&walk, &structure->world_bounds);
-	*boxes = walk.boxes;
-	*left = walk.left;
 	return found;
 }
-#endif
 
-/* the walk from the tree's root, by the game's own functions or, where vec_switch.h says so, by the vector unit */
+/* the walk from the tree's root: by the vector unit, or by the game's own functions where that hands the whole of it back */
 static short structure_visibility_build_surfaces_traverse_tree(
 	real_rectangle3d const *world_bounds,
 	unsigned long *surface_flags,
@@ -1668,24 +1659,13 @@ static short structure_visibility_build_surfaces_traverse_tree(
 	real_plane3d const *cull_planes)
 {
 	short found_count;
-#ifdef VEC_UNIT
-	int const vec = vec_asked(VEC_BOXES);
-	unsigned started, differ = 0;
-	long boxes = 0, left = 0;
+	long const found = structure_visibility_build_surfaces_by_vectors(surface_flags, surface_indices, maximum_count, cull_sphere_center,
+		cull_sphere_radius, cull_bounds, cull_plane_count, cull_planes);
 
-	started = vec ? vec_time() : 0;
-	if (vec && vec_running(VEC_BOXES))
+	if (found >= 0)
 	{
-		long const found = structure_visibility_build_surfaces_by_vectors(surface_flags, surface_indices, maximum_count, cull_sphere_center,
-			cull_sphere_radius, cull_bounds, cull_plane_count, cull_planes, &boxes, &left);
-
-		if (found >= 0)
-		{
-			vec_note(VEC_SURFACES, vec_time() - started, boxes, left, 0);
-			return (short)found;
-		}
+		return (short)found;
 	}
-#endif
 	found_count = structure_visibility_build_surfaces_traverse_node(
 		0,
 		world_bounds,
@@ -1699,14 +1679,6 @@ static short structure_visibility_build_surfaces_traverse_tree(
 		cull_planes,
 		_intersection_spanning,
 		0);
-#ifdef VEC_UNIT
-	if (vec)
-	{
-		unsigned const inside = vec_time() - started;
-
-		vec_note(VEC_SURFACES, inside, boxes, left, differ);
-	}
-#endif
 
 	return found_count;
 }

@@ -102,11 +102,9 @@ symbols in this file:
 #include "saved games/game_state.h"
 #include "sound/sound_manager.h"
 #include "levels/state_copy.h" /* port (Halo 360 FPS): game/source/levels/state_copy.c */
-#ifdef HALO_XENON
 #include <stdio.h>
 #include "scheduler/job_sched.h"
 #include "levels/state_pack.h" /* port (Halo 360 FPS): game/source/levels/state_pack.c */
-#endif
 #include <xtl.h>
 
 /* ---------- constants */
@@ -117,7 +115,6 @@ enum
 	/* the native builds' larger game state (halo_port_capacity.h); the saved
 	game files only need to hold it */
 	GAME_STATE_SIZE = HALO_PORT_GAME_STATE_SIZE,
-	GAME_STATE_FILE_SIZE = HALO_PORT_GAME_STATE_SIZE
 };
 
 /* ---------- structures */
@@ -224,85 +221,12 @@ void game_state_free_buffer(
 	return;
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS: the last checkpoint lies in memory, as those lines of the game state that are not all zero (game/source/levels/state_pack.c). Written to the
 USB drive its 20 MB stopped the game and its sound for 1.8 to 1.9 seconds each time (2026-12-03); copied whole into a room of 20 MB
 it took 7 to 8 ms, but that room lay there as long as the program ran, while 1 to 2 MB of the state held anything (2026-12-23). There is no file of it on the drive any more, and so nothing that the hs global recover_saved_games_hack could read.
 
 The room to begin with: the fullest checkpoint of the measured levels held 2.8 MB (The Maw, 2026-12-23). A fuller one takes a larger room. */
 #define XENON_CHECKPOINT_ROOM (4 * 1024 * 1024)
-
-static unsigned long xenon_checkpoint_lines_differ(
-	unsigned char const *image)
-{
-	unsigned char const *const state = xbox_game_state_globals.buffer;
-	unsigned long const bytes = xbox_game_state_globals.buffer_size;
-	unsigned long at, differ = 0;
-
-	for (at = 0; at < bytes; at += 128)
-	{
-		if (at + 1024 < bytes)
-		{
-			__asm__ volatile("dcbt 0,%0" : : "r"(state + at + 1024));
-			__asm__ volatile("dcbt 0,%0" : : "r"(image + at + 1024));
-		}
-		differ += memcmp(state + at, image + at, 128) != 0;
-	}
-	return differ;
-}
-
-/* (HALO_XENON_CHECKPOINT_CHECK=1) each checkpoint taken back beside the state at once, compared with it, and looked at as a saved game read from the drive is: how
-many lines are not the same, how much of the state holds something and where (by MB), how long each way takes. 20 MB for it, and the game stands still some 30 ms.
-What was so found to be the state as it was then stays there: whatever is taken back over the running game later must be that, line for line */
-static unsigned char *xenon_checkpoint_beside;   /* (its room) */
-static unsigned char *xenon_checkpoint_image;    /* the last checkpoint in it, the same as the state it was kept of; NULL: none */
-
-static void xenon_checkpoint_back_check(void)
-{
-	if (xenon_checkpoint_image)
-		printf("halo: checkpoint check: taken back over the running state: %lu lines not the same as when it was kept\n",
-			xenon_checkpoint_lines_differ(xenon_checkpoint_image));
-}
-
-static void xenon_checkpoint_check(
-	unsigned long kept_us)
-{
-	unsigned char const *const state = xbox_game_state_globals.buffer;
-	unsigned long const bytes = xbox_game_state_globals.buffer_size;
-	unsigned long at, differ = 0, back_us;
-	struct state_pack_size size;
-	boolean back, valid;
-	double const began = job_sched_now_us();
-	char by_mb[160];
-	int length = 0;
-
-	xenon_checkpoint_image = NULL;
-	if (!xenon_checkpoint_beside)
-		xenon_checkpoint_beside = malloc(bytes + STATE_COPY_SLACK);
-	if (!xenon_checkpoint_beside)
-	{
-		printf("halo: checkpoint check: no room to take it back into\n");
-		return;
-	}
-	{
-		unsigned char *const image = state_copy_place(xenon_checkpoint_beside, state);
-
-		back = state_pack_back(image) != 0;
-		back_us = (unsigned long)(job_sched_now_us() - began);
-		differ = xenon_checkpoint_lines_differ(image);
-		if (back && !differ)
-			xenon_checkpoint_image = image;
-		valid = back && game_state_image_valid(image, bytes);
-	}
-	state_pack_size(&size);
-	by_mb[0] = 0;
-	for (at = 0; at < bytes / 128 && length < (int)sizeof(by_mb) - 8; at += 8192)
-		length += sprintf(by_mb + length, " %lu", state_pack_lines_of(at, 8192));
-	printf("halo: checkpoint check: step %ld: kept, %s: %lu of %lu lines are not zero, %lu KB, by MB:%s; the whole copied in 0 us, packed in %lu us (a room of %lu KB, "
-		"%lu taken so far), taken back in %lu us, %lu lines not the same; %lu lines looked at\n", game_time_get(), !back ? "NOT TAKEN BACK" : valid ? "taken back" : "NOT VALID",
-		size.lines, bytes / 128, size.lines / 8, by_mb, kept_us, size.room >> 10, size.rooms, back_us, differ, size.looked_at);
-}
-#endif
 
 void game_state_create_or_open_file(
 	void)
@@ -316,32 +240,10 @@ void game_state_create_or_open_file(
 		87,
 		!xbox_game_state_globals.file_open);
 
-#ifdef HALO_XENON
 	/* (while there is plenty; the first checkpoint asks again if there was none) */
 	if (!state_pack_room(XENON_CHECKPOINT_ROOM))
 		printf("halo: checkpoint: no memory for its room yet\n");
 	xbox_game_state_globals.file_open = TRUE;
-	return;
-#endif
-	xbox_game_state_globals.handle = CreateFileA("z:\\savegame.bin",
-		GENERIC_READ|GENERIC_WRITE, 0, NULL, OPEN_ALWAYS,
-		FILE_FLAG_NO_BUFFERING|FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-	if (xbox_game_state_globals.handle != INVALID_HANDLE_VALUE &&
-		SetFilePointer(xbox_game_state_globals.handle, GAME_STATE_FILE_SIZE, NULL,
-			FILE_BEGIN) != INVALID_SET_FILE_POINTER &&
-		SetEndOfFile(xbox_game_state_globals.handle))
-	{
-		xbox_game_state_globals.file_open = TRUE;
-	}
-	else
-	{
-		match_vassert(
-			"c:\\halo\\SOURCE\\saved games\\game_state_xbox.c",
-			97,
-			FALSE,
-			csprintf(temporary, "couldn't open or create saved game file (#%d)",
-				GetLastError()));
-	}
 
 	return;
 }
@@ -353,9 +255,6 @@ void game_state_close_file(
 		"c:\\halo\\SOURCE\\saved games\\game_state_xbox.c",
 		106,
 		xbox_game_state_globals.file_open);
-#ifndef HALO_XENON
-	CloseHandle(xbox_game_state_globals.handle);
-#endif
 	xbox_game_state_globals.file_open = FALSE;
 
 	return;
@@ -364,9 +263,6 @@ void game_state_close_file(
 boolean game_state_write_to_file(
 	void)
 {
-	unsigned long bytes_written;
-	boolean result = FALSE;
-
 	match_assert(
 		"c:\\halo\\SOURCE\\saved games\\game_state_xbox.c",
 		120,
@@ -376,7 +272,6 @@ boolean game_state_write_to_file(
 		121,
 		xbox_game_state_globals.file_open);
 
-#ifdef HALO_XENON
 	{
 		static struct state_hole holes[MAXIMUM_GAME_STATE_HOLES];
 
@@ -386,34 +281,12 @@ boolean game_state_write_to_file(
 		xbox_game_state_globals.file_valid_for_read = TRUE;
 		return TRUE;
 	}
-#endif
-	if (SetFilePointer(xbox_game_state_globals.handle, 0, NULL, FILE_BEGIN) !=
-			INVALID_SET_FILE_POINTER &&
-		WriteFile(xbox_game_state_globals.handle, xbox_game_state_globals.buffer,
-			xbox_game_state_globals.buffer_size, &bytes_written, NULL) &&
-		bytes_written == xbox_game_state_globals.buffer_size)
-	{
-		xbox_game_state_globals.file_valid_for_read = TRUE;
-		result = TRUE;
-	}
-	else
-	{
-		match_vassert(
-			"c:\\halo\\SOURCE\\saved games\\game_state_xbox.c",
-			132,
-			FALSE,
-			csprintf(temporary, "couldn't write saved game file (#%d)", GetLastError()));
-	}
-
-	return result;
 }
 
 boolean game_state_read_from_file(
 	void)
 {
-	unsigned long bytes_read;
 	boolean result = FALSE;
-	void *image;
 
 	match_assert(
 		"c:\\halo\\SOURCE\\saved games\\game_state_xbox.c",
@@ -428,40 +301,14 @@ boolean game_state_read_from_file(
 		146,
 		xbox_game_state_globals.file_valid_for_read || recover_saved_games_hack);
 
-#ifdef HALO_XENON
 	/* (its sums are compared before anything of the state is written: what comes back is what was kept, so it needs none of the looks that a file of anyone's gets) */
 	{
 		double const began = job_sched_now_us();
 
 		result = state_pack_back(xbox_game_state_globals.buffer) != 0;
 		printf("halo: checkpoint: taken back from memory: image %s, %lu us\n", result ? "accepted" : "NOT accepted", (unsigned long)(job_sched_now_us() - began));
-		if (result)
-			xenon_checkpoint_back_check();
 		result = result && game_state_image_taken();
-		return result;
 	}
-#endif
-	/* port: read beside the game state, and taken once checked */
-	image = malloc(xbox_game_state_globals.buffer_size);
-	if (image &&
-		SetFilePointer(xbox_game_state_globals.handle, 0, NULL, FILE_BEGIN) !=
-			INVALID_SET_FILE_POINTER &&
-		ReadFile(xbox_game_state_globals.handle, image,
-			xbox_game_state_globals.buffer_size, &bytes_read, NULL) &&
-		bytes_read == xbox_game_state_globals.buffer_size &&
-		game_state_image_accept(image, xbox_game_state_globals.buffer_size))
-	{
-		result = TRUE;
-	}
-	else
-	{
-		match_vassert(
-			"c:\\halo\\SOURCE\\saved games\\game_state_xbox.c",
-			156,
-			FALSE,
-			csprintf(temporary, "couldn't read saved game file (#%d)", GetLastError()));
-	}
-	free(image);
 
 	return result;
 }
@@ -603,15 +450,10 @@ static HANDLE game_state_open_persistent_storage(
 		if (file != INVALID_HANDLE_VALUE)
 		{
 			unsigned long const size = GetFileSize(file, NULL);
-#ifdef HALO_XENON
 			/* port (Halo 360 FPS, 2026-12-24): only its beginning is made here, zeros, which says that no game is saved; a save writes all of it,
 			the header last. Laid out whole, 20 MB, the FAT code filled it with zeros, and the menu stood still for 1.8 s as a profile was made */
 			unsigned long const laid_out = sizeof(zeroes);
 			boolean const made = size != INVALID_FILE_SIZE && size >= laid_out;
-#else
-			unsigned long const laid_out = GAME_STATE_FILE_SIZE;
-			boolean const made = size == laid_out;
-#endif
 
 			success = TRUE;
 			if (!made)

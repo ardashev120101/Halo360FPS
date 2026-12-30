@@ -71,30 +71,11 @@ static void volume_write(char const *setting, unsigned char volume)
 static void counter_show(boolean shown)
 {
 	store.counter_shown = shown != 0;
-#ifndef HALO_XENON
-	/* (the port's own counter: the console's drawing layer has the panel) */
-	{
-		int config_boolean(char const *name);
-		int config_write_boolean(char const *name, int value);
-
-		if (!config_boolean("display.show_fps") != !shown)
-			config_write_boolean("display.show_fps", shown);
-	}
-#endif
 }
 
 static void edges_smooth(boolean smoothed)
 {
 	store.edges_smoothed = smoothed != 0;
-#ifndef HALO_XENON
-	/* (the port's own passes: the first of them. The console has one of its own, xbox360/graphics/xenon_d3d_smooth.inl) */
-	{
-		char const *config_string(char const *name);
-
-		if (!strcmp(config_string("display.anti_aliasing"), "off") == (smoothed != 0))
-			config_write("display.anti_aliasing", smoothed ? "fxaa" : "off");
-	}
-#endif
 }
 
 /* (beside the game: options_writer.h) */
@@ -147,15 +128,6 @@ void options_store_begin(void)
 	/* (and one that asks for the edges to be smoothed, or left, the same) */
 	if (smoothed)
 		store.file.edges_smoothed = smoothed[0] == '1';
-#ifndef HALO_XENON
-	/* (a PC has the choice in display.anti_aliasing, which knows more ways than this row: what that says goes over the file's, and stays as it is) */
-	else
-	{
-		char const *config_string(char const *name);
-
-		store.file.edges_smoothed = strcmp(config_string("display.anti_aliasing"), "off") != 0;
-	}
-#endif
 	store.counter_shown = store.file.counter_shown;
 	store.counter_everywhere = store.file.counter_everywhere;
 	edges_smooth(store.file.edges_smoothed);

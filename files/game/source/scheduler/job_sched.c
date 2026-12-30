@@ -24,12 +24,6 @@ passes, stable), so the order applied is the keys' whatever thread made them.
 Not yet: co-threads (the console's services sharing a hardware thread) are not given turns here; nothing in the
 game calls this yet (step 3 of the redesign's path).
 */
-#ifndef HALO_XENON
-#define _POSIX_C_SOURCE 200112L
-#endif
-#ifdef __APPLE__
-#define _DARWIN_C_SOURCE   /* (clock_gettime_nsec_np) */
-#endif
 #include <pthread.h>
 #include <sched.h>
 #include <stdio.h>
@@ -41,7 +35,6 @@ game calls this yet (step 3 of the redesign's path).
 
 void platform_log(char const *format, ...);
 
-#ifdef HALO_XENON
 #include "xbox360/graphics/xenon_split_draw_asm.h"
 extern void xenon_thread_next(const char *role);
 extern void xenon_thread_own_priority(void);
@@ -54,13 +47,6 @@ static void nap(int turns)
 {
 	for (; turns > 0; turns--)
 		__asm__ volatile("or 31,31,31");
-}
-static void nap_between(void)
-{
-	/* (a wait in the console's thread code: gives the game's thread its network hook on hardware thread 0) */
-	struct timespec t = { 0, 1000000 };
-
-	nanosleep(&t, NULL);
 }
 /* the word wait (HALO_XENON_SCHED_WAIT=word): at low priority, looking at one word; the threads sharing this
 hardware thread (sound, loader, T1) get their turns when their own words change (xenon_waits.c). Returns when the
@@ -84,47 +70,6 @@ static void word_wait(const volatile unsigned int *word, unsigned int seen, unsi
 	}
 	xenon_wait_word(XW_SCHED, (const volatile uint32_t *)word, seen, deadline);
 }
-#else
-#define TICKS_PER_US 1000.0
-typedef unsigned long long tick_t;
-#ifdef __APPLE__
-/* (macOS's CLOCK_MONOTONIC counts whole microseconds; this one nanoseconds) */
-static tick_t ticks(void) { return (tick_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
-#else
-static tick_t ticks(void)
-{
-	struct timespec t;
-
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (tick_t)t.tv_sec * 1000000000ull + (tick_t)t.tv_nsec;
-}
-#endif
-static void priority_low(void) { }
-static void priority_own(void) { }
-static void nap(int turns) { (void)turns; sched_yield(); }
-static void word_wait(const volatile unsigned int *word, unsigned int seen, unsigned long limit_us)
-{
-	struct timespec began, now;
-
-	clock_gettime(CLOCK_MONOTONIC, &began);
-	while (__atomic_load_n(word, __ATOMIC_ACQUIRE) == seen)
-	{
-		sched_yield();
-		if (limit_us)
-		{
-			clock_gettime(CLOCK_MONOTONIC, &now);
-			if ((now.tv_sec - began.tv_sec) * 1000000L + (now.tv_nsec - began.tv_nsec) / 1000L > (long)limit_us)
-				return;
-		}
-	}
-}
-static void nap_between(void)
-{
-	struct timespec t = { 0, 1000000 };
-
-	nanosleep(&t, NULL);
-}
-#endif
 
 #define LINE 128
 #define DEQUE 4096                  /* block numbers a deque holds (a graph's blocks at most) */
@@ -394,14 +339,10 @@ static int take_up_to(struct sched_thread *self, int group)
 /* the calling thread's slot while it runs a block: -1 outside one (halo_side, tick_jobs.c) */
 static __thread int current_slot = -1;
 int job_sched_current_slot(void) { return current_slot; }
-#ifdef HALO_XENON
 /* the side a block's thread is on (halo_linux_source_fixups.h, halo_side_of): 1 + the slot, 0 outside a block and on the
 game's thread, slot 0 (halo_side_rule.h) */
 __thread int halo_side_here;
 #define SIDE_HERE_SET(side) (halo_side_here = (side))
-#else
-#define SIDE_HERE_SET(side) ((void)0)
-#endif
 
 
 /* (the frame's graph, job_sched_frame.inc: the block each slot runs, and a block's group counted down) */
@@ -505,14 +446,12 @@ static void *loop(void *argument)
 {
 	struct sched_thread *self = argument;
 	int low = 0, ran = 0;   /* (ran: a block since it last told the caller that it ran out) */
-#ifdef HALO_XENON
 	/* (the drawing's hand-off shares one of these hardware threads and gets no turn there while blocks are left: what is
 	finished of the picture being recorded goes to the GPU between two blocks, and a finished picture to the display.
 	xenon_d3d_direct.inl) */
 	extern int xenon_idle_work_thread;
 	extern void xenon_d3d_between_blocks(void);
 	const int hands_off = sc.place[self->slot] == xenon_idle_work_thread;
-#endif
 
 	while (!__atomic_load_n(&sc.stop, __ATOMIC_ACQUIRE))
 	{
@@ -520,10 +459,8 @@ static void *loop(void *argument)
 		unsigned int seen = __atomic_load_n(&sc.epoch, __ATOMIC_ACQUIRE);   /* (before the look at the deques) */
 		int running = __atomic_load_n(&sc.active, __ATOMIC_ACQUIRE);
 
-#ifdef HALO_XENON
 		if (hands_off && !low)
 			xenon_d3d_between_blocks();
-#endif
 		if (running && slot_takes(self->slot))
 		{
 			tick_t asked = ticks();
@@ -623,20 +560,15 @@ static int start_once(int threads)
 	sc.stop = 0;
 	sc.made = 1;
 	word_mode_read();
-#ifndef HALO_XENON
-	job_sched_changes_make();
-#endif
 	for (slot = 1; slot < threads; slot++)
 	{
 		pthread_attr_t attributes;
 		pthread_t thread;
 
-#ifdef HALO_XENON
 		static const char *roles[] = { NULL, "job worker 1", "job worker 2", "job worker 3", "job worker 4", "job worker 5" };
 
 		/* ("job worker k" is on hardware thread k: xenon_threads.c's roles) */
 		xenon_thread_next(roles[sc.place[slot]]);
-#endif
 		pthread_attr_init(&attributes);
 		/* (as the other job systems' workers: the game keeps lists on the stack, and an actor's think and an object's update recurse
 		through the map's trees: 256 KB was passed by a think on the Mac) */
@@ -708,7 +640,7 @@ void job_sched_stop(void)
 			}
 			/* (a plain pause, not a wait of the console's thread code: this runs at the program's end from inside the
 			game's thread's wait hook, the network's poll that received the next program, and a wait here would enter
-			that hook again. c40's threaded run stopped answering at its end with nap_between here) */
+			that hook again. c40's threaded run stopped answering at its end with such a wait here) */
 			nap(64);
 		}
 	for (slot = 0; slot < SCHED_SLOTS; slot++)

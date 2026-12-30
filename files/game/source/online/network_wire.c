@@ -7,8 +7,6 @@ the other end (network_wire.h).
 
 #include "cseries.h"
 
-#if defined(__BIG_ENDIAN__) || defined(HALO_WIRE_TEST)
-
 #include "bungie_net/common/message_header.h"
 #include "game/game_engine.h"
 #include "networking/network_messages.h"
@@ -318,4 +316,3 @@ void network_wire_settings(void *settings, boolean came)
 		runs_turn(whole, end, wire_network_game);
 }
 
-#endif

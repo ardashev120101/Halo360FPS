@@ -533,7 +533,6 @@ static pixel32 build_sprite_pixel(
 			data->shader->flags,
 			_shader_effect_uses_nonlinear_tint_bit);
 	real alpha;
-#if defined(HALO_XENON) || defined(SPRITE_WITHOUT_BRANCHES)
 	/* (2^52, put on and taken off a positive number: its nearest whole one, as channel_round's) */
 	const double all_whole = 4503599627370496.0;
 	union { double parts[4]; unsigned int words[8]; } down;
@@ -546,12 +545,6 @@ static pixel32 build_sprite_pixel(
 	/* (all four are in memory from here on) */
 	__asm__ volatile("" : "+m"(down));
 	return ((down.words[1] | down.words[3]<<8 | down.words[5]<<16) & 0x00ffffff) | down.words[7]<<24;
-#else
-	pixel32 pixel = real_argb_color_to_pixel32(color);
-
-	alpha = fade_alone ? fade*255.f : (real)(pixel>>24)*fade;
-	return (pixel & 0x00ffffff) | ((unsigned long)(byte)alpha<<24);
-#endif
 }
 
 /* (what is not a number changes neither) */
@@ -559,28 +552,20 @@ static __inline__ real least_of(
 	real least,
 	real value)
 {
-#if defined(HALO_XENON) || defined(SPRITE_WITHOUT_BRANCHES)
 	real result;
 
 	__asm__("fsel %0,%1,%2,%3" : "=f"(result) : "f"((double)least - (double)value), "f"(value), "f"(least));
 	return result;
-#else
-	return value<least ? value : least;
-#endif
 }
 
 static __inline__ real most_of(
 	real most,
 	real value)
 {
-#if defined(HALO_XENON) || defined(SPRITE_WITHOUT_BRANCHES)
 	real result;
 
 	__asm__("fsel %0,%1,%2,%3" : "=f"(result) : "f"((double)value - (double)most), "f"(value), "f"(most));
 	return result;
-#else
-	return value>most ? value : most;
-#endif
 }
 
 void build_sprite(

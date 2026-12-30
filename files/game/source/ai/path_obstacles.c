@@ -418,11 +418,7 @@ void obstacles_rows_new(
 
 /* the sign circle_intersect_ray's branches come to, without one: below nought when the disc is not met. The same sums in the
 same order, so a disc that is met is never below nought; the few that are not are asked again by circle_intersect_ray */
-#ifdef HALO_XENON
 static __inline__ real choose(real test, real not_below, real below) { real result; __asm__("fsel %0,%1,%2,%3" : "=f"(result) : "f"(test), "f"(not_below), "f"(below)); return result; }
-#else
-#define choose(test, not_below, below) ((test) >= 0.0f ? (not_below) : (below))
-#endif
 
 boolean obstacles_test_pill_rows(
 	struct obstacles const *obstacles,

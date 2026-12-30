@@ -225,7 +225,6 @@ void points_interpolate(
 	real_point3d *result)
 {
 	real one_minus_t = 1-t;
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS): a compressed animation's places lie at any even
 	address, where this processor takes whole numbers but none with a
 	fraction (hs/hs_value.h): then from a copy */
@@ -244,7 +243,6 @@ void points_interpolate(
 		a = &copies[0];
 		b = &copies[1];
 	}
-#endif
 	result->x = one_minus_t*a->x + t*b->x;
 	result->y = one_minus_t*a->y + t*b->y;
 	result->z = one_minus_t*a->z + t*b->z;

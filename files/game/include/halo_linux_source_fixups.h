@@ -57,7 +57,6 @@ running and the drawing's side off every thread is on side 0, and one load says 
 spent about 4 ms a frame more in the tick than the default, tick-mt alone 5;
 the three nested calls behind each of these questions are the first suspect */
 extern int halo_sides_any;
-#ifdef HALO_XENON
 /* (2026-12-21) And with blocks running, the answer without a call: in a30's fight these questions, asked in every step of a
 ray, were 0.9 ms of the game's thread's frame after thread-local variables had become real ones (3.9 before).
 halo_sides_any: 0 every thread is on side 0; 1 only blocks of the scheduler run, and a thread is on the side of the block
@@ -67,9 +66,6 @@ extern __thread int halo_side_here;
 extern int halo_side_kinds;
 #define halo_side_of(kind) (!halo_sides_any ? 0 : halo_sides_any == 1 ? (halo_side_kinds & (kind) ? halo_side_here : 0) : \
 	halo_side_of_slow(kind))
-#else
-#define halo_side_of(kind) (halo_sides_any ? halo_side_of_slow(kind) : 0)
-#endif
 #define HALO_SIDES 9
 int halo_draw_side_random(void);
 /* (whether the drawing's side has its own random sequence at all, asked from either side) */

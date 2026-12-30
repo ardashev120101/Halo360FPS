@@ -273,7 +273,6 @@ static void interpolation_event_add(short type, short local_player_index, real_v
 
 extern void object_function_inputs_hand_over(void);
 
-#ifdef HALO_XENON
 extern int xenon_on_draw_thread(void);
 extern int xenon_split_draw_on(void);
 
@@ -306,15 +305,6 @@ void halo_draw_side_job(int begin)
 {
 	(void)begin;
 }
-#else
-int halo_draw_job_depth;
-/* (a PC draws on the game's thread: there is one side) */
-int halo_draw_side(void) { return 0; }
-int halo_draw_side_on(void) { return 0; }
-int halo_draw_side_random(void) { return 0; }
-int halo_draw_side_random_on(void) { return 0; }
-void halo_draw_side_job(int begin) { halo_draw_job_depth += begin ? 1 : -1; }
-#endif
 
 /* ---------- blending */
 
@@ -1008,35 +998,6 @@ real_matrix4x3 *render_interpolation_object_node_matrices(long object_index)
 	if (absolute_index >= MAXIMUM_INTERPOLATED_OBJECTS)
 		return NULL;
 	record = &interpolated_objects[absolute_index];
-#ifndef HALO_XENON
-	if (halo_draw_side_verify() && interpolation_sides[0].objects)
-	{
-		/* (the test settings 3 and 4: is the drawing's side's record the game's thread's?) */
-		struct interpolated_object const *step = &interpolation_sides[0].objects[absolute_index];
-		int wrong = interpolation_sides[0].tick != interpolation_tick || step->object_index != record->object_index;
-
-		if (!wrong && step->object_index != NONE)
-		{
-			short snapshot;
-
-			wrong = step->tick != record->tick || step->node_count != record->node_count ||
-				step->has_previous != record->has_previous || step->latest != record->latest ||
-				memcmp(&step->correction, &record->correction, sizeof(step->correction)) != 0 ||
-				memcmp(&step->correction_pending, &record->correction_pending, sizeof(step->correction_pending)) != 0;
-			for (snapshot = 0; !wrong && snapshot < 2; snapshot++)
-			{
-				/* (the older snapshot only where a frame blends from it) */
-				if ((snapshot == step->latest || step->has_previous) &&
-					memcmp(step->nodes + snapshot * step->node_capacity, record->nodes + snapshot * record->node_capacity,
-						step->node_count * sizeof(real_matrix4x3)) != 0)
-				{
-					wrong = 2;
-				}
-			}
-		}
-		halo_draw_side_checked(0, wrong, absolute_index);
-	}
-#endif
 	if (record->object_index != object_index || record->tick != interpolation_tick || !record->has_previous)
 		return NULL;
 	if (!interpolated_object_blended(record))
@@ -1226,10 +1187,6 @@ static struct observer_result const *render_interpolation_direct_camera(
 	short local_player_index,
 	struct observer_result const *observer)
 {
-#ifdef HALO_ANDROID
-	(void)local_player_index;
-	return observer;
-#else
 	static int enabled;
 	static unsigned long read_at = (unsigned long)-1;
 	struct observer_result *direct;
@@ -1268,7 +1225,6 @@ static struct observer_result const *render_interpolation_direct_camera(
 	}
 	observer_up_from_forward(&direct->forward, &direct->up);
 	return direct;
-#endif
 }
 
 struct observer_result const *render_interpolation_camera(
@@ -1323,11 +1279,7 @@ boolean render_interpolation_camera_early_take(short local_player_index)
 	cut_frames_tick = side->cut_tick > side->last_frame_tick ? tick : side->cut_frames_tick;
 	camera_early.tick = tick;
 	camera_early.fraction = cut_frames_tick == tick ? 1.0f : game_time_get_tick_fraction();
-#ifdef HALO_ANDROID
-	camera_early.direct_enabled = FALSE;
-#else
 	camera_early.direct_enabled = config_boolean("display.direct_camera");
-#endif
 	camera_early.taken = TRUE;
 	return TRUE;
 }

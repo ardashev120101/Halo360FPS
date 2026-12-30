@@ -126,16 +126,10 @@ int draw_geometry_slots_active(void)
 static inline struct key_ranges *key_get(void)
 {
 	int key;
-#ifdef HALO_XENON
 	unsigned int id;
 
 	__asm__ volatile("mfspr %0, 1023" : "=r"(id));
 	key = id < KEYS ? (int)id : 0;
-#else
-	key = job_sched_current_slot();
-	if (key < 0 || key >= KEYS)
-		key = 0;
-#endif
 	{
 		struct key_ranges *k = &keys[key];
 		unsigned long generation = __atomic_load_n(&gs.generation, __ATOMIC_ACQUIRE);

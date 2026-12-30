@@ -158,11 +158,6 @@ static struct
    2026-12-22: The Maw's closing film needs 3,040 and waited 84 times, Keyes' fights 3,007 */
 #define DIRECT_RING_MOST 3900u
 
-/* xgpu_pass_times.inl (a measurement switch) */
-static void pass_mark(const char *name);
-static void pass_frame_end(void);
-static const char PASS_WAITS[];
-
 /* what is left to guard between recorders: memory changed and given back, a pair of shaders seen for the first time, a
    full ring. A few times a frame, for a moment. The thread that has it may take it again */
 static void direct_enter(void)
@@ -1366,11 +1361,6 @@ static void direct_tell(unsigned int nothing)
 	told = xe->rb_primary_wptr;
 }
 
-/* an order is in the ring, whole */
-static void direct_order_done(void)
-{
-}
-
 /* what libxenon's own drawing has written since, into the GPU's ring (its Xe_pRBKick without telling the GPU yet) */
 static void direct_kick_pending(void)
 {
@@ -1382,7 +1372,6 @@ static void direct_kick_pending(void)
 		xe->rb_secondary_wptr = 0;
 	xe->last_wptr = xe->rb_secondary_wptr;
 	direct_ring_words += 14;
-	direct_order_done();
 }
 
 /* all of libxenon's own drawing so far to the GPU, in place of its Xe_Execute */
@@ -1436,7 +1425,6 @@ static void direct_forget(uint32_t at, uint32_t bytes, int textures)
 	direct_ring_put(0);
 	direct_ring_put(0x80000000u);
 	direct_ring_put(8u);
-	direct_order_done();
 }
 
 /* a stretch of a frame's list begins: a front of it, or the rest. What the GPU must forget before its first command: what
@@ -1531,7 +1519,6 @@ static void depth_read_ready(void)
 	direct_ring_put(0);
 	direct_ring_put(0x00025000u);
 	direct_ring_put(0);
-	direct_order_done();
 }
 
 static void direct_pieces(const struct direct_item *item)
@@ -1549,7 +1536,6 @@ static void direct_pieces(const struct direct_item *item)
 		direct_ring_put(0xC0013F00u);
 		direct_ring_put(span[index].at);
 		direct_ring_put(span[index].count);
-		direct_order_done();
 	}
 	statistics.draws += item->draws;
 	statistics.vertices += item->vertices;
@@ -1616,7 +1602,6 @@ void xenon_gpu_item_run(const void *payload)
 		target_fill(item->color);
 		break;
 	case DIRECT_PASS:
-		pass_mark(item->name);
 		break;
 	case DIRECT_DEPTH:
 		depth_read_ready();
@@ -1637,7 +1622,6 @@ static void direct_present_begin(void)
 {
 	target_switch(0, 0);
 	direct_kick_pending();
-	pass_mark(PASS_WAITS);
 	direct_tell(32);
 	if (!direct_early)
 		gpu_handed_at = mftb();
@@ -1669,7 +1653,6 @@ static void direct_present_mark(void)
 {
 	const uint32_t mark = (uint32_t)xe->frameidx;
 
-	pass_frame_end();
 	direct_marks[mark & 7].frame = direct_present_number;
 	__sync_synchronize();
 	direct_marks[mark & 7].mark = mark;

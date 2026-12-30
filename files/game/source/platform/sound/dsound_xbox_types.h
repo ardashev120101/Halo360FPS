@@ -67,11 +67,7 @@ to behind, at 60, 40, 20 and 0 degrees below and above, with separate pole respo
 /* the crossfade between the pan and the HRTF when the choice changes
 (audio.hrtf): 100 ms */
 #define HRTF_FADE_FRAMES 4800
-#if defined(__GNUC__) || defined(__clang__)
 #define RESAMPLER_ALIGNED __attribute__((aligned(16)))
-#else
-#define RESAMPLER_ALIGNED
-#endif
 
 
 #define VOICE_FREQUENCY_MINIMUM 188.0

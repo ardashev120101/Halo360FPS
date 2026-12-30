@@ -36,24 +36,9 @@ boolean vehicle_riding_enabled(void);
 void platform_log(char const *format, ...);
 
 #include "tick_clock.h"
-#ifdef HALO_XENON
 #include "xbox360/graphics/xenon_split_draw_asm.h"
 #define TICKS_PER_US 49.875
 static unsigned long long tick_now(void) { return (unsigned long long)ticks_now(); }
-#else
-#define TICKS_PER_US 1000.0
-#include <pthread.h>   /* (struct timespec, which the reference build's strict ANSI mode hides in time.h) */
-#ifndef CLOCK_MONOTONIC
-#define CLOCK_MONOTONIC 1
-#endif
-static unsigned long long tick_now(void)
-{
-	struct timespec t;
-
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (unsigned long long)t.tv_sec * 1000000000ull + (unsigned long long)t.tv_nsec;
-}
-#endif
 
 static void tick_shared_owner_line(const struct sched_block *block, int slot);
 

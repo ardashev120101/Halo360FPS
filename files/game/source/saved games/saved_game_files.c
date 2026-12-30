@@ -709,11 +709,9 @@ short saved_game_perform_file_system_checks(
 		}
 	}
 
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS, while the console's first level is brought up) */
 	printf("xenon: saved game check: result %d (0 ok, out of space, too many); free %lu:%08lx bytes\n", (int)result,
 		(unsigned long)free_bytes_available.HighPart, (unsigned long)free_bytes_available.LowPart);
-#endif
 	return result;
 }
 

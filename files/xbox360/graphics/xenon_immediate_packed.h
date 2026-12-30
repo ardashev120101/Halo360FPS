@@ -23,13 +23,9 @@ Pure functions on a state of their own.
 
 #include <stdlib.h>
 #include <string.h>
-#ifdef HALO_XENON
 /* (newlib's; its malloc.h is not the one on this include path) */
 extern void *memalign(size_t alignment, size_t bytes);
-#endif
-#ifdef __ALTIVEC__
 #include <altivec.h>
-#endif
 
 #define XENON_IP_REGISTERS 16
 
@@ -117,13 +113,8 @@ static __inline__ int xenon_ip_emit(struct xenon_ip *ip)
 
 		while (bytes < at + ip->stride)
 			bytes *= 2;
-#ifdef HALO_XENON
 		/* (the console's C library has memalign, not posix_memalign: the first build failed to link) */
 		grown = memalign(128, bytes);
-#else
-		if (posix_memalign(&grown, 128, bytes))
-			grown = NULL;
-#endif
 		if (!grown)
 			return 0;
 		if (ip->vertices)
@@ -137,11 +128,7 @@ static __inline__ int xenon_ip_emit(struct xenon_ip *ip)
 	out = (float *)((unsigned char *)ip->vertices + at);
 	for (slot = 0; slot < ip->slots; slot++)
 	{
-#ifdef __ALTIVEC__
 		vec_st(vec_ld(0, ip->current[slot]), 0, out + slot * 4);
-#else
-		memcpy(out + slot * 4, ip->current[slot], 16);
-#endif
 	}
 	ip->count++;
 	return 1;

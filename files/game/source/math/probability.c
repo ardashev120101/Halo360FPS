@@ -26,12 +26,9 @@ symbols in this file:
 
 #include "cseries.h"
 
-/* (exp_tlb, 2026-12-08: in the AltiVec experiment build, -DHALO_XENON_VEC_GUARD, this file's functions are kept
-   out of AltiVec and out of line: the vectorizer made 32-bit integer multiplies here into vmulouh/vmsumuhm,
-   which the Xbox 360's VMX128 lacks. Without the define nothing changes.) */
-#ifdef HALO_XENON_VEC_GUARD
+/* (Halo 360 FPS, 2026-12-08: this file's functions are kept out of AltiVec and out of line: the compiler's vectorizer
+   makes 32-bit integer multiplies here into vmulouh/vmsumuhm, which the Xbox 360's vector unit lacks) */
 #pragma clang attribute push (__attribute__((target("no-altivec"), noinline)), apply_to = function)
-#endif
 
 /* ---------- constants */
 
@@ -196,6 +193,4 @@ boolean combine(
 
 /* ---------- private code */
 
-#ifdef HALO_XENON_VEC_GUARD
 #pragma clang attribute pop
-#endif

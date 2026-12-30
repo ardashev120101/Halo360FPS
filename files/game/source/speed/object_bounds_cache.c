@@ -35,9 +35,7 @@ jobs on several threads no reader sees an entry being written.
 #include "objects/objects.h"
 #include "drawing/draw_hand_over.h"
 #include "structures/cluster_partitions.h"
-#include "vec_bounds.h"
-#include "vec_math.h"
-#include "vec_switch.h"
+#include "vec_bounds.h" /* (the last one: OpenCE's test of this file takes what lies behind it) */
 
 int tick_job_semantics(void); /* tick_jobs.c */
 
@@ -203,20 +201,6 @@ boolean object_bounds_cache_out_of_reach(
 		!point_in_sphere(point, &bounds->center, bounds->radius + radius);
 }
 
-/* whether the vector from the point is known to miss the object's bounding
-sphere (collision's own test on the copy); FALSE when it is not known */
-boolean object_bounds_cache_missed_by_vector(
-	long object_index,
-	real_point3d const *point,
-	real_vector3d const *vector)
-{
-	struct object_bounds_side const *side = &object_bounds_sides[halo_draw_side()];
-	struct object_bounds const *bounds = &side->bounds[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
-
-	return bounds->object_index == object_index && bounds->epoch == side->epoch &&
-		!fast_vector_intersects_sphere(point, vector, &bounds->center, bounds->radius);
-}
-
 /* whether the vector from the point is known to pass the object by: its type
 is not among the types asked for (FLAG(type) for each, as the object types'
 bits of collision's flags shifted down to bit 0), or the vector misses its
@@ -237,7 +221,6 @@ boolean object_bounds_cache_vector_passes_by(
 
 /* ---------- eight at a time (Halo 360 FPS vector code, 2026-12-28: vec_bounds.h) */
 
-#ifdef VEC_UNIT
 extern struct cluster_partition collideable_object_cluster_partition; /* objects.c */
 
 /* the next objects of a cluster's list that the vector is not shown to pass by, or that are not shown to be out of the ball's reach (vec_bounds.h
@@ -248,13 +231,14 @@ long object_bounds_cache_near_vector(
 	unsigned long types_asked,
 	real_point3d const *point,
 	real_vector3d const *vector,
-	long near[VEC_BOUNDS_MOST],
-	long *looked_at)
+	long near[VEC_BOUNDS_MOST])
 {
 	struct object_bounds_side const *side = &object_bounds_sides[halo_draw_side()];
+	long looked_at = 0;   /* (a count for the tests) */
+	long const count = vec_bounds_near_ray(side->bounds, side->epoch, collideable_object_cluster_partition.data_reference_data, object_index, reference_index,
+		point, vector, types_asked, near, &looked_at);
 
-	return vec_bounds_near_ray(side->bounds, side->epoch, collideable_object_cluster_partition.data_reference_data, object_index, reference_index,
-		point, vector, types_asked, near, looked_at);
+	return count;
 }
 
 long object_bounds_cache_near_ball(
@@ -262,13 +246,13 @@ long object_bounds_cache_near_ball(
 	long *reference_index,
 	real_point3d const *point,
 	real radius,
-	long near[VEC_BOUNDS_MOST],
-	long *looked_at)
+	long near[VEC_BOUNDS_MOST])
 {
 	struct object_bounds_side const *side = &object_bounds_sides[halo_draw_side()];
+	long looked_at = 0;   /* (a count for the tests) */
+	long const count = vec_bounds_near_ball(side->bounds, side->epoch, collideable_object_cluster_partition.data_reference_data, object_index, reference_index,
+		point, radius, near, &looked_at);
 
-	return vec_bounds_near_ball(side->bounds, side->epoch, collideable_object_cluster_partition.data_reference_data, object_index, reference_index,
-		point, radius, near, looked_at);
+	return count;
 }
 
-#endif

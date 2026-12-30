@@ -42,7 +42,6 @@ void rasterizer_initialize_for_new_map(
 
 	rasterizer_lights_reset_for_new_map();
 	rasterizer_text_cache_flush();
-#ifdef HALO_XENON
 	rasterizer_text_prepare_for_new_map(); /* port (Halo 360 FPS) */
 	{
 		/* port (Halo 360 FPS): xbox360/graphics/xenon_d3d.inl; once, with the first map */
@@ -50,7 +49,6 @@ void rasterizer_initialize_for_new_map(
 
 		xenon_shaders_prepare();
 	}
-#endif
 	rasterizer_screen_effects_initialize_for_new_map();
 
 	if (global_rasterizer_model_ambient_reflection_tint)

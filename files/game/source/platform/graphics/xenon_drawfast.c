@@ -11,12 +11,7 @@ the vector unit in either build, and they use only integer vector instructions
 the Xbox 360's unit has (no vmul*, vmsum*, vsum*;
 check each build's machine code) and only
 the vector registers a call may change (v0-v19).
-
-Also compiled into the bench (DRAWFAST_BENCH),
-which checks each one against the code it replaces on the console.
 */
-
-#if defined(HALO_XENON) || defined(DRAWFAST_BENCH)
 
 #include "xenon_drawfast.h"
 
@@ -27,7 +22,6 @@ typedef int df_v4i __attribute__((vector_size(16)));
 
 #define DF_VMX __attribute__((target("altivec"), noinline))
 
-#ifndef DRAWFAST_BENCH
 #include <stdlib.h>
 
 /* the setting: a sum of the bits in xenon_drawfast.h, read once */
@@ -48,7 +42,6 @@ long xenon_drawfast_read(void)
 	xenon_drawfast_bits = bits;
 	return bits;
 }
-#endif
 
 /* ---------- 1. an indexed draw's index range */
 
@@ -240,7 +233,6 @@ DF_VMX void xenon_df_parts(const unsigned long *base, const unsigned long *bytes
 		out[one] = df_lanes_end(lanes[one]);
 }
 
-#ifndef DRAWFAST_BENCH
 /* ---------- the game's calls, with HALO_XENON_DRAWFAST's 32 (check): each answer also made by the code it replaces
 (the index scan of xenon_d3d_draw; the part sums' plain-C reference), the disagreements counted and logged every
 65,536 calls */
@@ -277,7 +269,6 @@ void xenon_df_parts_game(const unsigned long *base, const unsigned long *bytes, 
 			platform_log("xenon: drawfast check: part sums %lu calls, %lu parts differ", df_parts_calls, df_parts_wrong);
 	}
 }
-#endif
 
 /* ---------- 8. a batch's room, cleared a line at a time as it is taken
 
@@ -307,4 +298,3 @@ void xenon_df_claim(unsigned char *base, unsigned long used, unsigned long bytes
 	}
 }
 
-#endif

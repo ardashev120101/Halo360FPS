@@ -17,11 +17,7 @@ A variable whose value never matters from one call to the next (a scratch array)
 #ifndef __DRAW_RECORDER_H
 #define __DRAW_RECORDER_H
 
-#ifdef HALO_XENON
 #define RECORDER_LOCAL __thread
-#else
-#define RECORDER_LOCAL
-#endif
 
 struct draw_recorder_copy
 {

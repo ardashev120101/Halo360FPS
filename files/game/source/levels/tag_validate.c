@@ -219,11 +219,9 @@ static struct
 /* a bit for each byte of the tag cache that a tag's root, block or data
 holds */
 static unsigned long tag_validate_claims[CLAIM_WORDS]
-#ifdef HALO_XENON
 	/* (Halo 360 FPS, 2026-12-23: 2.9 MB in the 3.6 that lie empty between the exception vectors and the maps' data. Nobody clears them at the start; validation_begin does
 	before each use) */
 	__attribute__((section(".bss.beginning.lower"), aligned(128)))
-#endif
 	;
 
 static char const tag_validate_empty_name[] = "";

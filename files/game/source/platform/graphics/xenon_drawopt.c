@@ -5,11 +5,7 @@ Halo 360 FPS experiment "drawopt" (2026-12-16): the setting HALO_XENON_DRAWOPT a
 that uses the vector unit (xenon_drawopt.h has the bits). As xenon_drawfast.c: built for the console, the
 function carries a target attribute so it uses the vector unit in either build, and uses only integer
 vector instructions the Xbox 360's unit has (vsubuhm, vperm, lvsl: no vmul*, vmsum*, vsum*).
-
-Also compiled into a test of its own (DRAWOPT_TEST), on an emulated PowerPC.
 */
-
-#if defined(HALO_XENON) || defined(DRAWOPT_TEST)
 
 #include "xenon_drawopt.h"
 
@@ -19,7 +15,6 @@ typedef int do_v4i __attribute__((vector_size(16)));
 
 #define DO_VMX __attribute__((target("altivec"), noinline))
 
-#ifndef DRAWOPT_TEST
 #include <stdlib.h>
 
 void platform_log(const char *format, ...);
@@ -41,7 +36,6 @@ long xenon_drawopt_read(void)
 	xenon_drawopt_bits = bits;
 	return bits;
 }
-#endif
 
 DO_VMX void xenon_do_rebase(unsigned short *out, const unsigned short *in, unsigned long count, unsigned long minimum)
 {
@@ -76,4 +70,3 @@ DO_VMX void xenon_do_rebase(unsigned short *out, const unsigned short *in, unsig
 		out[index] = (unsigned short)(in[index] - minimum);
 }
 
-#endif

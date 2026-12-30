@@ -43,7 +43,7 @@ struct vec_boxes_walk
 	/* the game's own walk for a child (a node, or a leaf with its highest bit set) that this one leaves to it: how many surfaces it found, put after the
 	`found` ones that there are */
 	long (*game)(struct vec_boxes_walk const *walk, long child, real_rectangle3d const *parent_bounds, long depth, long found);
-	long left;                              /* counted: the children left to it, and the boxes looked at */
+	long left;                              /* counted, for the tests: the children left to it, and the boxes looked at */
 	long boxes;
 };
 

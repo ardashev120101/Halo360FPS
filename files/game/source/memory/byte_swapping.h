@@ -28,14 +28,10 @@ enum
 /* Halo 360 FPS: the network's numbers have their large end first. The Xbox's
 processor and a PC's have the small end first and turn each of them round;
 the Xbox 360's has them the network's way already. (Until 2026-12-24 it
-turned them too: two consoles agreed, and no PC understood them.) What the
-game sends as it lies in memory goes the other way, as a PC has it:
+turned them too: two consoles agreed, and no PC understood them.) So
+data_encoding.c and message_header.c turn none there. What the game sends as it
+lies in memory goes the other way, as a PC has it:
 game/source/online/network_wire.h */
-#ifdef __BIG_ENDIAN__
-#define NETWORK_ORDER_IS_OURS TRUE
-#else
-#define NETWORK_ORDER_IS_OURS FALSE
-#endif
 
 /* ---------- types */
 

@@ -51,9 +51,6 @@ enum
 /* cseries_windows.c's, cinematics.c's, touch_input.c's */
 unsigned long system_milliseconds(void);
 void draw_quad(rectangle2d *rectangle, pixel32 color);
-#ifdef HALO_ANDROID
-int touch_input_screen_buttons(void);
-#endif
 
 /* ---------- globals */
 
@@ -76,11 +73,7 @@ static struct
 static boolean touch_postgame_enabled(
 	void)
 {
-#ifdef HALO_ANDROID
-	return touch_input_screen_buttons() != 0;
-#else
 	return FALSE;
-#endif
 }
 
 /* ---------- public code */

@@ -12,24 +12,16 @@ p2p_discord.c; see p2p.c for the design).
 
 #include <pthread.h>
 
-/* Halo 360 FPS: a guest's set, for the Xbox 360: it joins, and hosts nothing
-over the internet; its tunnel has no thread of its own (p2p_service), and
-room for the few machines a guest meets, a quarter of a megabyte in place of
-three */
-#if defined(HALO_XENON) && !defined(P2P_GUEST_ONLY)
-#define P2P_GUEST_ONLY
-#endif
+/* Halo 360 FPS: the Xbox 360 has a guest's set: it joins, and hosts nothing
+over the internet; its tunnel has no thread of its own (p2p_service), and the
+numbers below make room for the few machines a guest meets, a quarter of a
+megabyte in place of three */
 
 /* the seconds since 1970 that a listing is dated with and its age judged by:
 the system's clock, on a machine whose clock is right */
-#ifdef P2P_GUEST_ONLY
 long long p2p_date(void);          /* xbox360/network/xenon_date.c */
 int xenon_internet_is_on(void);    /* xbox360/network/xenon_internet.c: a player turns it on and off */
 #define p2p_online() xenon_internet_is_on()
-#else
-#define p2p_date() ((long long)time(NULL))
-#define p2p_online() config_boolean("network.online")
-#endif
 
 enum
 {
@@ -49,18 +41,10 @@ enum
 	P2P_LINK_SIZE = 12 + 2 * (P2P_KEY_HASH_SIZE + P2P_TOKEN_SIZE) + 1,
 	/* the most machines one tunnels to: a host and the rest of a system
 	link game's 128 machines (include/halo_port_limits.h) */
-#ifdef P2P_GUEST_ONLY
 	P2P_MAXIMUM_PEERS = 8,
-#else
-	P2P_MAXIMUM_PEERS = 127,
-#endif
 	/* the other players of its game a machine asks to reach at once
 	(p2p_reach_player) */
-#ifdef P2P_GUEST_ONLY
 	P2P_MAXIMUM_PLAYER_JOINS = 1,
-#else
-	P2P_MAXIMUM_PLAYER_JOINS = 8,
-#endif
 	/* the server browser's public games' hosts probed at once, for their
 	ping (p2p_probe_start) */
 	P2P_MAXIMUM_PROBES = 4,

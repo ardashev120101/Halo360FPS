@@ -152,25 +152,14 @@ The Xbox maps physical memory at virtual 0x80000000 + P. The layer reserves
 that window at start-up and hands out page-granular blocks from it, so the
 physical/virtual arithmetic the game and Direct3D rely on keeps working. */
 
-#ifdef HALO_XENON
 /* (Halo 360 FPS: where the console's back sees it) */
 #include "xbox360/places.h"
 #define PLATFORM_CONTIGUOUS_BASE XENON_WINDOW
-#else
-#define PLATFORM_CONTIGUOUS_BASE 0x80000000UL
-#endif
-#if defined(HALO_ARM64_GUEST) || defined(HALO_WEB)
-/* 128 MB, a development kit's: Android's guest image is linked just above
-the window (port/android/include/halo_android_abi.h), and the web build's
-WebAssembly memory ends with it (tools/web_build.py) */
-#define PLATFORM_CONTIGUOUS_SIZE 0x08000000UL
-#else
 /* 512 MB on the desktop builds, whose caches outgrow the Xbox's (Custom
 Edition maps' textures and geometry: halo_port_capacity.h). Its pages are
 backed as they are used. port/windows/src/win32_memory_watch.c has the
 same size. */
 #define PLATFORM_CONTIGUOUS_SIZE 0x20000000UL
-#endif
 #define PLATFORM_ANY_PHYSICAL_ADDRESS 0xffffffffUL
 
 /* returns NULL on failure; physical_address places the block exactly */

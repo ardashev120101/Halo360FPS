@@ -19,18 +19,17 @@ BUILD, SYSROOT = Path("build"), "build/sysroot"
 # The processor and its C library. long double is 8 bytes long, as for the console's GCC. The library (newlib, which comes with that GCC) has threads and clocks in its headers only for whoever asks; xenon_threads.c is what they are.
 # A thread's own variables lie at a fixed distance from register r2. Three of the game's functions have names that the console's library has, too: they get others. SDL's headers come last: a few sources name its types.
 CONSOLE = f"""
-    --target=powerpc-unknown-elf -mlong-double-64 -fno-pic -ffreestanding -include xbox360/system/xenon_builtins.h -DHALO_XENON -DXENON -Xclang -target-feature -Xclang +fsqrt
+    --target=powerpc-unknown-elf -mlong-double-64 -fno-pic -ffreestanding -include xbox360/system/xenon_builtins.h -Xclang -target-feature -Xclang +fsqrt
     -Dconsole_open=halo_console_open -Dconsole_close=halo_console_close -Duprintf=halo_uprintf
     -D_POSIX_THREADS -D_UNIX98_THREAD_MUTEX_ATTRIBUTES -D_POSIX_TIMEOUTS -D_POSIX_TIMERS -D_POSIX_MONOTONIC_CLOCK -D_POSIX_CLOCK_SELECTION -ftls-model=local-exec -fno-use-init-array
     -nostdlibinc -isystem {SYSROOT}/usr/include -isystem {SYSROOT}/xenon/include -idirafter /usr/powerpc-linux-gnu/include -iquote ."""
 
 # What the game was written for, Microsoft's compiler and its rules: letters of 16 bits, one variable named in several files, small structures given back in registers, char with a sign, and nothing made faster by a rule of C that it
-# breaks. No two calculations in one instruction (-ffp-contract=off): every machine in a system link game has to come to the same numbers. HALO_XENON_VEC_GUARD: a few functions
-# that the vector unit would work out otherwise are kept out of it (game/source/bitmaps/bitmap_utilities.c)
+# breaks. No two calculations in one instruction (-ffp-contract=off): every machine in a system link game has to come to the same numbers
 WIDE = "wcslen wcsnlen wcschr wcsrchr wcscmp wcsncmp wcscpy wcsncpy wcscat wcsncat wmemchr wmemcmp wmemcpy wmemmove wmemset".split()
 MICROSOFT = f"""
     -fms-extensions -fshort-wchar -fcommon -fno-pic -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fno-omit-frame-pointer -ffp-contract=off -O2 -g {" ".join("-fno-builtin-" + w for w in WIDE)}
-    -msvr4-struct-return -fsigned-char {CONSOLE} -DHALO_ASSERTIONS_OFF -mcpu=970 -maltivec -DHALO_XENON_VEC_GUARD"""
+    -msvr4-struct-return -fsigned-char {CONSOLE} -DHALO_ASSERTIONS_OFF -mcpu=970 -maltivec"""
 
 # (Halo's own files name each other without a folder as often as with one)
 HALO = """. main cseries sound bink|saved films|saved games|cache units text tag_files structures shell shaders scenario render rasterizer physics objects objects/widgets networking models memory memory/zlib math tool items

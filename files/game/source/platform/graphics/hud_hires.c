@@ -30,11 +30,8 @@ zlib (libraries/zlib).
 
 #include "zlib_prefixed.h"
 
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
-#define HUD_HIRES_DECODE_AHEAD
 #include <pthread.h>
 #include <sched.h>
-#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -71,12 +68,10 @@ static struct
 	unsigned long width, height;
 } textures[MAXIMUM_TEXTURES];
 
-#ifdef HUD_HIRES_DECODE_AHEAD
 /* (the thread, detached, is waited for by its decode_running) */
 static pthread_mutex_t decode_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t decode_finished = PTHREAD_COND_INITIALIZER;
 static int decode_running, decode_stopping;
-#endif
 
 long hud_hires_asset_count(void)
 {
@@ -418,7 +413,6 @@ unsigned int hud_hires_upscale_texture(const unsigned char *bgra, unsigned long 
 	return texture;
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS (stutter, 2026-12-07): the processor's time base ticks spent inflating a HUD PNG's rows and
 undoing their filters (and halving them), summed since the start, for the console's "made in" line
 (xenon_d3d.inl) */
@@ -432,10 +426,6 @@ static unsigned long png_ticks(void)
 }
 #define PNG_TIME_START(name) unsigned long name = png_ticks()
 #define PNG_TIME_ADD(name, total) ((total) += png_ticks() - (name))
-#else
-#define PNG_TIME_START(name) (void)0
-#define PNG_TIME_ADD(name, total) (void)0
-#endif
 
 static unsigned long big_endian_long(const unsigned char *bytes)
 {
@@ -466,9 +456,7 @@ static unsigned char *png_decode(const unsigned char *data, unsigned long size, 
 	unsigned long compressed_size = 0, row, column;
 	uLongf inflated_size = filtered_size;
 	int result;
-#ifdef HALO_XENON
 	unsigned long filter_from = 0;
-#endif
 
 	if (size < 33 || memcmp(data, "\x89PNG\r\n\x1a\n", 8) || memcmp(data + 12, "IHDR", 4) ||
 		!width || !height || width > 8192 || height > 8192 ||
@@ -504,9 +492,7 @@ static unsigned char *png_decode(const unsigned char *data, unsigned long size, 
 	pixels = filtered ? malloc(stride * height) : NULL;
 	if (!pixels)
 	{
-#ifdef HALO_XENON
 		platform_log("png: %lux%lu: no memory (%lu + %lu + %lu bytes)", width, height, size, filtered_size, stride * height);
-#endif
 		goto failed;
 	}
 	{
@@ -518,17 +504,13 @@ static unsigned char *png_decode(const unsigned char *data, unsigned long size, 
 	ended when the output is exactly full: all of it is enough) */
 	if ((result != Z_OK && result != Z_BUF_ERROR) || inflated_size != filtered_size)
 	{
-#ifdef HALO_XENON
 		platform_log("png: %lux%lu: inflating gave %d, %lu of %lu bytes", width, height, result,
 			(unsigned long)inflated_size, filtered_size);
-#endif
 		goto failed;
 	}
 	/* (each row by its filter, the first pixel's 4 bytes, which have none to
 	their left, apart; the first row has none above: zeroes) */
-#ifdef HALO_XENON
 	filter_from = png_ticks();
-#endif
 	for (row = 0; row < height; row++)
 	{
 		const unsigned char *line = filtered + row * (stride + 1) + 1;
@@ -538,7 +520,6 @@ static unsigned char *png_decode(const unsigned char *data, unsigned long size, 
 
 		if (filter > 4)
 			goto failed;
-#ifdef HALO_XENON
 		/* port (Halo 360 FPS): a turn for the loader, which shares this hardware thread, every 32 rows
 		(inflating above is still one piece) */
 		if (!(row & 31))
@@ -547,7 +528,6 @@ static unsigned char *png_decode(const unsigned char *data, unsigned long size, 
 
 			xenon_thread_yield();
 		}
-#endif
 		if (!above && filter == 2)
 			filter = 0; /* (up: zero) */
 		else if (!above && filter == 4)
@@ -648,7 +628,6 @@ unsigned int hud_hires_override_texture(long asset, unsigned long *levels)
 		unsigned long width = 0, height = 0;
 		int decoded = 0;
 
-#ifdef HUD_HIRES_DECODE_AHEAD
 		/* (its PNG decoded as the map loaded, or being decoded: waited for) */
 		pthread_mutex_lock(&decode_lock);
 		while (textures[asset].decode_state == _decode_decoding)
@@ -663,7 +642,6 @@ unsigned int hud_hires_override_texture(long asset, unsigned long *levels)
 		}
 		textures[asset].decode_state = _decode_none;
 		pthread_mutex_unlock(&decode_lock);
-#endif
 		if (!decoded)
 			pixels = png_decode((const unsigned char *)embedded->png, embedded->png_size, &width, &height);
 		textures[asset].texture = png_pixels_texture(pixels, width, height, &textures[asset].levels);
@@ -680,7 +658,6 @@ unsigned int hud_hires_override_texture(long asset, unsigned long *levels)
 
 /* ---------- decoding ahead */
 
-#ifdef HUD_HIRES_DECODE_AHEAD
 static void *decode_thread_main(void *unused)
 {
 	long asset, count = hud_hires_asset_count();
@@ -692,10 +669,8 @@ static void *decode_thread_main(void *unused)
 		unsigned long width = 0, height = 0;
 		unsigned char *pixels;
 
-#ifdef HALO_XENON
 		/* port (Halo 360 FPS): a turn for the loader, which shares this hardware thread (xenon_threads.c) */
 		sched_yield();
-#endif
 
 		pthread_mutex_lock(&decode_lock);
 		if (decode_stopping)
@@ -725,11 +700,9 @@ static void *decode_thread_main(void *unused)
 	pthread_mutex_unlock(&decode_lock);
 	return NULL;
 }
-#endif
 
 void hud_hires_map_unloaded(void)
 {
-#ifdef HUD_HIRES_DECODE_AHEAD
 	long asset;
 
 	pthread_mutex_lock(&decode_lock);
@@ -743,12 +716,10 @@ void hud_hires_map_unloaded(void)
 		textures[asset].pixels = NULL;
 		textures[asset].decode_state = _decode_none;
 	}
-#endif
 }
 
 void hud_hires_map_loaded(const long *assets, long count)
 {
-#ifdef HUD_HIRES_DECODE_AHEAD
 	long index, queued = 0;
 	pthread_t thread;
 
@@ -772,9 +743,7 @@ void hud_hires_map_loaded(const long *assets, long count)
 		return;
 	decode_stopping = 0;
 	decode_running = 1;
-#ifdef HALO_XENON
 	{ extern void xenon_thread_next(const char *); xenon_thread_next("hud decode"); }   /* port (Halo 360 FPS): its hardware thread, xenon_threads.c */
-#endif
 	if (pthread_create(&thread, NULL, decode_thread_main, NULL) == 0)
 	{
 		pthread_detach(thread);
@@ -785,13 +754,8 @@ void hud_hires_map_loaded(const long *assets, long count)
 		for (index = 0; index < MAXIMUM_TEXTURES; index++)
 			textures[index].decode_state = _decode_none;
 	}
-#else
-	(void)assets;
-	(void)count;
-#endif
 }
 
-#ifdef HALO_XENON
 /* Halo 360 FPS: an embedded PNG's texels as 8-bit RGBA, for the Xbox 360's GPU code
 (xbox360/graphics/xenon_d3d.inl), which has no OpenGL; the caller frees them. NULL: it could not be
 decoded. (Until 2026-12-05 the console's copy was in the Mac's byte order and was turned round here,
@@ -942,17 +906,13 @@ static unsigned long *png_decode_half_argb(const unsigned char *data, unsigned l
 		int result;
 
 		PNG_TIME_START(row_from);
-#ifdef HALO_XENON
 		unsigned long filter_row_from;
-#endif
 
 		stream.next_out = line;
 		stream.avail_out = (uInt)(stride + 1);
 		result = inflate(&stream, Z_SYNC_FLUSH);
 		PNG_TIME_ADD(row_from, hud_hires_png_inflate_ticks);
-#ifdef HALO_XENON
 		filter_row_from = png_ticks();
-#endif
 		if ((result != Z_OK && result != Z_STREAM_END) || stream.avail_out || !png_unfilter(now, line + 1, before, stride, line[0]))
 		{
 			platform_log("png: %lux%lu: row %lu could not be inflated (%d)", width, height, row, result);
@@ -1096,4 +1056,3 @@ unsigned long *hud_hires_upscale_argb(const unsigned long *argb, unsigned long w
 	free(bgra);
 	return pixels ? rgba_to_argb(pixels, width * 4, height * 4) : NULL;
 }
-#endif

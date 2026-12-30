@@ -14,11 +14,7 @@ unsigned long long tick_clock(void);   /* (tick_jobs.c) */
 
 static inline unsigned long long tick_clock_between(unsigned long long from, unsigned long long to)
 {
-#ifdef HALO_XENON
 	return (unsigned int)((unsigned int)to - (unsigned int)from);
-#else
-	return to - from;
-#endif
 }
 
 static inline unsigned long long tick_clock_since(unsigned long long from)

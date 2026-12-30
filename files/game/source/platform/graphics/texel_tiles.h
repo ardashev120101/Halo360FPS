@@ -25,11 +25,7 @@ struct texel_tables
 #define TEXEL_TILE 8
 #define TEXEL_TILES_ACROSS 512     /* 4,096 texels */
 
-#ifdef HALO_XENON
 #define TEXEL_AHEAD(address) __asm__ volatile("dcbt 0,%0" : : "r"(address))
-#else
-#define TEXEL_AHEAD(address) ((void)(address))
-#endif
 
 /* `width` and `height` at least a tile, powers of two; `across`: where each tile of a row begins, in texels, by the x bits of
 the texture's order; row_starts(y): the same by the y bits. `ored`: put into every pixel of a four-byte texel */
@@ -94,13 +90,8 @@ static void texel_tiles_row(
 				{
 					const unsigned int *two = (const unsigned int *)(texels + pair_offsets[pair] * 4);
 
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 					to[pair * 2] = __builtin_bswap32(two[0]) | ored;
 					to[pair * 2 + 1] = __builtin_bswap32(two[1]) | ored;
-#else
-					to[pair * 2] = two[0] | ored;
-					to[pair * 2 + 1] = two[1] | ored;
-#endif
 				}
 			}
 		}

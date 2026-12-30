@@ -28,7 +28,6 @@ symbols in this file:
 
 #include "cseries.h"
 #include "message_header.h"
-#include "memory/byte_swapping.h" /* Halo 360 FPS: NETWORK_ORDER_IS_OURS */
 
 /* ---------- constants */
 
@@ -64,28 +63,9 @@ void byte_swap_message_header(
 	word *header,
 	enum message_header_byte_order byte_order)
 {
-	word value;
-
 	match_assert("c:\\halo\\SOURCE\\bungie_net\\common\\message_header.c", 80, header);
 
-	if (NETWORK_ORDER_IS_OURS)
-		return;
-
-	if (byte_order == _byte_order_network)
-	{
-		value = *header;
-		*header = (value << 8) | (value >> 8);
-		return;
-	}
-
-	if (byte_order == _byte_order_host)
-	{
-		value = *header;
-		*header = (value << 8) | (value >> 8);
-		return;
-	}
-
-	match_assert("c:\\halo\\SOURCE\\bungie_net\\common\\message_header.c", 94, !"bad value for byte order");
+	/* (Halo 360 FPS: a console's numbers lie the network's way already: byte_swapping.h) */
 }
 
 void *create_message(

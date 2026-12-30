@@ -42,9 +42,7 @@ struct path_walk_surface
 };
 typedef char path_walk_surface_fits[sizeof(struct path_walk_surface) <= 256 ? 1 : -1];
 
-#ifdef __ALTIVEC__
 #include <altivec.h>
-#define ALL_ABOVE(a, b) vec_all_gt((__vector float)(a), (__vector float)(b))
 #define ANY(bits) vec_any_ne((__vector unsigned int)(bits), (__vector unsigned int){ 0, 0, 0, 0 })
 #define ONE_OVER_ABOUT(a) ((four)vec_re((__vector float)(a)))
 static __inline__ four least(four a, four b) { return (four)vec_min((__vector float)a, (__vector float)b); }
@@ -55,19 +53,6 @@ static __inline__ four all_of(float const *value)
 
 	return (four)vec_splat(vec_perm(there, there, vec_lvsl(0, value)), 0);
 }
-#else
-static __inline__ four all_of(float const *value) { return (four){ *value, *value, *value, *value }; }
-static __inline__ int any_bits(four_bits bits) { return (bits[0] | bits[1] | bits[2] | bits[3]) != 0; }
-#define ANY(bits) any_bits(bits)
-#define ALL_ABOVE(a, b) (!any_bits(~((a) > (b))))
-#define ONE_OVER_ABOUT(a) ((four){ 1.0f, 1.0f, 1.0f, 1.0f } / (a))
-static __inline__ four least(four a, four b)
-{
-	four_bits const first = a < b;
-
-	return (four)(((four_bits)a & first) | ((four_bits)b & ~first));
-}
-#endif
 #define SIZE_OF(a) ((four)((four_bits)(a) & (four_bits){ 0x7fffffff, 0x7fffffff, 0x7fffffff, 0x7fffffff }))
 #define ALL(value) ((four){ value, value, value, value })
 

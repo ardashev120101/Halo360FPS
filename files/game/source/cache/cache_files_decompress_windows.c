@@ -232,9 +232,7 @@ wants */
 
 #include "levels/xbox_endian.h" /* port (Halo 360 FPS): game/source/levels/xbox_endian.c, big-endian builds */
 #include <xtl.h>
-#ifdef HALO_XENON
 BOOL platform_file_store(HANDLE file); /* port (Halo 360 FPS): game/source/platform/files/xbox_files.c */
-#endif
 
 /* ---------- constants */
 
@@ -1824,7 +1822,6 @@ static unsigned long __stdcall simple_cache_copy_thread(
 		}
 
 		cache_copy_wait_for_async_io(self);
-#ifdef HALO_XENON
 		/* port (Halo 360 FPS, 2026-12-24): all of the level is on the drive before it is played, and not only with the next save. It is read through this same handle for as
 		long as it is played: should the drive take no more writes by then, what was not stored of the file could not be read any more, and the level in play were lost
 		with the save */
@@ -1833,7 +1830,6 @@ static unsigned long __stdcall simple_cache_copy_thread(
 			platform_log("cache copy: the drive did not take the end of the level, error %lu", (unsigned long)GetLastError());
 			cache_copy_set_flag(_copy_write_failed_bit);
 		}
-#endif
 
 		CloseHandle(self->source_file);
 		self->source_file = NULL;
@@ -1867,9 +1863,7 @@ void cache_copy_initialize(
 	global_self->zlib_stream.zalloc = cache_copy_compressed_alloc;
 	global_self->zlib_stream.zfree = cache_copy_compressed_free;
 
-#ifdef HALO_XENON
 	{ extern void xenon_thread_next(const char *); xenon_thread_next("cache copy"); }   /* port (Halo 360 FPS): its hardware thread, xenon_threads.c */
-#endif
 	global_self->copy_thread = CreateThread(
 		NULL,
 		CACHE_COPY_THREAD_STACK_SIZE,

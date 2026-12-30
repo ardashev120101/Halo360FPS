@@ -78,10 +78,7 @@ static void depth_copy_into(unsigned char *copy, unsigned int from, unsigned int
 	/* (source 4: depth and stencil, xsdk docs/HARDWARE.md, "Depth resolves") */
 	if (to)
 	{
-		mark_put(MARK_RESOLVE_IDLE, 3, 1, 0);
 		hiz_resolve_within(&surface, 4, 0, from, to);
-		mark_put(MARK_RESOLVE_DONE, 3, 0, 0);
-		MARK_COUNT(14);
 	}
 	else
 		resolve_into(&surface, 4, 0, 3);

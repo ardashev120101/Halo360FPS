@@ -777,7 +777,6 @@ short structure_culling_cone_facing(struct structure_culling_cone const *cone, r
 	return _structure_culling_facing_mixed;
 }
 
-#ifdef HALO_XENON
 static short structure_culling_box_test_original(real_plane3d const planes[6], real_rectangle3d const *box);
 
 /* Halo 360 FPS experiment (cull_fast.c): HALO_XENON_CULL and its check and capture */
@@ -804,9 +803,6 @@ short structure_culling_box_test(real_plane3d const planes[6], real_rectangle3d 
 }
 
 static short structure_culling_box_test_original(real_plane3d const planes[6], real_rectangle3d const *box)
-#else
-short structure_culling_box_test(real_plane3d const planes[6], real_rectangle3d const *box)
-#endif
 {
 	short plane_index;
 	short corner_index;

@@ -236,11 +236,9 @@ symbols in this file:
 #include "units/units.h"
 #include "other_maps/mcc_projectiles.h" /* port: game/source/other_maps/mcc_projectiles.c */
 
-#ifdef HALO_PORT_MAXIMUM_NETWORK_PLAYERS
 #include "bitmaps/bitmap_group.h"
 #include "cache/texture_cache.h"
 #include "effects/contrail_definitions.h"
-#endif
 
 /* game/source/levels/pal_tags.c's */
 short pal_tags_first_person_frames(long graph_index, short animation_index, short frames);
@@ -588,7 +586,6 @@ void weapons_dispose(
 	return;
 }
 
-#ifdef HALO_PORT_MAXIMUM_NETWORK_PLAYERS
 /* A trail's first draw requests its bitmap asynchronously and is skipped
 until that read finishes. Warm only the projectile trails of a weapon that
 has been created or readied, before its first shot. Keep ordinary
@@ -638,7 +635,6 @@ static void weapon_precache_projectile_trails(
 		}
 	}
 }
-#endif
 
 void weapon_place(
 	long weapon_index,
@@ -671,9 +667,7 @@ void weapon_ready(
 	struct weapon_datum* weapon = weapon_get(weapon_index);
 	struct weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
 
-#ifdef HALO_PORT_MAXIMUM_NETWORK_PLAYERS
 	weapon_precache_projectile_trails(weapon->definition_index);
-#endif
 	weapon_reset(weapon_index);
 	weapon_set_state(weapon_index, _weapon_state_ready, TRUE);
 	first_person_weapon_message_from_weapon(weapon_index, _first_person_weapon_message_ready);
@@ -885,9 +879,7 @@ boolean weapon_new(
 		trigger->idle_ticks = 127;
 	}
 
-#ifdef HALO_PORT_MAXIMUM_NETWORK_PLAYERS
 	weapon_precache_projectile_trails(weapon->definition_index);
-#endif
 	return TRUE;
 }
 

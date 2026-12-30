@@ -213,7 +213,6 @@ static void block_clear(
 	void *block,
 	unsigned long size)
 {
-#ifdef HALO_XENON
 	byte *at = block, *end = at + size;
 	byte *first = (byte *)(((unsigned long)at + 127) & ~127ul), *last = (byte *)((unsigned long)end & ~127ul);
 
@@ -225,7 +224,6 @@ static void block_clear(
 		csmemset(last, 0, end - last);
 		return;
 	}
-#endif
 	csmemset(block, 0, size);
 }
 

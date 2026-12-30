@@ -2127,7 +2127,6 @@ long *hs_macro_function_evaluate(
 		function->parameter_types,
 		initialize);
 
-#ifdef HALO_XENON
 	/* port (Halo 360 FPS): the values lie at no multiple of four when something smaller lies below them in the
 	thread's stack, and the functions of hs.c that get them read fractions there, which the Xbox 360's processor takes
 	only from a multiple of four (hs_value.h). So those get a copy that lies well. Nobody keeps the place, and one
@@ -2141,7 +2140,6 @@ long *hs_macro_function_evaluate(
 			return lies_well;
 		}
 	}
-#endif
 	return arguments;
 }
 

@@ -52,16 +52,6 @@ void hs_node_gc_nodes_came(
 	hs_nodes_came = TRUE;
 }
 
-/* hs_node_gc, and how many nodes it deleted */
-static long hs_node_gc_counted(
-	void)
-{
-	long before = hs_syntax_data->actual_count;
-
-	hs_node_gc();
-	return before - hs_syntax_data->actual_count;
-}
-
 void hs_node_gc_when_needed(
 	void)
 {

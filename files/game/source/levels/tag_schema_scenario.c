@@ -653,13 +653,8 @@ static char const *recorded_animation_decode(
 			bits on PowerPC's: xbox_blob.c converts the stream to that, so a
 			big-endian build reads them from the other end. Without this every
 			recorded animation of an Xbox map was dropped as unplayable. */
-#if defined(__BIG_ENDIAN__) || defined(__ppc__) || defined(__POWERPC__)
 			event_type = header & 0x3f;
 #define RECORDED_EVENT_TIME_DELTA(header) ((header) >> 6)
-#else
-			event_type = header >> 2;
-#define RECORDED_EVENT_TIME_DELTA(header) ((header) & 3)
-#endif
 			/* (its time since the last: none or a tick, a byte or a word) */
 			switch (RECORDED_EVENT_TIME_DELTA(header))
 			{

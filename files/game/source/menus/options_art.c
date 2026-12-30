@@ -110,14 +110,12 @@ static void picture_go(short index)
 {
 	if (pictures[index].bitmap)
 		hud_hires_register_placeholder(picture_asset(index), NULL);
-#ifdef HALO_XENON
 	/* (xbox360/graphics/xenon_hudpics.c keeps what it unpacked) */
 	{
 		extern void xenon_hudpics_button_done(long asset);
 
 		xenon_hudpics_button_done(picture_asset(index));
 	}
-#endif
 	if (pictures[index].bitmap)
 		bitmap_delete(pictures[index].bitmap);
 	pictures[index].bitmap = NULL;
@@ -169,13 +167,9 @@ static void piece_texels(struct options_piece const *piece, real_point2d *texels
 it, and is complete) */
 static void picture_wish(short index)
 {
-#ifdef HALO_XENON
 	extern void xenon_hudpics_button_soon(long asset);
 
 	xenon_hudpics_button_soon(picture_asset(index));
-#else
-	(void)index;
-#endif
 }
 
 void options_art_frame(void)

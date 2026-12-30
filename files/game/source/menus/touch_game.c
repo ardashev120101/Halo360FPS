@@ -43,7 +43,7 @@ int touch_game_playing(void)
 	return cinematic_globals && game_in_progress() && !main_menu_is_active();
 }
 
-/* (touch_input.c's TOUCH_BUTTONS and the overlay count 16 buttons) */
+/* (the touch controls and the overlay count 16 buttons) */
 typedef char verify_touch_buttons[NUMBER_OF_GAMEPAD_BUTTONS == 16 ? 1 : -1];
 
 /* the game control on each of player 1's 16 controller buttons, as the

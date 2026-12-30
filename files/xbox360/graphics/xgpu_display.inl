@@ -283,7 +283,6 @@ static void screen_wait(int refreshes)
 		screen_asked_at = mftb();
 		screen_asked_line = display_read(DISPLAY_LINE) & 0xFFFF;
 	}
-#define FLIP_SEEN() ((void)0)
 	/* (the early flip: the display takes the address at its next blank by itself, and the wait for the take below is
 	the wait for that blank; with nothing to show, the blank is waited for as before) */
 	for (refresh = flip_early > 0 && !emit_thread && double_buffer && screen_ready && refreshes == 1 ? refreshes : 0;
@@ -294,12 +293,10 @@ static void screen_wait(int refreshes)
 
 		while (display_in_blank() && mftb() - began < 49875u * 50)
 		{
-			FLIP_SEEN();
 			wait_turn();
 		}
 		while (!display_in_blank() && mftb() - began < 49875u * 50)
 		{
-			FLIP_SEEN();
 			wait_turn();
 		}
 		waited_since(began);
@@ -321,7 +318,6 @@ static void screen_wait(int refreshes)
 			taken = screen_taken();
 		}
 		waited_since(began);
-		FLIP_SEEN();
 		waited = mftb() - began;
 		/* (when the display took it: now, if it was waited for; else at the blank after the address was written, or
 		as the poll saw it, flip_poll) */
@@ -357,5 +353,4 @@ static void screen_wait(int refreshes)
 		screen->base = (void *)(long)screen->ptr;
 		screen_ready = screen_asked = screen_taken_seen = 0;
 	}
-#undef FLIP_SEEN
 }

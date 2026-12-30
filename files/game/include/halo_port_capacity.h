@@ -15,10 +15,8 @@ client's own objects take the upper half of the object array).
 #ifndef __HALO_PORT_CAPACITY_H
 #define __HALO_PORT_CAPACITY_H
 
-#ifdef HALO_XENON
 /* the Xbox 360's memory (Halo 360 FPS): who lies where in the console's 512 MB. The console's code takes these numbers from there */
 #include "xbox360/places.h"
-#endif
 
 /* ---------- game state
 
@@ -35,14 +33,10 @@ fill 3,165,260 of its 0x305000 bytes); the GPU part holds only the decal
 vertices, as on the Xbox. A change to a pool's size changes the game state's
 layout: saved games of builds before it no longer load. */
 
-#ifdef HALO_XENON
 /* (Halo 360 FPS: on the Xbox 360 the program itself is linked at 0x81A00000,
 after the hole left for the tag cache; the game state is in the 144 MB kept
 for the game below the stack: game/source/platform/system/xbox_memory.c) */
 #define HALO_PORT_GAME_STATE_BASE_ADDRESS XENON_GAME_STATE_FIRST /* (0x80061000) */
-#else
-#define HALO_PORT_GAME_STATE_BASE_ADDRESS 0x81A00000 /* (0x80061000) */
-#endif
 #define HALO_PORT_GAME_STATE_CPU_SIZE 0x13C0000 /* (0x305000) */
 #define HALO_PORT_GAME_STATE_GPU_SIZE 0x40000 /* (0x40000) */
 #define HALO_PORT_GAME_STATE_SIZE (HALO_PORT_GAME_STATE_CPU_SIZE+HALO_PORT_GAME_STATE_GPU_SIZE)
@@ -64,13 +58,7 @@ their first drawing (game/source/levels/texture_ahead.h) and turned into the
 GPU's form where they lie (xbox360/graphics/xenon_stored_texture.h), 51 to 83
 MB of them, d40's 93.4 the most: these 104 MB are all there is between the
 game state and the first thread's stack) */
-#if defined(HALO_XENON)
 #define HALO_PORT_TEXTURE_CACHE_PAGE_COUNT 0x1A00 /* (0x580) */
-#elif defined(HALO_ARM64_GUEST) || defined(HALO_WEB)
-#define HALO_PORT_TEXTURE_CACHE_PAGE_COUNT 0x580 /* (0x580) */
-#else
-#define HALO_PORT_TEXTURE_CACHE_PAGE_COUNT 0x4000 /* (0x580) */
-#endif
 #define HALO_PORT_TEXTURE_CACHE_SIZE (HALO_PORT_TEXTURE_CACHE_PAGE_COUNT*0x4000) /* (0x1600000) */
 
 /* ---------- sounds
@@ -85,13 +73,7 @@ the Xbox's. The Xbox 360 build has 8 MB (Halo 360 FPS, 2026-12-21): with 4 a
 sound of 93 pages found no place among those playing in Keyes's fight and was
 left out; of the 20 MB it lies in (game/source/platform/system/xbox_memory.c) 14 were in use. */
 
-#if defined(HALO_XENON)
 #define HALO_PORT_SOUND_CACHE_SIZE 0x800000 /* (0x400000) */
-#elif defined(HALO_ARM64_GUEST) || defined(HALO_WEB)
-#define HALO_PORT_SOUND_CACHE_SIZE 0x400000 /* (0x400000) */
-#else
-#define HALO_PORT_SOUND_CACHE_SIZE 0x1000000 /* (0x400000) */
-#endif
 
 /* ---------- particles and lights a frame draws
 
@@ -105,13 +87,8 @@ outside the game state, and nothing of them reaches the network, so
 machines with other limits still play the same game. Android's and the web
 build's keep the Xbox's. (The transparent geometry groups: below.) */
 
-#if defined(HALO_ARM64_GUEST) || defined(HALO_WEB)
-#define HALO_PORT_MAXIMUM_RENDERED_PARTICLE_GROUPS 512 /* (512) */
-#define HALO_PORT_MAXIMUM_RENDERED_LIGHTS 128 /* (128) */
-#else
 #define HALO_PORT_MAXIMUM_RENDERED_PARTICLE_GROUPS 2048 /* (512) */
 #define HALO_PORT_MAXIMUM_RENDERED_LIGHTS 512 /* (128) */
-#endif
 
 /* ---------- AI
 

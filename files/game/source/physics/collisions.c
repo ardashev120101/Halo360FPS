@@ -115,18 +115,13 @@ symbols in this file:
 #include "units/bipeds.h"
 /* port: object_bounds_cache.c's */
 boolean object_bounds_cache_out_of_reach(long object_index, real_point3d const *point, real radius);
-boolean object_bounds_cache_missed_by_vector(long object_index, real_point3d const *point, real_vector3d const *vector);
 boolean object_bounds_cache_vector_passes_by(long object_index, unsigned long types_asked, real_point3d const *point,
 	real_vector3d const *vector);
 #include "speed/vec_bounds.h" /* Halo 360 FPS: game/source/speed/vec_bounds.c (the two tests above for eight objects at once, by the 360's vector unit) */
-#include "speed/vec_math.h"
-#include "speed/vec_switch.h"
-#ifdef VEC_UNIT
 long object_bounds_cache_near_vector(long *object_index, long *reference_index, unsigned long types_asked, real_point3d const *point,
-	real_vector3d const *vector, long near[VEC_BOUNDS_MOST], long *looked_at);
+	real_vector3d const *vector, long near[VEC_BOUNDS_MOST]);
 long object_bounds_cache_near_ball(long *object_index, long *reference_index, real_point3d const *point, real radius,
-	long near[VEC_BOUNDS_MOST], long *looked_at);
-#endif
+	long near[VEC_BOUNDS_MOST]);
 #include "scheduler/tick_was.h" /* Halo 360 FPS: game/source/scheduler/tick_was.c (a word of another job's as the phase began) */
 
 #undef REAL_MATH_EXTERNAL_POINT_FROM_LINE3D
@@ -495,88 +490,21 @@ collision:
 	return TRUE;
 }
 
-/* port (Halo 360 FPS scan fixes, 2026-12-15): collision_test_vector's walk of
-the collideable objects of every cluster the vector's leaves are in, as one
-function. An object the bounds cache says the vector passes by (a type the
-flags do not ask for, or a missed sphere: object_bounds_cache.c) is passed
-over before it is marked or read; object_test_vector would reject it before
-its sphere and its children alike, so the result is the same. The flags hold
-at least one object type (collision_test_vector's default: all). With
-HALO_XENON_SCAN_VERIFY=1 each walk is also done the old way
-(the sphere alone) on a copy of the result, and the two compared. */
-static boolean vector_test_objects_walk(
+/* port (Halo 360 FPS scan fixes, 2026-12-15, and vector code, 2026-12-28): collision_test_vector's walk of the collideable objects of every cluster the vector's
+leaves are in, as one function. An object that the bounds cache says the vector passes by (a type the flags do not ask for, or a missed sphere:
+object_bounds_cache.c) is passed over before it is marked or read; object_test_vector would reject it before its sphere and its children alike, so the
+result is the same. The flags hold at least one object type (collision_test_vector's default: all).
+The objects that are passed by are found eight at a time (vec_bounds.h). Whether one is passed by hangs on the bounds cache alone, which no object's test
+writes, so a batch of them asked ahead has the same answers; each object that is left is then asked by itself, marked and tested, in the order of the
+cluster's list */
+static boolean vector_test_objects(
 	struct collision_bsp_test_vector_result const *bsp_result,
-	boolean pass_by_type,
 	unsigned long flags,
 	unsigned long bsp_flags,
 	real_point3d const *point,
 	real_vector3d const *vector,
 	long ignore_object_index,
 	struct collision_result *collision)
-{
-	unsigned long types_asked = flags >> _collision_test_objects_first_type_bit;
-	boolean hit = FALSE;
-	long leaf_index;
-
-	structure_cluster_marker_begin();
-	object_marker_begin();
-	for (leaf_index = 0; leaf_index < bsp_result->leaf_count; leaf_index++)
-	{
-		long leaf = bsp_result->leaf_indices[leaf_index];
-		/* port: (collision_cluster_index_from_leaf) */
-		long cluster_index = collision_cluster_index_from_leaf(leaf);
-
-		if (structure_cluster_mark(cluster_index))
-		{
-			long reference_index;
-			long object_index;
-
-			for (object_index = cluster_get_first_collideable_object(&reference_index, cluster_index);
-				object_index != NONE;
-				object_index = cluster_get_next_collideable_object(&reference_index))
-			{
-				/* port: (the ones the vector misses, or of a type not asked
-				for, passed over on a packed copy of their bounding spheres
-				and types, before they are marked, which reads them:
-				object_bounds_cache.c) */
-				if (!(pass_by_type ?
-						object_bounds_cache_vector_passes_by(object_index, types_asked, point, vector) :
-						object_bounds_cache_missed_by_vector(object_index, point, vector)) &&
-					object_mark_function(object_index) &&
-					object_test_vector(
-						object_index,
-						flags,
-						bsp_flags,
-						point,
-						vector,
-						ignore_object_index,
-						collision))
-				{
-					hit = TRUE;
-				}
-			}
-		}
-	}
-	object_marker_end();
-	structure_cluster_marker_end();
-
-	return hit;
-}
-
-#ifdef VEC_UNIT
-/* Halo 360 FPS (vector code, 2026-12-28): the walk above with the objects that the vector passes by found eight at a time (vec_bounds.h). Whether one is
-passed by hangs on the bounds cache alone, which no object's test writes, so a batch of them asked ahead has the same answers; each object that is
-left is then asked, marked and tested as above, in the same order */
-static boolean vector_test_objects_walk_near(
-	struct collision_bsp_test_vector_result const *bsp_result,
-	unsigned long flags,
-	unsigned long bsp_flags,
-	real_point3d const *point,
-	real_vector3d const *vector,
-	long ignore_object_index,
-	struct collision_result *collision,
-	long *looked_at,
-	long *left)
 {
 	unsigned long types_asked = flags >> _collision_test_objects_first_type_bit;
 	boolean hit = FALSE;
@@ -596,7 +524,7 @@ static boolean vector_test_objects_walk_near(
 
 			while (object_index != NONE)
 			{
-				long count = object_bounds_cache_near_vector(&object_index, &reference_index, types_asked, point, vector, near, looked_at);
+				long count = object_bounds_cache_near_vector(&object_index, &reference_index, types_asked, point, vector, near);
 				long near_index;
 
 				for (near_index = 0; near_index < count; near_index++)
@@ -604,9 +532,9 @@ static boolean vector_test_objects_walk_near(
 					if (object_bounds_cache_vector_passes_by(near[near_index], types_asked, point, vector))
 					{
 						/* (which the vector unit could not say) */
-						(*left)++;
+						continue;
 					}
-					else if (object_mark_function(near[near_index]) &&
+					if (object_mark_function(near[near_index]) &&
 						object_test_vector(
 							near[near_index],
 							flags,
@@ -626,54 +554,6 @@ static boolean vector_test_objects_walk_near(
 	structure_cluster_marker_end();
 
 	return hit;
-}
-
-/* the walk that the switch asks for (vec_switch.h) */
-static boolean vector_test_objects_walk_counted(
-	struct collision_bsp_test_vector_result const *bsp_result,
-	unsigned long flags,
-	unsigned long bsp_flags,
-	real_point3d const *point,
-	real_vector3d const *vector,
-	long ignore_object_index,
-	struct collision_result *collision)
-{
-	unsigned differ = 0, started, inside;
-	long looked_at = 0, left = 0;
-	boolean hit;
-	started = vec_time();
-	if (vec_running(VEC_BOUNDS))
-	{
-		hit = vector_test_objects_walk_near(bsp_result, flags, bsp_flags, point, vector, ignore_object_index, collision, &looked_at, &left);
-	}
-	else
-	{
-		hit = vector_test_objects_walk(bsp_result, TRUE, flags, bsp_flags, point, vector, ignore_object_index, collision);
-	}
-	inside = vec_time() - started;
-	vec_note(VEC_RAY, inside, looked_at, left, differ);
-
-	return hit;
-}
-#define VECTOR_TEST_OBJECTS_WALK(bsp_result, flags, bsp_flags, point, vector, ignore_object_index, collision) \
-	(vec_asked(VEC_BOUNDS) ? \
-		vector_test_objects_walk_counted(bsp_result, flags, bsp_flags, point, vector, ignore_object_index, collision) : \
-		vector_test_objects_walk(bsp_result, TRUE, flags, bsp_flags, point, vector, ignore_object_index, collision))
-#else
-#define VECTOR_TEST_OBJECTS_WALK(bsp_result, flags, bsp_flags, point, vector, ignore_object_index, collision) \
-	vector_test_objects_walk(bsp_result, TRUE, flags, bsp_flags, point, vector, ignore_object_index, collision)
-#endif
-
-static boolean vector_test_objects(
-	struct collision_bsp_test_vector_result const *bsp_result,
-	unsigned long flags,
-	unsigned long bsp_flags,
-	real_point3d const *point,
-	real_vector3d const *vector,
-	long ignore_object_index,
-	struct collision_result *collision)
-{
-	return VECTOR_TEST_OBJECTS_WALK(bsp_result, flags, bsp_flags, point, vector, ignore_object_index, collision);
 }
 
 boolean collision_test_vector(
@@ -1053,9 +933,8 @@ boolean collision_test_vector_exit(
 	return found;
 }
 
-#ifdef VEC_UNIT
 /* Halo 360 FPS (vector code, 2026-12-28): what collision_get_features_in_sphere does with the objects of the clusters that the sphere touches, those out of
-its reach found eight at a time (vec_bounds.h, as in vector_test_objects_walk_near above) */
+its reach found eight at a time (vec_bounds.h) and passed over before they are marked, which reads them */
 static void features_in_sphere_objects_near(
 	unsigned long flags,
 	struct collision_bsp_test_sphere_result const *result,
@@ -1064,9 +943,7 @@ static void features_in_sphere_objects_near(
 	real height,
 	real width,
 	long ignore_object_index,
-	struct collision_feature_list *features,
-	long *looked_at,
-	long *left)
+	struct collision_feature_list *features)
 {
 	short leaf_reference_index;
 
@@ -1091,7 +968,7 @@ static void features_in_sphere_objects_near(
 
 			while (object_index != NONE)
 			{
-				long count = object_bounds_cache_near_ball(&object_index, &reference_index, center, radius, near, looked_at);
+				long count = object_bounds_cache_near_ball(&object_index, &reference_index, center, radius, near);
 				long near_index;
 
 				for (near_index = 0; near_index < count; near_index++)
@@ -1099,9 +976,9 @@ static void features_in_sphere_objects_near(
 					if (object_bounds_cache_out_of_reach(near[near_index], center, radius))
 					{
 						/* (which the vector unit could not say) */
-						(*left)++;
+						continue;
 					}
-					else if (object_mark_function(near[near_index]))
+					if (object_mark_function(near[near_index]))
 					{
 						object_get_features_in_sphere(
 							flags,
@@ -1122,62 +999,6 @@ static void features_in_sphere_objects_near(
 
 	return;
 }
-
-/* before the game's own loop and after it (vec_switch.h): _begin says TRUE when the vector version has done it all */
-struct features_in_sphere_vec
-{
-	int asked;
-	unsigned started, differ;
-	long looked_at, left;
-	struct collision_feature_list *ours;
-};
-
-static boolean features_in_sphere_vec_begin(
-	struct features_in_sphere_vec *vec,
-	unsigned long flags,
-	struct collision_bsp_test_sphere_result const *result,
-	real_point3d const *center,
-	real radius,
-	real height,
-	real width,
-	long ignore_object_index,
-	struct collision_feature_list *features)
-{
-	vec->asked = vec_asked(VEC_BOUNDS);
-	if (!vec->asked)
-	{
-		return FALSE;
-	}
-	vec->differ = 0;
-	vec->looked_at = vec->left = 0;
-	vec->ours = NULL;
-	vec->started = vec_time();
-	if (vec_running(VEC_BOUNDS))
-	{
-		features_in_sphere_objects_near(flags, result, center, radius, height, width, ignore_object_index, features, &vec->looked_at, &vec->left);
-		vec_note(VEC_BALL, vec_time() - vec->started, vec->looked_at, vec->left, 0);
-		return TRUE;
-	}
-
-	return FALSE;
-}
-
-static void features_in_sphere_vec_end(
-	struct features_in_sphere_vec *vec,
-	struct collision_feature_list const *features)
-{
-	unsigned inside;
-
-	if (!vec->asked)
-	{
-		return;
-	}
-	inside = vec_time() - vec->started;
-	vec_note(VEC_BALL, inside, vec->looked_at, vec->left, vec->differ);
-
-	return;
-}
-#endif
 
 boolean collision_get_features_in_sphere(
 	unsigned long flags,
@@ -1230,69 +1051,7 @@ boolean collision_get_features_in_sphere(
 
 		if (objects && result.leaf_count > 0)
 		{
-			short leaf_reference_index;
-#ifdef VEC_UNIT
-			struct features_in_sphere_vec vec;
-
-			if (features_in_sphere_vec_begin(&vec, flags, &result, center, radius, height, width, ignore_object_index, features))
-			{
-				goto objects_done;
-			}
-#endif
-
-			if (!(flags & _collision_test_objects_all_types_flags))
-			{
-				flags |= _collision_test_objects_all_types_flags;
-			}
-
-			structure_cluster_marker_begin();
-			object_marker_begin();
-			for (leaf_reference_index = 0;
-				leaf_reference_index < result.leaf_count;
-				leaf_reference_index++)
-			{
-				long leaf_index = result.leaf_indices[leaf_reference_index];
-				/* port: (collision_cluster_index_from_leaf) */
-				short cluster_index = (short)collision_cluster_index_from_leaf(leaf_index);
-
-				if (structure_cluster_mark(cluster_index))
-				{
-					long reference_index;
-					long object_index;
-
-					for (object_index = cluster_get_first_collideable_object(
-							&reference_index,
-							cluster_index);
-						object_index != NONE;
-						object_index = cluster_get_next_collideable_object(&reference_index))
-					{
-						/* port: (the far ones passed over on a packed copy
-						of their bounding spheres: object_bounds_cache.c;
-						before they are marked, which reads them: one met
-						again in another cluster is passed over again) */
-						if (!object_bounds_cache_out_of_reach(object_index, center, radius) &&
-							object_mark_function(object_index))
-						{
-							object_get_features_in_sphere(
-								flags,
-								object_index,
-								center,
-								radius,
-								height,
-								width,
-								ignore_object_index,
-								features);
-						}
-					}
-				}
-			}
-			object_marker_end();
-			structure_cluster_marker_end();
-#ifdef VEC_UNIT
-			features_in_sphere_vec_end(&vec, features);
-objects_done:
-			;
-#endif
+			features_in_sphere_objects_near(flags, &result, center, radius, height, width, ignore_object_index, features);
 		}
 
 		collision_log_end_time(

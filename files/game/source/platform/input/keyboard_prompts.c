@@ -7,11 +7,7 @@
 static unsigned char previous_keys[512];
 static unsigned long previous_buttons[4];
 static int previous_analog[4], connected_ports[4];
-#ifdef HALO_ANDROID
-static int keyboard_active, nonpad_keyboard;
-#else
 static int keyboard_active = 1, nonpad_keyboard = 1;
-#endif
 static int previous_mouse;
 
 void keyboard_prompt_pad(short port, unsigned long buttons, int analog, int connected)

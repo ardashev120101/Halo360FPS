@@ -2,7 +2,7 @@
 MIX_FOUR.H
 
 Halo 360 FPS (2026-12-22): four floats at a time for the sound mixer's blocks (dsound_mix_blocks.inl, dsound_reverb_blocks.inl), on the
-Xbox 360's vector unit and, for the tests, on a PC's. Only what those two need.
+Xbox 360's vector unit. Only what those two need.
 
 On the console a number that goes from one unit of the processor to another goes through memory, and reading it back at once stalls the
 thread for some forty clocks. So nothing here takes a vector apart or makes one of single numbers but where it says so: use those outside
@@ -24,7 +24,6 @@ typedef unsigned int mix_bits __attribute__((vector_size(16)));
 #define MIX_EVENS(a, b) __builtin_shufflevector((a), (b), 0, 2, 4, 6)
 #define MIX_ODDS(a, b) __builtin_shufflevector((a), (b), 1, 3, 5, 7)
 
-#if defined(__ALTIVEC__)
 #include <altivec.h>
 
 /* a * b + c; c - a * b */
@@ -90,66 +89,6 @@ MIX_INLINE mix_four mix_part(mix_bits bits)
 
 	return (mix_four)vec_ctf((vector unsigned int)(bits & part), 24);
 }
-
-#else
-
-typedef float mix_four_anywhere __attribute__((vector_size(16), aligned(4)));
-typedef int mix_wholes __attribute__((vector_size(16)));
-
-MIX_INLINE mix_four mix_madd(mix_four a, mix_four b, mix_four c)
-{
-	return a * b + c;
-}
-
-MIX_INLINE mix_four mix_nmsub(mix_four a, mix_four b, mix_four c)
-{
-	return c - a * b;
-}
-
-MIX_INLINE mix_four mix_least(mix_four a, mix_four b)
-{
-	const mix_bits less = (mix_bits)(a < b);
-
-	return (mix_four)(((mix_bits)a & less) | ((mix_bits)b & ~less));
-}
-
-MIX_INLINE mix_four mix_most(mix_four a, mix_four b)
-{
-	const mix_bits more = (mix_bits)(a > b);
-
-	return (mix_four)(((mix_bits)a & more) | ((mix_bits)b & ~more));
-}
-
-MIX_INLINE mix_four mix_load(const float *at)
-{
-	return *(const mix_four_anywhere *)at;
-}
-
-MIX_INLINE void mix_store(float *at, mix_four v)
-{
-	*(mix_four_anywhere *)at = v;
-}
-
-MIX_INLINE void mix_load_two(const float *at, mix_four *first, mix_four *second)
-{
-	*first = mix_load(at);
-	*second = mix_load(at + 4);
-}
-
-MIX_INLINE void mix_load_samples(const short *at, mix_four *first, mix_four *second)
-{
-	const mix_wholes a = { at[0], at[1], at[2], at[3] }, b = { at[4], at[5], at[6], at[7] };
-
-	*first = __builtin_convertvector(a, mix_four) * (1.0f / 32768.0f);
-	*second = __builtin_convertvector(b, mix_four) * (1.0f / 32768.0f);
-}
-
-MIX_INLINE mix_four mix_part(mix_bits bits)
-{
-	return __builtin_convertvector((mix_wholes)(bits & 0xffffffu), mix_four) * (1.0f / 16777216.0f);
-}
-
-#endif
 
 /* each without its sign */
 MIX_INLINE mix_four mix_size(mix_four v)

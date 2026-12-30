@@ -685,15 +685,6 @@ static BOOL xenon_d3d_draw(D3DPRIMITIVETYPE primitive_type, unsigned long first,
 	if (!xenon_recording())
 		return FALSE;
 	xenon_look_into(cv);
-	if (xenon_stretch_open())
-	{
-		BOOL drawn;
-
-		xenon_stretch_draw(1, 0, indices != NULL);
-		drawn = xenon_hook_draw(cv, primitive_type, first, count, indices);
-		xenon_stretch_draw(0, 0, 0);
-		return drawn;
-	}
 	return xenon_hook_draw(cv, primitive_type, first, count, indices);
 }
 
@@ -858,8 +849,6 @@ static BOOL xenon_d3d_immediate(D3DPRIMITIVETYPE primitive_type, unsigned long c
 
 	if (!xenon_recording())
 		return FALSE;
-	if (xenon_stretch_open())
-		xenon_stretch_draw(1, 1, 0);
 	if (xenon_visibility_draw(count))
 		xenon_ip_state.active = 0;
 	else
@@ -867,8 +856,6 @@ static BOOL xenon_d3d_immediate(D3DPRIMITIVETYPE primitive_type, unsigned long c
 		xenon_look_into(cv);
 		xenon_hook_immediate(cv, primitive_type, count, xenon_ip_taken(count));
 	}
-	if (xenon_stretch_open())
-		xenon_stretch_draw(0, 1, 0);
 	return TRUE;
 }
 
@@ -886,8 +873,6 @@ int direct_vertices_begin(int primitive, unsigned long count, unsigned int regis
 	if (!count || !xenon_recording() ||
 		xenon_visibility_active || recording.fixed_function)
 		return 0;
-	if (xenon_stretch_open())
-		xenon_stretch_draw(1, 1, 0);
 	xenon_look_into(cv);
 	program = current_program();
 	entry = program && program->instructions && !xenon_off_screen(cv) ? xenon_program_get(cv, program, 0, TRUE) : NULL;
@@ -899,8 +884,6 @@ int direct_vertices_begin(int primitive, unsigned long count, unsigned int regis
 	}
 	if (made <= 0)
 	{
-		if (xenon_stretch_open())
-			xenon_stretch_draw(0, 1, 0);
 		return made;
 	}
 	vertices->stride = entry->stride / 4;
@@ -935,8 +918,6 @@ void direct_vertices_end(void)
 	cv->draw.vertex_count = (unsigned int)xenon_own.count;
 	cv->draw.vertices_kept = 0;
 	xenon_submit(cv, entry, xenon_own.program);
-	if (xenon_stretch_open())
-		xenon_stretch_draw(0, 1, 0);
 }
 
 /* a moving light's or a shadow's draws kept to what it reaches (game/include/light_bounds.h) */

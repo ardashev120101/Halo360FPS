@@ -12,11 +12,9 @@ it exists, so that the player's edits and comments stay.
 
 #include "platform.h"
 #include "port_config.h"
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 /* (the command line: --config, --server, --probe...) */
 #include "posix.h"
 #include "platform/network/posix_server.h"
-#endif
 #include "tomlc17.h"
 
 #include <SDL3/SDL.h>
@@ -25,9 +23,7 @@ it exists, so that the player's edits and comments stay.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifndef _WIN32
 #include <unistd.h>
-#endif
 
 /* ---------- the settings */
 
@@ -79,21 +75,11 @@ struct config_setting
 	const char *comment;
 };
 
-/* crouching's keys (in a browser C alone: a page cannot keep Ctrl+W, Ctrl+S or
-Ctrl+D, which moving and crouching would press, from the browser) */
-#ifdef HALO_WEB
-#define CROUCH_KEYS "\"C\""
-#else
+/* crouching's keys */
 #define CROUCH_KEYS "\"Left Ctrl, C\""
-#endif
 
-/* display.resolution_scaling's default: on Android the Xbox's 480 lines, which
-a phone's GPU draws with time to spare, elsewhere the window's resolution */
-#ifdef HALO_ANDROID
-#define RESOLUTION_SCALING "\"original\""
-#else
+/* display.resolution_scaling's default */
 #define RESOLUTION_SCALING "\"native\""
-#endif
 
 static const struct config_setting config_settings[] =
 {
@@ -224,7 +210,7 @@ static const struct config_setting config_settings[] =
 		"The size the objects' shadows are drawn at, in pixels each way: 128 as\n"
 		"on the Xbox, or 256, 512 or 1024 for smoother edges, as soft." },
 	{ "display.menus", _config_string, "\"pc\"", "HALO_MENUS", _environment_value, _platform_all,
-		"The menus: \"pc\" for the PC version's main menu (game/assets/menus,\n"
+		"The menus: \"pc\" for the PC version's main menu (port/assets/menus,\n"
 		"and a menus folder here for your own), \"xbox\" for the Xbox's." },
 	{ "display.menu_language", _config_string, "\"maps\"", "HALO_MENU_LANGUAGE", _environment_value, _platform_all,
 		"The PC menus' language: \"maps\" for the language of the Custom Edition\n"
@@ -1319,7 +1305,7 @@ static const struct config_setting config_settings[] =
 	{ "debug.gl_debug", _config_boolean, "false", "HALO_GL_DEBUG", _environment_set_is_true, _platform_all,
 		"Report OpenGL errors in the log." },
 	{ "debug.menu_open", _config_string, "\"\"", "HALO_MENU_OPEN", _environment_value, _platform_all,
-		"Start on this screen of the menus (game/assets/menus) instead of the main\n"
+		"Start on this screen of the menus (port/assets/menus) instead of the main\n"
 		"menu, a player profile being edited; empty for the main menu." },
 	{ "debug.gpu_flush_draws", _config_integer, "-1", "HALO_GPU_FLUSH_DRAWS", _environment_value, _platform_desktop,
 		"Flush the GPU's pipeline every this many draws: -1 for every 3 on Intel\n"
@@ -1358,34 +1344,11 @@ static const struct config_setting config_settings[] =
 		"protection; false compares page contents once a frame instead, which is\n"
 		"slower. Under ARM translation (the x86 emulator) the app always compares\n"
 		"contents. Read by the app from the file (port/android/host/host_main.c)." },
-#ifdef HALO_PROFILE
-	{ "debug.profile_record", _config_boolean, "false", "HALO_PROFILE_RECORD", _environment_value, _platform_all,
-		"Record a profile with no command (scripts/game/game.py --profile builds): from\n"
-		"when profile_record_when says until profile_stop, a map change or the\n"
-		"end, into numbered part files in the data folder's profiles folder\n"
-		"(tools/net_report.py reads it)." },
-	{ "debug.profile_record_when", _config_string, "\"start\"", "HALO_PROFILE_RECORD_WHEN", _environment_value,
-		_platform_all,
-		"\"start\": from the first frame until the first map change; \"game\":\n"
-		"each game that is not the main menu, a recording each, until its map\n"
-		"goes." },
-	{ "debug.profile_memory", _config_integer, "256", "HALO_PROFILE_MEMORY", _environment_value, _platform_all,
-		"Megabytes a recording keeps in memory, 4 to 1024: two halves, each\n"
-		"written out as a part when it fills." },
-#endif
 };
 
 #define NUMBER_OF_CONFIG_SETTINGS (sizeof(config_settings) / sizeof(config_settings[0]))
 
-#ifdef HALO_ANDROID
-#define CONFIG_BUILD_PLATFORM _platform_android
-#elif defined(HALO_WEB)
-#define CONFIG_BUILD_PLATFORM (_platform_desktop | _platform_web)
-#elif defined(_WIN32)
-#define CONFIG_BUILD_PLATFORM (_platform_desktop | _platform_windows)
-#else
 #define CONFIG_BUILD_PLATFORM _platform_desktop
-#endif
 
 /* a dedicated server (server.enabled, --server, HALO_SERVER: decided as the
 file is read): its settings are written into the file too */
@@ -1411,7 +1374,6 @@ static pthread_mutex_t config_lock = PTHREAD_MUTEX_INITIALIZER;
 
 /* ---------- the command line */
 
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 /* whether the command line has the argument name ("--server"), and with
 value, the one after it (or after "=": --config=<path>) */
 static int config_argument(const char *name, char *value, size_t size)
@@ -1432,19 +1394,11 @@ static int config_argument(const char *name, char *value, size_t size)
 	}
 	return 0;
 }
-#endif
 
 /* ---------- the file */
 
 static void config_path(char *path, size_t size)
 {
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
-	/* the data folder, which the app names (port/android/host/host_main.c;
-	on the web, port/web/src/web_main.c) */
-	const char *root = getenv("HALO_DATA_ROOT");
-
-	snprintf(path, size, "%s/config.toml", root && *root ? root : ".");
-#else
 	/* HALO_CONFIG_FILE or --config <path> (a dedicated server's instance's
 	own), else the executable's folder's, with its separator */
 	const char *file = getenv("HALO_CONFIG_FILE");
@@ -1459,36 +1413,11 @@ static void config_path(char *path, size_t size)
 		return;
 	base = SDL_GetBasePath();
 	snprintf(path, size, "%sconfig.toml", base ? base : "");
-#endif
 }
 
 /* the whole file, NUL terminated, or NULL; free() it */
 static char *config_read_file(const char *path, size_t *size)
 {
-#ifdef HALO_ARM64_GUEST
-	FILE *file = fopen(path, "rb");
-	char *text = NULL;
-	long length;
-
-	if (!file)
-		return NULL;
-	if (fseek(file, 0, SEEK_END) == 0 && (length = ftell(file)) >= 0 && fseek(file, 0, SEEK_SET) == 0)
-	{
-		text = malloc((size_t)length + 1);
-		if (text && fread(text, 1, (size_t)length, file) == (size_t)length)
-		{
-			text[length] = 0;
-			*size = (size_t)length;
-		}
-		else
-		{
-			free(text);
-			text = NULL;
-		}
-	}
-	fclose(file);
-	return text;
-#else
 	/* SDL's, for UTF-8 paths on Windows */
 	void *data = SDL_LoadFile(path, size);
 	char *text;
@@ -1503,29 +1432,16 @@ static char *config_read_file(const char *path, size_t *size)
 	}
 	SDL_free(data);
 	return text;
-#endif
 }
 
 static int config_write_file(const char *path, const char *text)
 {
-#ifdef HALO_ARM64_GUEST
-	FILE *file = fopen(path, "wb");
-	int written;
-
-	if (!file)
-		return 0;
-	written = fwrite(text, 1, strlen(text), file) == strlen(text);
-	return fclose(file) == 0 && written;
-#elif !defined(HALO_ANDROID) && !defined(HALO_WEB)
 	/* (a dedicated server's holds its passwords: its user's to read alone) */
 	if (!SDL_SaveFile(path, text, strlen(text)))
 		return 0;
 	if (config_server_mode)
 		posix_server_private_file(path);
 	return 1;
-#else
-	return SDL_SaveFile(path, text, strlen(text));
-#endif
 }
 
 struct config_text
@@ -1584,7 +1500,6 @@ static void config_append_setting(struct config_text *text, const struct config_
 		if (*line)
 			line++;
 	}
-#ifndef HALO_ANDROID
 	/* (Android apps have no environment to set) */
 	switch (setting->environment_style)
 	{
@@ -1599,7 +1514,6 @@ static void config_append_setting(struct config_text *text, const struct config_
 		break;
 	}
 	config_append(text, buffer);
-#endif
 	snprintf(buffer, sizeof(buffer), "%s = %s\n", dot + 1, setting->default_value);
 	config_append(text, buffer);
 }
@@ -1611,20 +1525,12 @@ static char *config_default_text(void)
 	char section[32] = "";
 	size_t index;
 
-#ifdef HALO_ANDROID
-	config_append(&text,
-		"# Halo settings\n"
-		"#\n"
-		"# The game writes this file with the defaults when it is missing: delete\n"
-		"# it to go back to them.\n");
-#else
 	config_append(&text,
 		"# Halo settings\n"
 		"#\n"
 		"# The game writes this file with the defaults when it is missing: delete\n"
 		"# it to go back to them. Each setting can also be set for one run with\n"
 		"# the environment variable named with it, which wins over this file.\n");
-#endif
 	/* each section once, where its first setting is, with all of its
 	settings: TOML refuses a section twice, and the whole file would go
 	unread (config_join_sections) */
@@ -2083,13 +1989,11 @@ static int config_skip_line(char *text, int line_number, const char *message)
 	return 1;
 }
 
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 /* a config.toml the game never reads, likely edited in its place: said in
 the log, with the one it reads (path) */
 static void config_report_unread(const char *path)
 {
 	char other[1100];
-#ifndef _WIN32
 	/* in the folder the game was started from, when that is not the
 	executable's (the game's is beside the executable) */
 	char folder[1024];
@@ -2109,20 +2013,14 @@ static void config_report_unread(const char *path)
 			}
 		}
 	}
-#endif
 	/* the file saved with .txt after it, by an editor that adds it (and
 	Windows Explorer hides it) */
 	snprintf(other, sizeof(other), "%s.txt", path);
 	if (SDL_GetPathInfo(other, NULL))
 	{
-#ifdef _WIN32
-		platform_log("settings: %s is not read: Windows saved it as config.toml.txt; rename it to config.toml", other);
-#else
 		platform_log("settings: %s is not read; rename it to config.toml", other);
-#endif
 	}
 }
-#endif
 
 /* ---------- words */
 
@@ -2311,7 +2209,6 @@ static const char *config_environment(const struct config_setting *setting)
 	return environment;
 }
 
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 /* a dedicated server (port/linux/src/server_mode.c) has no window, sound,
 microphone or player, never asks anything, and is reached only as its
 settings say, whatever the file and the environment say of these (for this
@@ -2390,7 +2287,6 @@ static void config_apply_server_mode(void)
 	config_values[config_setting_index("network.allow_upnp")].boolean =
 		config_values[config_setting_index("server.upnp")].boolean;
 }
-#endif
 
 static void config_load(void)
 {
@@ -2417,7 +2313,6 @@ static void config_load(void)
 	}
 
 	config_path(path, sizeof(path));
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 	config_report_unread(path);
 	/* (a dedicated server's file has its settings too: asked for by the
 	command line or the environment, or by the file's server.enabled; a
@@ -2433,7 +2328,6 @@ static void config_load(void)
 	settings: the file read is left as it is) */
 	config_answer_only = config_argument("--help", NULL, 0) || config_argument("--version", NULL, 0) ||
 		config_argument("--keygen", NULL, 0) || config_argument("--sign", NULL, 0) || config_probe_mode;
-#endif
 	text = config_read_file(path, &size);
 	if (text)
 	{
@@ -2470,10 +2364,8 @@ static void config_load(void)
 			}
 			for (index = 0; index < NUMBER_OF_CONFIG_SETTINGS; index++)
 				config_set_from_file(&config_values[index], &config_settings[index], result.toptab);
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 			if (config_values[config_setting_index("server.enabled")].boolean && !config_probe_mode)
 				config_server_mode = 1;
-#endif
 			config_report_unknown_keys(result.toptab);
 			platform_log("settings: %s", path);
 			/* (a file with lines skipped is left as the player wrote it, to
@@ -2530,12 +2422,10 @@ static void config_load(void)
 			break;
 		}
 	}
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 	if (config_server_mode)
 		config_apply_server_mode();
 	else if (config_probe_mode)
 		config_apply_probe_mode();
-#endif
 	config_check_words();
 }
 
@@ -2782,10 +2672,8 @@ void config_folder(char *path, size_t size)
 
 	config_path(file, sizeof(file));
 	separator = strrchr(file, '/');
-#ifndef HALO_ANDROID
 	if (!separator || (strrchr(file, '\\') && strrchr(file, '\\') > separator))
 		separator = strrchr(file, '\\');
-#endif
 	if (separator)
 		separator[1] = 0;
 	else
@@ -2882,7 +2770,6 @@ int config_reload(const char *prefix)
 		/* (the old string kept, as config_set_from_text keeps it) */
 		config_values[index] = value;
 	}
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 	/* (what the run forces, forced again: a server started by --server
 	stays one whatever the file's server.enabled says, and its router asked
 	as its server.upnp now says) */
@@ -2890,7 +2777,6 @@ int config_reload(const char *prefix)
 		config_apply_server_mode();
 	else if (config_probe_mode)
 		config_apply_probe_mode();
-#endif
 	config_change_count++;
 	pthread_mutex_unlock(&config_lock);
 	toml_free(result);

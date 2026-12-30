@@ -81,20 +81,10 @@ symbols in this file:
 #include "interface/motion_sensor.h" /* port (Halo 360 FPS draw-reads): motion_sensor_tick_update */
 #include "effects/player_effects.h" /* port (Halo 360 FPS draw-reads): player_effect_camera_tick_update */
 #include "objects/object_lights_rendering.h" /* port (Halo 360 FPS draw-reads): lights_tick_update */
-#include "profile_sections.h" /* port: game/include/profile_sections.h */
 #include "other_maps/mcc_game_speed.h" /* port: game/source/other_maps/mcc_game_speed.c */
 #include "drawing/camera_early.h" /* Halo 360 FPS draw-blocks: game/source/drawing/camera_early.c */
 /* game/source/online/network_distributed.c's */
 void network_distributed_tick(void);
-
-/* port: the tick loop's steps, timed in the profiling build */
-PROFILE_SECTION(game_time_network_distributed_tick_section, "network_distributed_tick")
-PROFILE_SECTION(game_time_render_interpolation_tick_section, "render_interpolation_tick")
-PROFILE_SECTION(game_time_game_frame_section, "game_frame")
-PROFILE_SECTION(game_time_decals_tick_section, "game_tick.decals")
-PROFILE_SECTION(game_time_motion_sensor_tick_section, "game_tick.motion_sensor")
-PROFILE_SECTION(game_time_camera_effect_tick_section, "game_tick.camera_effect")
-PROFILE_SECTION(game_time_lights_tick_section, "game_tick.lights")
 
 /* ---------- constants */
 
@@ -586,29 +576,29 @@ void game_time_update(
 						/* (Halo 360 FPS draw-blocks: which tick is the frame's last, game_time_ticks_left_in_frame) */
 						game_time_ticks_left = server_updates - update_index - 1;
 						game_tick();
-						profile_scope(game_time_render_interpolation_tick_section, render_interpolation_tick();)
+						render_interpolation_tick();
 						game_time_globals->server_time++;
 						game_time_globals->local_time++;
 						/* port (Halo 360 FPS draw-reads, HALO_XENON_DRAW_READS bit 0x2): the decals' step, which the
 						frame's begin did (decals.c, decals_tick_update); after the tick's time moved, as the frame
 						saw it, and after the tick's state line */
-						profile_scope(game_time_decals_tick_section, decals_tick_update();)
+						decals_tick_update();
 						/* (and the motion sensor's, which the HUD's draw did: motion_sensor_tick_update, bit 0x4) */
-						profile_scope(game_time_motion_sensor_tick_section, motion_sensor_tick_update();)
+						motion_sensor_tick_update();
 						/* (and each player's camera effect, which the first frame after the tick made:
 						player_effect_camera_tick_update, bit 0x20) */
-						profile_scope(game_time_camera_effect_tick_section, player_effect_camera_tick_update();
-							player_effect_screen_flash_tick_update();)
+						player_effect_camera_tick_update();
+						player_effect_screen_flash_tick_update();
 						/* Halo 360 FPS draw-blocks (bit 0x10): all the drawn camera is made from is done, its shake last: the
 						camera early's block, on the frame's last tick (game/source/drawing/camera_early.c) */
 						camera_early_after_shake();
 						/* (and the lights' colours, radii, passing lights and glows, which the drawing's
 						lights_preprocess_scene made: lights_tick_update, bit 0x80) */
-						profile_scope(game_time_lights_tick_section, lights_tick_update();)
+						lights_tick_update();
 						/* the distributed netcode's per-tick state (port: none of
 						the main menu's scene, which a lobby's machines do not share) */
 						if (!game_time_menu_scene())
-							profile_scope(game_time_network_distributed_tick_section, network_distributed_tick();)
+							network_distributed_tick();
 					}
 				}
 
@@ -625,7 +615,7 @@ void game_time_update(
 		(game/source/drawing/render_interpolation.c). The frames of one tick share
 		the fraction, so what they hang off is drawn where they put it. */
 		render_interpolation_frame_begin();
-		profile_scope(game_time_game_frame_section, game_frame(game_time_get_speed()*time_delta_sec);)
+		game_frame(game_time_get_speed()*time_delta_sec);
 		render_interpolation_frame_end();
 	}
 	else

@@ -601,28 +601,6 @@ static short collision_log_get_current_user(
 	return user;
 }
 
-/* port (Halo 360 FPS second scan, item 7): the assertions of
-collision_log_get_current_user without its lookup, for an end of timing that
-was not timed (collision_log_end_time) */
-static void collision_log_check_current_user(
-	short collision_function)
-{
-	match_assert(
-		"c:\\halo\\SOURCE\\physics\\collision_usage.c",
-		403,
-		global_current_collision_user_depth > 0);
-	match_assert(
-		"c:\\halo\\SOURCE\\physics\\collision_usage.c",
-		406,
-		(global_current_collision_users[global_current_collision_user_depth - 1] >= 0) &&
-			(global_current_collision_users[global_current_collision_user_depth - 1] < NUMBER_OF_COLLISION_USER_TYPES));
-	match_assert(
-		"c:\\halo\\SOURCE\\physics\\collision_usage.c",
-		407,
-		(collision_function >= 0) &&
-			(collision_function < NUMBER_OF_COLLISION_FUNCTION_TYPES));
-}
-
 void collision_log_start_time(
 	LARGE_INTEGER *start_time)
 {

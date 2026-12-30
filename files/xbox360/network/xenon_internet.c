@@ -2,7 +2,7 @@
 XENON_INTERNET.C
 
 Halo 360 FPS (2026-12-24): the play over the internet on the console, as a guest. The tunnel, the brokers and
-the lists are OpenCE's own (game/source/platform/network/p2p.c, p2p_signal.c, p2p_lobby.c, p2p_crypto.c, as P2P_GUEST_ONLY); what they do without is in p2p_guest.c.
+the lists are OpenCE's own (game/source/platform/network/p2p.c, p2p_signal.c, p2p_lobby.c, p2p_crypto.c, as a guest has them); what they do without is in p2p_guest.c.
 
 One thread may enter the network, the first hardware thread's (xbox360/network/sockets.c), so the tunnel has no thread of its own: its
 turn is made here, some hundred times a second, where the game's waits look at the network anyway, and by the socket layer while one of its calls waits: what

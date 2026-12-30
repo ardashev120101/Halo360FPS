@@ -11,7 +11,6 @@ always did".
 #ifndef __XENON_SETTINGS_GAME_H
 #define __XENON_SETTINGS_GAME_H
 
-#ifdef HALO_XENON
 enum
 {
 	/* HALO_XENON_FIX_OFF's bit: decals' two texture coordinates read as the halves of one word, as before
@@ -27,11 +26,5 @@ static __inline__ int xenon_game_decal_texcoords_in_order(void)
 {
 	return xenon_fix_on(XENON_FIX_DECAL_TEXCOORDS) != 0;
 }
-#else
-static __inline__ int xenon_game_decal_texcoords_in_order(void)
-{
-	return 1;
-}
-#endif
 
 #endif

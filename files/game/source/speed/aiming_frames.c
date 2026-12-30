@@ -13,8 +13,6 @@ Halo 360 FPS (2026-12-24): see aiming_frames.h.
 
 /* ---------- code */
 
-#ifdef __BIG_ENDIAN__
-
 /* `count` numbers of `width` bytes, the bytes of each the other way round; returns where the next field begins */
 static long numbers_turned(
 	byte const *from,
@@ -75,15 +73,3 @@ byte *aiming_frame_as_original(
 	return (byte *)room;
 }
 
-#else
-
-/* (the original's own byte order: the walk finds what it always found) */
-byte *aiming_frame_as_original(
-	struct animation const *animation,
-	byte *frame,
-	unsigned long room[AIMING_FRAME_LONGS])
-{
-	return frame;
-}
-
-#endif

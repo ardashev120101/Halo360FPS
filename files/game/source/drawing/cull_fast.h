@@ -31,7 +31,6 @@ set on every thread), so the vector version gives such calls back
 #ifndef __CULL_FAST_H
 #define __CULL_FAST_H
 
-#if defined(__powerpc__) || defined(__PPC__)
 static __inline__ __attribute__((always_inline)) double cull_fast_sel(double test, double at_least_zero, double below_zero)
 {
 	double result;
@@ -47,10 +46,6 @@ static __inline__ __attribute__((always_inline)) float cull_fast_self(double tes
 	__asm__("fsel %0, %1, %2, %3" : "=f"(result) : "f"(test), "f"(at_least_zero), "f"(below_zero));
 	return result;
 }
-#else
-#define cull_fast_sel(test, at_least_zero, below_zero) ((test) >= 0.0 ? (at_least_zero) : (below_zero))
-#define cull_fast_self(test, at_least_zero, below_zero) ((test) >= 0.0 ? (at_least_zero) : (below_zero))
-#endif
 
 /* planes: four floats each (n.i n.j n.k d), plane_count of them; box: x0 x1 y0 y1 z0 z1 */
 static __inline__ __attribute__((always_inline)) int cull_fast_scalar(float const *planes, int plane_count, float const *box)

@@ -519,7 +519,6 @@ boolean render_frustum_triangle_visible(
 	return flags == 0;
 }
 
-#ifdef HALO_XENON
 static short render_frustum_cube_visible_original(
 	struct render_frustum const *frustum,
 	real_rectangle3d const *bounds,
@@ -569,9 +568,6 @@ short render_frustum_cube_visible(
 }
 
 static short render_frustum_cube_visible_original(
-#else
-short render_frustum_cube_visible(
-#endif
 	struct render_frustum const *frustum,
 	real_rectangle3d const *bounds,
 	boolean test_frustum_against_cube)

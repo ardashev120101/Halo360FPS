@@ -72,12 +72,8 @@ symbols in this file:
 
 /* port: how big debug.txt grows before it is rolled to debug.old.txt and
 begun again (write_to_debug_file) */
-#ifdef HALO_XENON
 /* (Halo 360 FPS, 2026-12-23: with all of Halo on the console's hard drive it lies in a volume of 512 MB, beside the saves of 20 MB each) */
 #define DEBUG_FILE_PORT_MAXIMUM_SIZE (8L * 1024 * 1024)
-#else
-#define DEBUG_FILE_PORT_MAXIMUM_SIZE (64L * 1024 * 1024)
-#endif
 
 /* ---------- macros */
 
@@ -151,7 +147,6 @@ static volatile long debug_file_port_lock = 0;
 /* (write_to_error_file's header again, atop the file begun again) */
 static boolean debug_file_port_rolled = FALSE;
 
-#ifdef HALO_XENON
 /* port (Halo 360 FPS, 2026-12-21): on the console a line is kept here, and written by the hardware thread that writes the
 session's log, from its waits (xbox360/start/xenon_run.c, xenon_log_work). The write takes 2.5 ms of a drive that is free,
 and waits for one that is being read; error() holds the step's shared lock meanwhile, and in c40's fight, which has some 40
@@ -238,7 +233,6 @@ void xenon_debug_file_work(
 	if (debug_file_kept.length && !debug_file_kept.writing)
 		debug_file_kept_write(FALSE);
 }
-#endif
 
 static void write_to_debug_file(
 	char const *string,
@@ -349,9 +343,7 @@ static void debug_file_port_write(
 
 	if (debug_file_port_size >= DEBUG_FILE_PORT_MAXIMUM_SIZE)
 	{
-#ifdef HALO_XENON
 		debug_file_kept_write(TRUE);
-#endif
 		fclose(file);
 		debug_file_port = NULL;
 		remove("d:\\debug.old.txt");
@@ -369,20 +361,14 @@ static void debug_file_port_write(
 		fprintf(file, "%s%s", prefix, rolled);
 		debug_file_port_size += (long)(csstrlen(prefix) + csstrlen(rolled));
 	}
-#ifdef HALO_XENON
 	debug_file_port_size += (long)(csstrlen(prefix) + csstrlen(string));
 	if (strncmp(string, "EXCEPTION", 9) && debug_file_keep(prefix, string))
 		return;
 	debug_file_kept_write(TRUE);
 	debug_file_port_size -= (long)(csstrlen(prefix) + csstrlen(string));
-#endif
 	fprintf(file, "%s%s", prefix, string);
 	fflush(file);
 	debug_file_port_size += (long)(csstrlen(prefix) + csstrlen(string));
-#ifdef HALO_WEB
-	/* port: and to the page's log (port/web/README.md) */
-	fputs(string, stderr);
-#endif
 }
 
 void write_to_error_file(

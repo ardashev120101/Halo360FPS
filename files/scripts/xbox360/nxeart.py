@@ -13,7 +13,7 @@ import title
 
 # the names that Aurora asks for, no other: the picture that each is in images/aurora, and its size. A JPEG may have a PNG's name: Aurora goes by how a picture begins
 PICTURES = {
-    "nxecover.jpg": ("cover-aurora.jpg", (900, 600)),       # the whole case: back, spine and front beside one another (images/cover.png, made that small)
+    "nxecover.jpg": ("cover-aurora.jpg", (900, 600)),       # the whole case: back, spine and front beside one another (images/cover.png, made that small, its front lighter: a console shows a cover darker than the file)
     "nxebg.jpg": ("background.jpg", (1280, 720)),
     "nxebanner.png": ("banner.jpg", (420, 95)),
     "nxess1.jpg": ("screenshot1.jpg", (1000, 562)),

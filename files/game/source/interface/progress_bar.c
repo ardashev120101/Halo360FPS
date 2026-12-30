@@ -2161,14 +2161,10 @@ static void progress_bar_render(
 	IDirect3DDevice8_SetTexture(global_d3d_device, 0, (D3DBaseTexture *)progress_bar_mode.texture0);
 	IDirect3DDevice8_SetTexture(global_d3d_device, 1, (D3DBaseTexture *)progress_bar_mode.texture1);
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_BORDERCOLOR, 0x05050505);
-#ifdef HALO_XENON
 	/* Halo 360 FPS: the Xbox 360's chip has black and white borders only. The mask goes on as its edge there: its first and
 	last columns are the border's colour themselves (progress_bar_create_mask_texture), so the picture away from the light
 	is as faint. (The same elsewhere too, but for a software renderer's rounding) */
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-#else
-	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_ADDRESSU, D3DTADDRESS_BORDER);
-#endif
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
 	IDirect3DDevice8_SetPixelShaderProgram(global_d3d_device, (D3DPIXELSHADERDEF *)&regular_shader);
 	draw_initial_layer(&color, progress);

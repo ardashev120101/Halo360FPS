@@ -19,7 +19,6 @@ may itself be waiting for that other thread (a read that only the loader makes).
 /* once round the wait's loop; `since`: the wait's own, 0 before the first */
 static __inline__ void wait_near(unsigned long *since)
 {
-#ifdef HALO_XENON
 	extern void xenon_thread_nap(void);
 	unsigned int now;
 
@@ -34,9 +33,6 @@ static __inline__ void wait_near(unsigned long *since)
 		xenon_thread_nap();
 		return;
 	}
-#else
-	(void)since;
-#endif
 	sched_yield();
 }
 

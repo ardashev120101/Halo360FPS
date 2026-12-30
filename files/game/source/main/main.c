@@ -391,13 +391,6 @@ symbols in this file:
 #include "online/network_shield_effects.h" /* port: game/source/online/network_shield_effects.c */
 #include "online/network_riding_map.h" /* port: game/source/online/network_riding_map.c */
 #include "online/map_share.h" /* port: game/source/online/map_share.c */
-#include "profile_sections.h" /* port: game/include/profile_sections.h */
-#ifdef HALO_PROFILE
-#include "profile_trace.h" /* port: port/linux/src/profile_trace.c */
-#endif
-#ifdef HALO_WEB
-#include <emscripten.h> /* port: the browser runs the main loop (port/web/README.md) */
-#endif
 #include "camera/director.h"
 #include "camera/observer.h"
 #include "cutscene/cinematics.h"
@@ -423,16 +416,6 @@ symbols in this file:
 #include "other_maps/custom_edition_maps.h" /* port: main_script_map_name, a Custom Edition campaign's maps */
 #include "drawing/view_fov.h" /* port: display.fov, before the projection and culling */
 #include "drawing/draw_hand_over.h" /* port: game/source (Halo 360 FPS: the drawing's side's copies) */
-
-#if defined(HALO_WINDOWS) || defined(HALO_ANDROID) || defined(__linux__)
-#define HALO_NATIVE_BUILD_INFO 1
-#ifndef HALO_BUILD_NUMBER
-#define HALO_BUILD_NUMBER 0
-#endif
-#ifndef HALO_BUILD_FLAVOR
-#define HALO_BUILD_FLAVOR "local"
-#endif
-#endif
 
 /* ---------- constants */
 
@@ -1683,16 +1666,6 @@ short main_get_window_count(
 	return single_window ? 1 : PIN(local_player_count(), 1, MAXIMUM_WINDOWS);
 }
 
-#ifdef HALO_PROFILE
-/* port: whether the main menu's map is the one loaded (profile_console.c: a
-recording of debug.profile_record_when = "game" waits for another) */
-boolean main_menu_is_loaded(
-	void)
-{
-	return main_globals.main_menu_scenario_loaded;
-}
-#endif
-
 static void main_new_map(
 	struct game_options *options)
 {
@@ -1956,101 +1929,10 @@ void main_crash(
 	return;
 }
 
-#ifdef HALO_NATIVE_BUILD_INFO
-/* The original Xbox version string describes the map format, not this port.
-   Keep it on Xbox; native builds name the binary that is actually running. */
-static void main_native_build_label(char *label, size_t capacity)
-{
-	char const *platform;
-
-	#ifdef HALO_ANDROID
-	platform = "Android";
-	#elif defined(HALO_WINDOWS)
-	platform = "Windows";
-	#else
-	platform = "Linux";
-	#endif
-	if (HALO_BUILD_NUMBER > 0)
-		_snprintf(label, capacity - 1, "OpenCE %s | build %d (%s)",
-			platform, HALO_BUILD_NUMBER, HALO_BUILD_FLAVOR);
-	else
-		_snprintf(label, capacity - 1, "OpenCE %s | local build (%s)",
-			platform, HALO_BUILD_FLAVOR);
-	label[capacity - 1] = 0;
-}
-
-/* The 2 KB error buffer keeps recent lines at its end. Put the newest first
-   so the failure is visible even if older messages run off the screen. */
-static char const *main_native_error_tail(char const *messages)
-{
-	enum { MAX_LINES = 8, MAX_LINE_BYTES = 110 };
-	static char recent[MAX_LINES * (MAX_LINE_BYTES + 5) + 1];
-	char const *lines[MAX_LINES];
-	size_t lengths[MAX_LINES];
-	char const *cursor;
-	char const *start;
-	size_t length;
-	size_t copied;
-	size_t used = 0;
-	unsigned int count = 0;
-	unsigned int index;
-
-	for (cursor = messages; *cursor; )
-	{
-		start = cursor;
-		while (*cursor && *cursor != '\r' && *cursor != '\n')
-			cursor++;
-		length = cursor - start;
-		while (*cursor == '\r' || *cursor == '\n')
-			cursor++;
-		if (!length || (length >= sizeof("[...too many errors to print...]") - 1 &&
-			!strncmp(start, "[...too many errors to print...]",
-				sizeof("[...too many errors to print...]") - 1)))
-			continue;
-		if (count == MAX_LINES)
-		{
-			for (index = 1; index < MAX_LINES; index++)
-			{
-				lines[index - 1] = lines[index];
-				lengths[index - 1] = lengths[index];
-			}
-			count--;
-		}
-		lines[count] = start;
-		lengths[count++] = length;
-	}
-	if (!count)
-		return "No recent messages. See debug.txt for details.\r\n";
-	for (index = count; index > 0; index--)
-	{
-		length = lengths[index - 1];
-		copied = length < MAX_LINE_BYTES ? length : MAX_LINE_BYTES;
-		memcpy(recent + used, lines[index - 1], copied);
-		used += copied;
-		if (copied < length)
-		{
-			memcpy(recent + used, "...", 3);
-			used += 3;
-		}
-		recent[used++] = '\r';
-		recent[used++] = '\n';
-	}
-	recent[used] = 0;
-	return recent;
-}
-#endif
-
 void main_print_version(
 	void)
 {
-	#ifdef HALO_NATIVE_BUILD_INFO
-	char label[96];
-
-	main_native_build_label(label, sizeof(label));
-	console_printf(FALSE, "%s | compiled %s %s", label, __DATE__, __TIME__);
-	#else
 	console_printf(FALSE, "halobeta xbox 01.01.14.2342 Jan 14 2002 12:49:20");
-	#endif
 	return;
 }
 
@@ -2280,13 +2162,11 @@ static void main_skip_cinematic_private(
 	boolean skippable = cinematic_can_be_skipped();
 	boolean skipped = FALSE;
 
-#ifdef HALO_XENON
 	{
 		extern int printf(const char *, ...);
 		printf("halo: checkpoint: a skip is asked for: the cinematic %s be skipped, a saved checkpoint %s\n",
 			skippable ? "can" : "cannot", game_state_port_saved_game_valid() ? "exists" : "does not exist");
 	}
-#endif
 
 	if (skippable && main_coop_host())
 	{
@@ -2726,10 +2606,6 @@ void main_set_map_name(
 static void main_exit(
 	void)
 {
-#ifdef HALO_PROFILE
-	/* port: the profiling build's recording written out before the game goes */
-	profile_trace_shutdown();
-#endif
 	switch (main_globals.connection)
 	{
 	case _game_connection_network_server:
@@ -3448,18 +3324,7 @@ void halt_and_catch_fire(
 	struct scenario *scenario;
 	struct rasterizer_frame_begin_parameters frame_parameters;
 	struct rasterizer_window_begin_parameters window_parameters;
-	#ifdef HALO_NATIVE_BUILD_INFO
-	char banner[256];
-	char label[96];
-	#endif
 
-#ifdef HALO_WEB
-	/* port: a browser shows only what a frame of its own main loop drew, and
-	this screen never returns to it: the game stops, and the page shows the
-	error from the log, where it already is (port/web/README.md) */
-	emscripten_cancel_main_loop();
-	abort();
-#endif
 	/* port: a dedicated server has no screen to halt on: its error logged,
 	it ends with exit code 1 (game/source/online/server_director.c) */
 	if (halo_server_mode())
@@ -3489,7 +3354,6 @@ void halt_and_catch_fire(
 				FONT_GROUP_TAG,
 				"old tags\\internal system plain");
 		}
-		#ifdef HALO_XENON
 		/* Halo 360 FPS: no level is loaded, and no font: the pictures below would be black. The console has letters of its own */
 		if (font_tag_index == NONE)
 		{
@@ -3497,14 +3361,6 @@ void halt_and_catch_fire(
 
 			xenon_stopped_without_font(error_get());
 		}
-		#endif
-		#ifdef HALO_NATIVE_BUILD_INFO
-		main_native_build_label(label, sizeof(label));
-		_snprintf(banner, sizeof(banner) - 1,
-			"%s\r\nCompiled: %s %s\r\nFull log: debug.txt (game data folder)\r\nRecent messages (newest first):",
-			label, __DATE__, __TIME__);
-		banner[sizeof(banner) - 1] = 0;
-		#endif
 
 		while (TRUE)
 		{
@@ -3560,22 +3416,14 @@ void halt_and_catch_fire(
 					NULL,
 					&cursor,
 					-4,
-					#ifdef HALO_NATIVE_BUILD_INFO
-					banner);
-				#else
 					"halobeta xbox 01.01.14.2342 built at: Jan 14 2002 12:49:20");
-				#endif
 				bounds.y0 = cursor.y - 1;
 				rasterizer_draw_string(
 					&bounds,
 					NULL,
 					&cursor,
 					-4,
-					#ifdef HALO_NATIVE_BUILD_INFO
-					main_native_error_tail(error_get()));
-				#else
 					error_get());
-				#endif
 			}
 
 			rasterizer_transparent_geometry_draw(TRUE);
@@ -3745,57 +3593,13 @@ static void main_split_game_render(void)
 	render_interpolation_frame_end();
 	draw_reads_drawing(0);
 }
-#ifdef HALO_XENON
 extern int xenon_split_draw_run(void (*job)(void));
-#else
-/* (not the console: a drawing job by this thread itself; as the drawing's side with the test setting
-HALO_DRAW_SIDE_TEST=1, halo_draw_side_job, game/source/drawing/render_interpolation.c) */
-static void main_draw_job(void (*job)(void))
-{
-	halo_draw_side_job(TRUE);
-	draw_reads_game_thread_job(1); /* (Halo 360 FPS draw-reads: this job runs on the game's own thread) */
-	job();
-	draw_reads_game_thread_job(0);
-	halo_draw_side_job(FALSE);
-}
-#endif
-
-/* port: the main loop's steps, timed in the profiling build */
-PROFILE_SECTION(main_input_section, "input")
-PROFILE_SECTION(main_platform_events_section, "platform_events")
-PROFILE_SECTION(main_network_start_frame_section, "network_start_frame")
-PROFILE_SECTION(main_update_time_section, "main_update_time")
-PROFILE_SECTION(main_ui_update_section, "ui_update")
-PROFILE_SECTION(main_network_end_frame_section, "network_end_frame")
-PROFILE_SECTION(main_game_time_update_section, "game_time_update")
-PROFILE_SECTION(main_non_deterministic_update_section, "non_deterministic_update")
-PROFILE_SECTION(main_throttle_section, "throttle")
-PROFILE_SECTION(main_present_section, "present")
-
-#ifdef HALO_WEB
-/* port: in a browser, the page's frames call the main loop one iteration at a
-time, and what an iteration drew shows once it returns (port/web/README.md) */
-static boolean main_loop_iteration(void);
-
-static void main_loop_web_frame(
-	void)
-{
-	if (!main_loop_iteration())
-	{
-		emscripten_cancel_main_loop();
-		error(_error_silent, "end of saved film");
-		main_exit();
-	}
-}
-#endif
 
 void main_loop(
 	void)
 {
-#ifndef HALO_WEB
 	boolean render_frame;
 	long connection;
-#endif
 
 	if (!game_in_editor())
 	{
@@ -3814,20 +3618,7 @@ void main_loop(
 	main_setup_connection();
 	main_initialize_time();
 
-#ifdef HALO_WEB
-	emscripten_set_main_loop(main_loop_web_frame, 0, TRUE);
-}
-
-static boolean main_loop_iteration(
-	void)
-{
-	boolean render_frame;
-	long connection;
-
-	do
-#else
 	while (TRUE)
-#endif
 	{
 		if (!game_in_editor())
 		{
@@ -3919,21 +3710,15 @@ static boolean main_loop_iteration(
 		}
 
 		profile_frame_start();
-#ifdef HALO_XENON
 		/* (Halo 360 FPS: the present gate and the delay measure: the controller is read next,
 		xbox360/graphics/xenon_split_draw.c) */
 		{ extern void xenon_frame_begins(void); xenon_frame_begins(); }
-#endif
-		profile_scope_enter(main_input_section)
 		input_frame_begin();
 		input_update();
 		input_abstraction_update();
-		profile_scope_exit(main_input_section)
-		profile_scope_enter(main_platform_events_section)
 		shell_idle();
 		event_manager_update();
 		telnet_console_process();
-		profile_scope_exit(main_platform_events_section)
 
 		if (!shell_application_is_paused())
 		{
@@ -3956,7 +3741,6 @@ static boolean main_loop_iteration(
 			map_share_update();
 			/* port: network games' text chat (game/source/online/network_chat.c) */
 			network_chat_update();
-			profile_scope_enter(main_network_start_frame_section)
 			connection = main_globals.connection;
 			if (connection==_game_connection_network_client)
 			{
@@ -3984,31 +3768,23 @@ static boolean main_loop_iteration(
 			}
 			else if (connection==_game_connection_film_playback)
 			{
-				profile_scope_exit(main_network_start_frame_section)
 				break;
 			}
-			profile_scope_exit(main_network_start_frame_section)
 
 			/* port: a dedicated server's frames paced by its clock, with no
 			display to wait for (port/linux/src/server_mode.c) */
 			if (halo_server_mode())
 			{
 				server_mode_pace_frame();
-				profile_scope(main_update_time_section, main_update_time_unthrottled();)
+				main_update_time_unthrottled();
 			}
 			else
 			{
-				profile_scope(main_update_time_section, main_update_time();)
+				main_update_time();
 			}
-			profile_scope_enter(main_ui_update_section)
-#ifdef HALO_XENON
 			/* (Halo 360 FPS, HALO_XENON_SPLIT_DRAW=2: not while the drawing thread draws the menus) */
 			{ extern void xenon_ui_lock(void); extern void xenon_ui_unlock(void); xenon_ui_lock(); process_ui_widgets(); xenon_ui_unlock(); }
-#else
-			process_ui_widgets();
-#endif
 			bink_playback_update();
-			profile_scope_exit(main_ui_update_section)
 
 			/* port: not the Xbox debug keyboard's End and Escape, which stop
 			the movie and restart the map: this keyboard reaches the game only
@@ -4037,20 +3813,17 @@ static boolean main_loop_iteration(
 					player_control_update((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);
 
 					connection = main_globals.connection;
-					profile_scope_enter(main_network_end_frame_section)
 					if (connection>_game_connection_local && connection<=_game_connection_network_server && !network_game_client_end_frame())
 					{
 						display_error_when_main_menu_loaded(1);
 						network_game_abort();
 					}
-					profile_scope_exit(main_network_end_frame_section)
 
 					/* Halo 360 FPS draw-blocks (HALO_XENON_DRAW_BLOCKS): the frame's one graph, open from before the tick to
 					the end of the drawing (game/source/drawing/draw_blocks.h) */
 					draw_blocks_frame_begin();
 					camera_early_frame_begin((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);
-					profile_scope(main_game_time_update_section,
-						game_time_update((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);)
+					game_time_update((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);
 					draw_blocks_tick_end();
 
 					render_frame = main_globals.main_menu_scenario_loaded ||
@@ -4063,13 +3836,11 @@ static boolean main_loop_iteration(
 						render_frame = main_globals.main_menu_scenario_loaded || (main_globals.halt_time_scale && (render_frame || game_time_get()>0));
 					render_frame &= !game_engine_running() || game_time_get()>=3;
 
-					profile_scope_enter(main_non_deterministic_update_section)
 					collision_log_continue_period(1);
 					director_update((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);
 					observer_update((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);
 					collision_log_end_period();
 					game_engine_update_non_deterministic((real)main_globals.halt_time_scale*main_globals.seconds_elapsed);
-					profile_scope_exit(main_non_deterministic_update_section)
 				}
 
 				if (main_globals.saving_map)
@@ -4087,13 +3858,9 @@ static boolean main_loop_iteration(
 					draw_blocks_drawing_begin();
 					/* (draw-blocks bit 0x10: the camera early's block done before the drawing walks) */
 					camera_early_drawing_begin();
-#ifdef HALO_XENON
 					/* (Halo 360 FPS, HALO_XENON_SPLIT_DRAW: done by hardware thread 2 and waited for) */
 					if (!xenon_split_draw_run(main_split_game_render))
 						main_split_game_render();
-#else
-					main_draw_job(main_split_game_render);
-#endif
 					/* (draw-blocks: every block of the frame done, the graph closed, before what they noted is taken) */
 					draw_blocks_frame_end();
 					/* Halo 360 FPS draw-reads (bit 0x1000): what the drawing's texture lookups noted */
@@ -4111,33 +3878,25 @@ static boolean main_loop_iteration(
 				profile_render_start();
 				sound_frame();
 				main_draw_hand_over();
-#ifdef HALO_XENON
 				if (!xenon_split_draw_run(main_pregame_render))
 					main_pregame_render();
-#else
-				main_draw_job(main_pregame_render);
-#endif
 				texture_cache_drawn_merge(); /* (draw-reads bit 0x1000) */
 				texture_ahead_frame();
 				profile_render_end();
 			}
 
 			if (!halo_server_mode())
-				profile_scope(main_throttle_section, main_rasterizer_throttle();)
+				main_rasterizer_throttle();
 
 			if (render_frame && !debug_no_drawing)
 			{
-#ifdef HALO_XENON
 				{
 					extern void xenon_input_early(void);
 
 					xenon_input_early();
 				}
 				if (!xenon_split_draw_run(main_present_frame))
-					profile_scope(main_present_section, main_present_frame();)
-#else
-				profile_scope(main_present_section, main_draw_job(main_present_frame);)
-#endif
+					main_present_frame();
 			}
 		}
 
@@ -4151,21 +3910,12 @@ static boolean main_loop_iteration(
 			main_reset_time();
 			main_globals.halt_time_scale = TRUE;
 		}
-#ifdef HALO_WEB
-		return TRUE;
-#endif
 	}
-#ifdef HALO_WEB
-	while (FALSE);
-	/* (a film played to its end) */
-	return FALSE;
-#else
 
 	error(_error_silent, "end of saved film");
 	main_exit();
 
 	return;
-#endif
 }
 
 /* ---------- private code */
@@ -4197,13 +3947,9 @@ void main_build_identity(
 	flavor[flavor_size - 1] = 0;
 	_snprintf(repository, repository_size - 1, "%s", HALO_BUILD_REPOSITORY);
 	repository[repository_size - 1] = 0;
-#ifdef HALO_NATIVE_BUILD_INFO
-	main_native_build_label(version, version_size);
-#else
 	if (HALO_BUILD_NUMBER > 0)
 		_snprintf(version, version_size - 1, "OpenCE Web | build %d (%s)", HALO_BUILD_NUMBER, HALO_BUILD_FLAVOR);
 	else
 		_snprintf(version, version_size - 1, "OpenCE Web | local build (%s)", HALO_BUILD_FLAVOR);
 	version[version_size - 1] = 0;
-#endif
 }

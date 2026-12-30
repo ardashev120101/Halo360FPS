@@ -3,16 +3,13 @@ CULL_FAST.C
 
 Halo 360 FPS experiment (2026-12-08): the settings, the
 check and the capture for cull_fast.h's box-against-planes tests in
-render_frustum_cube_visible and structure_culling_box_test. Console only
-(HALO_XENON); the other builds compile nothing here.
+render_frustum_cube_visible and structure_culling_box_test.
 
 Settings (./xenon.txt), all off unless set:
 
 HALO_XENON_CULL=1   the scalar version (fsel, no branch per corner)
 HALO_XENON_CULL=2   the vector version (cull_fast_vmx.c)
 */
-
-#if defined(HALO_XENON)
 
 #include "cseries.h"
 #include "game/game.h"
@@ -39,4 +36,3 @@ int cull_fast_setup(void)
 	return flags;
 }
 
-#endif

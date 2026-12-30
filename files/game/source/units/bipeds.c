@@ -1556,13 +1556,10 @@ long biped_find_pathfinding_surface_index(
 	return biped->biped.pathfinding_surface_index;
 }
 
-#define biped_verify_object_vectors(biped_index, state) ((void)0)
-
 void biped_preprocess_node_orientations(
 	long biped_index,
 	struct real_orientation *node_orientations)
 {
-	biped_verify_object_vectors(biped_index, "preprocess-nodes");
 
 	return;
 }
@@ -1576,7 +1573,6 @@ void biped_accelerate(
 
 	if (!TEST_FLAG(definition->unit.flags, _unit_is_special_bit))
 	{
-		biped_verify_object_vectors(biped_index, "pre-accel");
 
 		if (!TEST_FLAG(biped->object.damage_flags, _object_dead_bit))
 		{
@@ -1619,7 +1615,6 @@ void biped_accelerate(
 			{
 				biped->object.forward = new_forward;
 				biped_snap_facing(biped_index);
-				biped_verify_object_vectors(biped_index, "post-accel");
 			}
 		}
 	}
@@ -1880,7 +1875,6 @@ static void biped_update_dead(
 	{
 		if (!debug_biped_limp_body_disable)
 			biped_limp_noodle_relax_nodes_onto_environment(biped_index);
-		biped_verify_object_vectors(biped_index, "post-limp-noodle");
 		animation->crouching = FALSE;
 
 		return;
@@ -1892,7 +1886,6 @@ static void biped_update_dead(
 		if (biped->unit.animation.state==_unit_state_dying_airborne)
 			biped_apply_rotation(biped_index);
 		animation->state_desired = _unit_state_dying_airborne;
-		biped_verify_object_vectors(biped_index, "post-dying-airborne");
 	}
 	else
 	{
@@ -1902,7 +1895,6 @@ static void biped_update_dead(
 			biped_snap_facing(biped_index);
 		}
 		animation->state_desired = _unit_state_dying;
-		biped_verify_object_vectors(biped_index, "post-dying");
 	}
 
 	animation->crouching = FALSE;
@@ -2099,8 +2091,6 @@ static void biped_update_airborne(
 		animation->state_desired = _unit_state_airborne;
 	}
 
-	biped_verify_object_vectors(biped_index, "post-airborne");
-
 	return;
 }
 
@@ -2128,8 +2118,6 @@ static void biped_update_landing(
 		? _unit_state_land_hard
 		: _unit_state_land_soft;
 
-	biped_verify_object_vectors(biped_index, "post-landing");
-
 	return;
 }
 
@@ -2151,8 +2139,6 @@ static void biped_update_slipping(
 		biped_make_footstep(biped_index, _material_effect_biped_sliding, 0);
 		biped_make_footstep(biped_index, _material_effect_biped_sliding, 1);
 	}
-
-	biped_verify_object_vectors(biped_index, "post-slipping");
 
 	return;
 }
@@ -3089,7 +3075,6 @@ static void biped_snap_facing(
 		biped->object.up.j = left.j*sine + up.j;
 		biped->object.up.k = left.k*sine + up.k;
 
-		biped_verify_object_vectors(biped_index, "post-bank-snapfacing");
 	}
 	else if (TEST_FLAG(definition->biped.flags, _biped_climbs_anything_bit) &&
 		!TEST_FLAG(biped->object.damage_flags, _object_dead_bit))
@@ -3148,14 +3133,11 @@ static void biped_snap_facing(
 		biped->object.forward = forward;
 		biped->object.up = normal;
 
-		biped_verify_object_vectors(biped_index, "post-climb-snapfacing");
 	}
 	else if (TEST_FLAG(biped->object.damage_flags, _object_dead_bit) &&
 		!TEST_FLAG(biped->biped.flags, _biped_airborne_bit))
 	{
 		real cosine_of_angle;
-
-		biped_verify_object_vectors(biped_index, "pre-deadplane-snapfacing");
 
 		cosine_of_angle = dot_product3d(&biped->object.up, &biped->biped.ground_plane.n);
 		if (!(fabs(cosine_of_angle - 1.f)<_real_epsilon))
@@ -3180,7 +3162,6 @@ static void biped_snap_facing(
 			}
 		}
 
-		biped_verify_object_vectors(biped_index, "post-deadplane-snapfacing");
 	}
 	else
 	{
@@ -3189,7 +3170,6 @@ static void biped_snap_facing(
 			biped->object.forward = *global_forward3d;
 		biped->object.up = *global_up3d;
 
-		biped_verify_object_vectors(biped_index, "post-normal-snapfacing");
 	}
 
 	return;
@@ -3308,7 +3288,6 @@ static void biped_update_turning(
 		}
 
 		biped_snap_facing(biped_index);
-		biped_verify_object_vectors(biped_index, "post-fly-turn");
 	}
 	else if (biped->unit.animation.base_seat_index!=_unit_base_seat_asleep)
 	{
@@ -3477,7 +3456,6 @@ static void biped_update_turning(
 				}
 			}
 
-			biped_verify_object_vectors(biped_index, "post-moving-turn");
 		}
 		else if (biped->biped.state==biped_state_idle &&
 			!flaming &&
@@ -3495,7 +3473,6 @@ static void biped_update_turning(
 					_unit_state_turn_right : _unit_state_turn_left;
 			}
 
-			biped_verify_object_vectors(biped_index, "post-standing-turn");
 		}
 	}
 
@@ -4223,7 +4200,6 @@ boolean biped_update(
 		return TRUE;
 
 	profile_enter(biped_update_section);
-	biped_verify_object_vectors(biped_index, "pre-update");
 
 	animation.state_desired = _unit_state_idle;
 	animation.crouching = FALSE;
@@ -4321,15 +4297,12 @@ boolean biped_update(
 			biped->unit.control_flags,
 			_unit_control_crouch_modifier_bit);
 
-		biped_verify_object_vectors(biped_index, "pre-turning");
 		if (!TEST_FLAG(biped->object.damage_flags, _object_dead_bit))
 		{
 			biped_update_turning(biped_index, &animation);
-			biped_verify_object_vectors(biped_index, "post-turning");
 		}
 
 		biped_update_moving(biped_index, &animation);
-		biped_verify_object_vectors(biped_index, "post-moving");
 
 		if (TEST_FLAG(biped->object.damage_flags, _object_dead_bit))
 		{
@@ -4347,8 +4320,6 @@ boolean biped_update(
 		{
 			biped_update_slipping(biped_index, &animation);
 		}
-
-		biped_verify_object_vectors(biped_index, "post-dead/air/land/slip");
 
 		if (!biped->biped.player_melee_ticks)
 		{
@@ -4427,7 +4398,6 @@ boolean biped_update(
 		biped->object.idle_ticks = 0;
 	}
 
-	biped_verify_object_vectors(biped_index, "post-update");
 	profile_exit(biped_update_section);
 
 	return TRUE;

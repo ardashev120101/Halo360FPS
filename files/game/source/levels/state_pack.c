@@ -2,8 +2,6 @@
 STATE_PACK.C: see state_pack.h.
 */
 
-#if defined(HALO_XENON) || defined(STATE_PACK_TEST)
-
 #include <altivec.h>
 #include <stdlib.h>
 #include <string.h>
@@ -355,4 +353,3 @@ unsigned long state_pack_lines_of(unsigned long first, unsigned long count)
 	return lines;
 }
 
-#endif
