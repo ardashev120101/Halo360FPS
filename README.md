@@ -100,9 +100,13 @@ Time-permitting, nice-to-haves:
 
 ## Like the game?
 
-[<img src="files/README/subscribe.png" height="42" alt="Subscribe">](https://www.youtube.com/@RuslanVideoFilms?sub_confirmation=1) &nbsp; [<img src="files/README/contribute.png" height="42" alt="Contribute">](https://venmo.com/u/RuslanVideoFilms)
+Help **[contribute](https://venmo.com/u/RuslanVideoFilms)** to cover cloud AI and electricity costs of running multiple Xbox 360s to develop and test, or leave a Super Thanks.
 
-Subscribe on YouTube, contribute to cover cloud AI and electricity costs of running multiple Xbox 360s to develop and test, or leave a Super Thanks on [any of my videos](https://www.youtube.com/@RuslanVideoFilms/videos).
+**[Ruslan Tulupov](https://www.youtube.com/@RuslanTulupov)** or **[RuslanVideoFilms](https://www.youtube.com/@RuslanVideoFilms)** on YouTube
+
+subscribes or likes or **super thanks** -> ad revenue -> ai token purchases -> **better game(s)**
+
+[<img src="files/README/contribute.png" height="42" alt="Contribute">](https://venmo.com/u/RuslanVideoFilms)
 
 ## Microsoft's notice
 
