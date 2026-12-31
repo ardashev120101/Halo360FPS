@@ -17,4 +17,4 @@ Backlog of feature requests:
   * In the multiplayer game modes edit tab:
     * Add the option to enable/disable friendly fire
     * Change the starting weapons and their order, for example (First the pistol, then the AR or rocket launcher, and then a sniper rifle)
-* A brightness adjustment from the video section.
+  * A brightness adjustment from the video section.
