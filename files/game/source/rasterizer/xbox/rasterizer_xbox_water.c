@@ -49,6 +49,7 @@ symbols in this file:
 
 #include "cseries/cseries.h"
 #include "cseries/errors.h"
+#include "draw_recorder.h"
 #include "game/game_globals.h"
 #include "interface/hud_draw.h"
 #include "bitmaps/bitmaps_inlines.h"
@@ -195,15 +196,34 @@ typedef char verify_pixel_shader_definition_size[
 
 /* ---------- globals */
 
-static boolean water_needs_update_flag = FALSE;
 static boolean water_visible_for_window_flag = FALSE;
 
+/* Halo 360 FPS (2026-12-31): the shader whose ripples the bumpmap holds where this recorder draws now, or NULL.
+   There is one bumpmap for all the water, and the level Halo (a30) has two waters with
+   ripples of their own: the river, and the sea in the sky. The Xbox built the bumpmap once a frame, for the water
+   drawn first. Here the sky is recorded by another thread than the river (draw_parts.h), and the game's thread does
+   not wait for it: which of the two found the frame's flag set, and so whose ripples the river had, changed from
+   picture to picture, and the river jumped. Now each recorder builds the bumpmap itself, before the first water it
+   draws and whenever the next water is another shader's: the build stands in the commands right before the draws that
+   read it, whatever the threads do. A part begins with NULL (rasterizer_water_recorder_copy), a window too, for the
+   parts placed before the game's thread's own water have written over what it built in the window before. */
+static RECORDER_LOCAL struct shader *water_bumpmap_shader = NULL;
+
 /* ---------- public code */
+
+/* Halo 360 FPS: what of this file a part of the frame begins with (game/include/draw_recorder.h) */
+void rasterizer_water_recorder_copy(
+	struct draw_recorder_copy *copy)
+{
+	DRAW_RECORDER_PART(copy, water_bumpmap_shader);
+
+	return;
+}
 
 void rasterizer_water_set_visibility_for_frame(
 	boolean visibility)
 {
-	water_needs_update_flag = !visibility;
+	water_bumpmap_shader = NULL;
 	water_visible_for_window_flag = visibility;
 
 	return;
@@ -212,6 +232,9 @@ void rasterizer_water_set_visibility_for_frame(
 void rasterizer_water_set_visibility_for_window(
 	boolean visibility)
 {
+	/* (FALSE: a window begins) */
+	if (!visibility)
+		water_bumpmap_shader = NULL;
 	water_visible_for_window_flag = visibility;
 
 	return;
@@ -662,10 +685,11 @@ void rasterizer_water_draw(
 		{
 			write_depth = !TEST_FLAG(group->geometry_flags, _rasterizer_geometry_sky_bit) &&
 				!TEST_FLAG(water->flags, _shader_transparent_water_draw_before_fog_bit);
-			if (water_needs_update_flag)
+			/* Halo 360 FPS: (this water's own ripples: water_bumpmap_shader, above) */
+			if (water_bumpmap_shader != group->shader)
 			{
 				rasterizer_water_build_bumpmap(group->shader);
-				water_needs_update_flag = FALSE;
+				water_bumpmap_shader = group->shader;
 			}
 
 			if (TEST_FLAG(water->flags, _shader_transparent_water_base_map_alpha_modulates_reflection_bit))
