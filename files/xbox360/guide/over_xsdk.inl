@@ -61,6 +61,12 @@ static void over_frame(void)
 	hiz_frame();
 }
 
+/* the picture that the display gets next has the other size */
+static int over_size_changes(void)
+{
+	return (over.shown != 0) != over_size;
+}
+
 /* the address that the display is to have in the place of `ours`, which is the picture handed over last; and the size, when that changes. Under the lock of the display's registers */
 static uint32_t over_address(uint32_t ours)
 {

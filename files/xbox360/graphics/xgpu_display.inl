@@ -115,13 +115,31 @@ static void screen_setup(void)
 	display_measure();
 }
 
+/* until the blank behind the picture that is being sent begins, a refresh at the most: for a picture of another size alone. The Guide's,
+which the system draws over ours, is 852 by 480. The display goes by a new width at once, but it takes a new address only in the blank:
+in between it read one picture by the other's width, one scrambled picture each time the Guide opened or closed (up to 0.5.3656; filmed
+2027-01-01). In the blank it takes the address at once, too (display_measure_blank) */
+static void screen_blank_awaited(void)
+{
+	const uint64_t began = mftb();
+
+	/* (the bit stays on into the next picture: only its coming on says where the blank begins) */
+	while (display_in_blank() && mftb() - began < TIMEBASE_TICKS_A_SECOND / 1000 * 40)
+		;
+	while (!display_in_blank() && mftb() - began < TIMEBASE_TICKS_A_SECOND / 1000 * 40)
+		;
+}
+
 /* the shown buffer's address to the display (screen_address_write: 1 if the display was seen to hold it for its take;
 screen_show also counts it, or says it was not) */
 static int screen_address_write(uint32_t address)
 {
-	uint64_t began = mftb();
+	uint64_t began;
 	int held;
 
+	if (over_size_changes())
+		screen_blank_awaited();
+	began = mftb();
 	/* (rs600_page_flip: lock, address, wait for pending to go high, unlock. The register's other bits as they were at the
 	start: read here they could be another register's) */
 	xe->regs[GRPH_UPDATE] = update_rest | UPDATE_LOCK;
