@@ -85,6 +85,10 @@ void rasterizer_secondary_render_target_debug(
 	rectangle2d *bounds);
 void rasterizer_water_set_visibility_for_frame(
 	boolean visibility);
+/* Halo 360 FPS: what a part of the frame begins with (game/include/draw_recorder.h) */
+struct draw_recorder_copy;
+void rasterizer_water_recorder_copy(
+	struct draw_recorder_copy *copy);
 void rasterizer_decal_vertices_begin_update(
 	void);
 void rasterizer_decal_vertices_end_update(

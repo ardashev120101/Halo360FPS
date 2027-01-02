@@ -841,6 +841,7 @@ void rasterizer_xbox_recorder_copy(
 	DRAW_RECORDER_PART(copy, rasterizer_state_cache);
 	DRAW_RECORDER_PART(copy, many_node_matrices);
 	DRAW_RECORDER_PART(copy, many_node_matrix_count);
+	rasterizer_water_recorder_copy(copy);
 
 	return;
 }
