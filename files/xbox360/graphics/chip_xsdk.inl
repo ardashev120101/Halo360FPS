@@ -46,7 +46,7 @@ static int chip_start(void)
 	for (i = 0; i < 0x800000 / 4; i++)
 		black[i] = 0x000000FFu;
 	Xe_pSyncFromDevice(xe, black, 0x800000);
-	chip = (struct door_chip){ .ring = Xe_pRBAlloc(xe), .ring_log2 = CHIP_RING_LOG2, .read_at = zone + CHIP_READ_AT, .read_block = 6, .screen = XGPU_SCREENS, .narrow = !getenv("HALO_XSDK_WHOLE_RANGE") };
+	chip = (struct door_chip){ .ring = Xe_pRBAlloc(xe), .ring_log2 = CHIP_RING_LOG2, .read_at = zone + CHIP_READ_AT, .read_block = 6, .screen = XGPU_SCREENS };
 	work = (struct door_work){ .kind = DOOR_CHIP, .with = &chip };
 	door_give(&work);
 	while (!work.done)

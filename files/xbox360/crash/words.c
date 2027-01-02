@@ -32,8 +32,7 @@ static void display_on(void)
 	memset(room, 0, RING_BYTES * 2 + ZONE_BYTES);
 	for (i = 0; i < SCREENS_BYTES / 4; i++)
 		black[i] = 0x000000FFu;
-	chip = (struct door_chip){ .ring = (uint32_t)(uintptr_t)room - XGPU_WINDOW, .ring_log2 = RING_LOG2, .read_at = (uint32_t)(uintptr_t)room + RING_BYTES * 2 - XGPU_WINDOW, .read_block = READ_BLOCK, .screen = XGPU_SCREENS,
-		.narrow = 1 };
+	chip = (struct door_chip){ .ring = (uint32_t)(uintptr_t)room - XGPU_WINDOW, .ring_log2 = RING_LOG2, .read_at = (uint32_t)(uintptr_t)room + RING_BYTES * 2 - XGPU_WINDOW, .read_block = READ_BLOCK, .screen = XGPU_SCREENS };
 	work = (struct door_work){ .kind = DOOR_CHIP, .with = &chip };
 	door_give(&work);
 	while (!work.done)

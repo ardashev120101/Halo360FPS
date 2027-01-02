@@ -14,7 +14,9 @@ static volatile uint32_t *asked_by_the_system;   /* where the chip writes how fa
 static void shut_down(void) { }
 
 /* The table through which every colour goes on its way to the television: 256 places, three numbers of 10 bits in each. The kit fills in a straight line from 0 to 1023, as libxenon does. On 2026-12-25 the menu came out with its
-darks black and its lights white, just as if a television that expects 16 to 235 were given 0 to 255 (measured on the logo against the same console on libxenon). So: what does the system itself have in it? */
+darks black and its lights white, just as if a television that expects 16 to 235 were given 0 to 255 (measured on the logo against the same console on libxenon), and until 0.5.3656 we filled in 64 to 940 for it.
+That was wrong (GitHub issue 4, "Gray tint over whole picture"): the system fits the colours to the television itself, behind this table, as the Xbox's setting "Reference Levels" says (the registers 0x18E0 to 0x18EB; 0.927 times the colour
+and 8 more on console three, 2027-01-01), and an ordinary game's table goes from 0 to 1023. Ours made them narrow a second time: on an Xbox set to "Standard" black came out as 16 of 255 and white as 234 */
 static volatile uint32_t *const chip_registers = (volatile uint32_t *)0x7FC80000;
 enum { TABLE_MODE = 0x1921, TABLE_AT = 0x1922, TABLE_PIECES = 0x1924, TABLE_COLOUR = 0x1925, TABLE_MASK = 0x1927, TABLE_CONTROL = 0x1930 };
 
@@ -64,13 +66,10 @@ static void table_filled(uint32_t first, uint32_t last)
 	}
 }
 
-static bool narrow;
-
 void chip_colours(void)
 {
 	table_told("as it is now");
-	if (narrow)
-		table_filled(64, 940);
+	table_filled(0, 1023);
 }
 
 int32_t chip_taken(struct door_chip *chip)
@@ -97,15 +96,12 @@ int32_t chip_taken(struct door_chip *chip)
 	VdSetSystemCommandBufferGpuIdentifierAddress(asked_by_the_system);
 	table_told("as the system left it");
 	status = xsdk_display_open(XSDK_DISPLAY_720P, &width, &height);
-	if (NT_SUCCESS(status) && chip->narrow)
-		table_filled(64, 940);
-	table_told(chip->narrow ? "ours, narrow" : "ours, whole");
+	table_told("ours");
 	if (!NT_SUCCESS(status) || !television_shows(chip->screen))
 	{
 		errno = EIO;
 		return -1;
 	}
-	narrow = chip->narrow;
 	guide_begins(asked_by_the_system);
 	television_sends(&chip->output_width, &chip->output_height);
 	return 0;

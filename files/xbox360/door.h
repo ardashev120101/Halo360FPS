@@ -142,7 +142,6 @@ struct door_chip
 	uint32_t read_at, read_block;    /* where the chip writes how far it has read, and the power of two of how often, in 8 bytes */
 	uint32_t screen;                 /* a picture of 1280 by 720, 32 bits, in the chip's own tiles: shown at once, stretched to the television by the display */
 	uint32_t output_width, output_height;   /* the answer: what the Xbox sends to its television */
-	uint32_t narrow;                 /* the colours go out as 16 to 235, as video has them, in the place of 0 to 255 (chip.c, the table) */
 };
 
 /* Sound: 48,000 pairs of 16-bit numbers a second, left and right, from a ring in our memory. A thread of the system's own takes them out in pieces of 256 pairs and hands them to the kernel a few pieces ahead */
